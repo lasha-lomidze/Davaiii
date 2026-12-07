@@ -1,0 +1,21 @@
+how to make money:
+- boost davai for low cost (1-3gel)
+- davai pro (5-10gel): custom badge, free boost every week, unlmited swipes, custom themes, unlock recurring davaiii postings, no ads
+- ads (google or other)
+- specific card ads for cafes, resturanrs or any businesses with small 10-50gel a month fee
+
+
+
+
+
+
+costs:
+- object storage
+- backend host
+- frontend host
+- app deployment
+- database host 
+
+how to keep costs minimal:
+- maybe use a Single Virtual Private Server (VPS)
+- compress r2 images heavly

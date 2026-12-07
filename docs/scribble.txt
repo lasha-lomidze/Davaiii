@@ -1,0 +1,12 @@
+
+backend plans: 
+- middlewares i need to build
+- middlewares i need to install
+- error types
+- set up auth
+- set up types
+- make seed script
+- plan api routes (main part)
+
+
+api routes:

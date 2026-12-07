@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { db } from "../db/db"; // your drizzle instance
-import * as schema from "../db/schema"
+import { db } from "../db/db";
+import * as schema from "../db/schema";
 import env from "../config/env";
 
 export const auth = betterAuth({
