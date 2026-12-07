@@ -1,32 +1,123 @@
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Link, Slot, usePathname } from 'expo-router';
+import { Pressable, type PressableProps, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ThemedText } from '@/components/themed-text';
 import { Colors } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
-export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+function TabButton({
+  label,
+  to,
+  icon,
+  activeIcon,
+  badge,
+  ...props
+}: PressableProps & { label: string; to: string; icon: IconName; activeIcon: IconName; badge?: number }) {
+  const theme = useTheme();
+  const isFocused = usePathname() === to;
+  const color = isFocused ? theme.primary : theme.textSecondary;
 
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Pressable {...props} style={styles.tab}>
+      <View>
+        <Ionicons name={isFocused ? activeIcon : icon} size={22} color={color} />
+        {badge ? (
+          <View style={[styles.badge, { backgroundColor: theme.primary }]}>
+            <ThemedText style={styles.badgeText}>{badge}</ThemedText>
+          </View>
+        ) : null}
+      </View>
+      <ThemedText style={[styles.label, { color }]}>{label}</ThemedText>
+    </Pressable>
   );
 }
+
+function HostButton(props: PressableProps) {
+  const theme = useTheme();
+  return (
+    <Pressable {...props} style={styles.hostSlot}>
+      <View style={[styles.host, { backgroundColor: theme.primary }]}>
+        <Ionicons name="add" size={32} color="#fff" />
+      </View>
+    </Pressable>
+  );
+}
+
+export default function AppTabs() {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={styles.root}>
+      <Slot />
+      <View
+        style={[
+          styles.bar,
+          { backgroundColor: '#fff', bottom: Math.max(insets.bottom, 12), shadowColor: theme.text },
+        ]}>
+        <Link href="/" asChild>
+          <TabButton to="/" label="Feed" icon="flame-outline" activeIcon="flame" />
+        </Link>
+        <Link href="/discover" asChild>
+          <TabButton to="/discover" label="Discover" icon="compass-outline" activeIcon="compass" />
+        </Link>
+        <Link href="/host" asChild>
+          <HostButton />
+        </Link>
+        <Link href="/inbox" asChild>
+          <TabButton to="/inbox" label="Inbox" icon="chatbox-outline" activeIcon="chatbox" badge={2} />
+        </Link>
+        <Link href="/you" asChild>
+          <TabButton to="/you" label="You" icon="person-circle-outline" activeIcon="person-circle" />
+        </Link>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  bar: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    height: 68,
+    borderRadius: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: 8,
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  label: { fontSize: 11, fontWeight: '600' },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -8,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#fff', fontSize: 10, fontWeight: '700', lineHeight: 14 },
+  hostSlot: { flex: 1, alignItems: 'center' },
+  host: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    marginTop: -28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: Colors.light.background,
+  },
+});

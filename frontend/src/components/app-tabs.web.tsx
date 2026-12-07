@@ -1,115 +1,287 @@
-import {
-  Tabs,
-  TabList,
-  TabTrigger,
-  TabSlot,
-  TabTriggerSlotProps,
-  TabListProps,
-} from 'expo-router/ui';
-import { SymbolView } from 'expo-symbols';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Link, Slot, usePathname } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, type PressableProps, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { ThemedText } from '@/components/themed-text';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
-import { ExternalLink } from './external-link';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
-
-export default function AppTabs() {
+function NavLink({
+  label,
+  to,
+  badge,
+  stacked,
+  ...props
+}: PressableProps & { label: string; to: string; badge?: number; stacked?: boolean }) {
+  const theme = useTheme();
+  const isFocused = usePathname() === to;
   return (
-    <Tabs>
-      <TabSlot style={{ height: '100%' }} />
-      <TabList asChild>
-        <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
-          </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
-          </TabTrigger>
-        </CustomTabList>
-      </TabList>
-    </Tabs>
-  );
-}
-
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
-  return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable
+      {...props}
+      style={[styles.link, stacked && styles.linkStacked, isFocused && (stacked ? styles.linkActiveStacked : styles.linkActive)]}>
+      <ThemedText
+        type="small"
+        themeColor={isFocused ? 'text' : 'textSecondary'}
+        style={styles.linkText}>
+        {label}
+      </ThemedText>
+      {badge ? (
+        <View style={[styles.badge, { backgroundColor: theme.primary }]}>
+          <ThemedText style={styles.badgeText}>{badge}</ThemedText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+function HostButton(props: PressableProps) {
+  const theme = useTheme();
+  return (
+    <Pressable {...props} style={[styles.host, { backgroundColor: theme.primary }]}>
+      <ThemedText style={styles.hostText}>Host a Davai</ThemedText>
+      <Ionicons name="add" size={16} color="#fff" />
+    </Pressable>
+  );
+}
+
+function NeighborhoodPill() {
+  const theme = useTheme();
+  return (
+    <View style={[styles.pill, { borderColor: theme.backgroundSelected }]}>
+      <View style={[styles.dot, { backgroundColor: theme.accent }]} />
+      <View>
+        <ThemedText style={styles.pillCaption} themeColor="textSecondary">
+          BERLIN, DE
+        </ThemedText>
+        <ThemedText style={styles.pillValue}>All Neighborhoods</ThemedText>
+      </View>
+      <Ionicons name="chevron-down" size={14} color={theme.textSecondary} />
+    </View>
+  );
+}
+
+function NavLinks({ theme, stacked }: { theme: ReturnType<typeof useTheme>; stacked?: boolean }) {
+  return (
+    <View style={stacked ? styles.linksStacked : [styles.links, { backgroundColor: theme.backgroundElement }]}>
+      <Link href="/" asChild>
+        <NavLink to="/" label="Home" stacked={stacked} />
+      </Link>
+      <Link href="/discover" asChild>
+        <NavLink to="/discover" label="Discover" stacked={stacked} />
+      </Link>
+      <Link href="/map" asChild>
+        <NavLink to="/map" label="Live Map" stacked={stacked} />
+      </Link>
+      <Link href="/inbox" asChild>
+        <NavLink to="/inbox" label="Inbox" badge={3} stacked={stacked} />
+      </Link>
+      <Link href="/about" asChild>
+        <NavLink to="/about" label="About" stacked={stacked} />
+      </Link>
+    </View>
+  );
+}
+
+function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: number }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const compact = width < 900;
+  const showSearchText = width >= 1280;
+  const showPill = width >= 1100;
+  const showHostText = width >= 520;
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname, compact]);
 
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
+    <View style={{ borderBottomWidth: 1, borderBottomColor: theme.backgroundSelected, backgroundColor: '#fff', zIndex: 10 }}>
+      <View style={styles.header}>
+        <View style={styles.inner}>
+          <View style={styles.left}>
+            <Link href="/" asChild>
+              <Pressable style={styles.logoWrap}>
+                <Image source={require('../../assets/images/logo.png')} style={styles.logo} resizeMode="cover" />
+                <ThemedText style={styles.brand}>Davaiii</ThemedText>
+              </Pressable>
+            </Link>
+            {showPill && <NeighborhoodPill />}
+          </View>
 
-        {props.children}
+          {!compact && <NavLinks theme={theme} />}
 
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
-      </ThemedView>
+          <View style={styles.right}>
+            {!compact && (
+              <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
+                <Ionicons name="search" size={14} color={theme.textSecondary} />
+                {showSearchText && (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Quick search
+                  </ThemedText>
+                )}
+              </View>
+            )}
+            {!compact && <Ionicons name="moon-outline" size={18} color={theme.text} />}
+            <Link href="/host" asChild>
+              {showHostText ? (
+                <HostButton />
+              ) : (
+                <Pressable style={StyleSheet.flatten([styles.hostIcon, { backgroundColor: theme.primary }])}>
+                  <Ionicons name="add" size={18} color="#fff" />
+                </Pressable>
+              )}
+            </Link>
+            {!compact && (
+              <View style={[styles.avatar, { backgroundColor: theme.backgroundSelected }]}>
+                <ThemedText style={styles.avatarText} themeColor="textSecondary">
+                  JD
+                </ThemedText>
+              </View>
+            )}
+            {compact && (
+              <Pressable
+                onPress={() => setOpen((o) => !o)}
+                accessibilityLabel="Menu"
+                style={[styles.menuBtn, { backgroundColor: theme.backgroundElement }]}>
+                <Ionicons name={open ? 'close' : 'menu'} size={20} color={theme.text} />
+              </Pressable>
+            )}
+          </View>
+        </View>
+      </View>
+
+      {compact && open && (
+        <View style={[styles.menu, { borderTopColor: theme.backgroundSelected }]}>
+          <View style={[styles.menuSearch, { backgroundColor: theme.backgroundElement }]}>
+            <Ionicons name="search" size={16} color={theme.textSecondary} />
+            <ThemedText type="small" themeColor="textSecondary">
+              Quick search
+            </ThemedText>
+          </View>
+          <NavLinks theme={theme} stacked />
+          <View style={styles.menuFooter}>
+            <NeighborhoodPill />
+            <View style={styles.menuFooterRight}>
+              <Ionicons name="moon-outline" size={20} color={theme.text} />
+              <View style={[styles.avatar, { backgroundColor: theme.backgroundSelected }]}>
+                <ThemedText style={styles.avatarText} themeColor="textSecondary">
+                  JD
+                </ThemedText>
+              </View>
+            </View>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+export default function AppTabs() {
+  const theme = useTheme();
+  const { width } = useWindowDimensions();
+  return (
+    <View style={styles.root}>
+      <Navbar theme={theme} width={width} />
+      <Slot />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabListContainer: {
-    position: 'absolute',
+  root: { flex: 1 },
+  header: {
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inner: {
     width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
     maxWidth: MaxContentWidth,
-  },
-  brandText: {
-    marginRight: 'auto',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  externalPressable: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
+    justifyContent: 'space-between',
+    gap: Spacing.three,
   },
+  left: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flexShrink: 1 },
+  logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 40, height: 40, borderRadius: 10 },
+  linksStacked: { gap: 2 },
+  linkStacked: { paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 },
+  linkActiveStacked: { backgroundColor: '#F2EEF9' },
+  menuBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  menu: { borderTopWidth: 1, padding: Spacing.three, gap: Spacing.three },
+  menuSearch: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: 12, padding: 12 },
+  menuFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  menuFooterRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  hostIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  brand: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    backgroundColor: '#fff',
+  },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  pillCaption: { fontSize: 9, fontWeight: '700', lineHeight: 11 },
+  pillValue: { fontSize: 11, fontWeight: '600', lineHeight: 13 },
+  links: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 999,
+    padding: 4,
+    gap: 2,
+  },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+  },
+  linkActive: {
+    backgroundColor: '#fff',
+    boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
+  },
+  linkText: { fontWeight: '600' },
+  badge: {
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#fff', fontSize: 10, fontWeight: '700', lineHeight: 14 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexShrink: 0 },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  host: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  hostText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  avatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 11, fontWeight: '700' },
 });
