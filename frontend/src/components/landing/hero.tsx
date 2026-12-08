@@ -1,0 +1,130 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Button, Container, Chip, Txt, useBreakpoint } from '@/components/landing/ui';
+import { E, Font, Glow, isWeb, Radius } from '@/constants/electric';
+
+const WHEN = ['Tonight', 'Next 2 hours', 'This weekend'] as const;
+
+export function Hero() {
+  const { isMobile, isDesktop } = useBreakpoint();
+  const [when, setWhen] = useState<(typeof WHEN)[number]>('Next 2 hours');
+
+  return (
+    <View style={styles.wrap}>
+      {/* chromatic light spills (CSS blur is web-only; native gets the flat canvas) */}
+      {isWeb && (
+        <>
+          <View pointerEvents="none" style={[styles.spill, styles.spillCoral]} />
+          <View pointerEvents="none" style={[styles.spill, styles.spillViolet]} />
+          <View pointerEvents="none" style={[styles.spill, styles.spillLime]} />
+        </>
+      )}
+
+      <Container style={[styles.inner, { paddingTop: isMobile ? 40 : 72 }]}>
+        <Chip label="1,284 people out right now in Berlin" tone="ink" dot style={styles.center} />
+
+        <Txt variant="hero" style={[styles.title, { maxWidth: isDesktop ? 820 : 640 }]}>
+          Spontaneity fuels connection.{'\n'}
+          <Text style={{ color: E.coralFill }}>Drop in tonight.</Text>
+        </Txt>
+
+        <Txt variant={isMobile ? 'body' : 'bodyXl'} color={E.inkMuted} style={styles.lede}>
+          Ditch the group-chat paralysis. Discover spontaneous rooftop jams, secret supper takeovers, park
+          volleyball, and underground cinema happening across your city in the next 24 hours.
+        </Txt>
+
+        <View style={[styles.search, isMobile && styles.searchMobile]}>
+          <View style={[styles.where, isMobile && { width: '100%' }]}>
+            <View style={styles.whereIcon}>
+              <Ionicons name="location" size={16} color={E.coralFill} />
+            </View>
+            <View style={{ flexShrink: 1 }}>
+              <Txt variant="label" color={E.inkFaint}>
+                Neighborhood
+              </Txt>
+              <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                Kreuzberg & Neukölln
+              </Txt>
+            </View>
+            <Ionicons name="chevron-down" size={14} color={E.inkMuted} />
+          </View>
+
+          {!isMobile && <View style={styles.divider} />}
+
+          <View style={[styles.whenRow, isMobile && { width: '100%' }]}>
+            {WHEN.map((w) => {
+              const active = w === when;
+              return (
+                <Pressable
+                  key={w}
+                  onPress={() => setWhen(w)}
+                  style={[styles.when, active && styles.whenActive]}>
+                  {active && <Ionicons name="flash" size={12} color={E.ink} />}
+                  <Text style={[styles.whenText, { color: active ? E.ink : E.inkMuted }]}>{w}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Button
+            label="Find a Drop-in"
+            icon="arrow-forward"
+            style={isMobile ? { width: '100%' } : { marginLeft: 'auto' }}
+          />
+        </View>
+      </Container>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: 'relative', overflow: 'hidden' },
+  spill: { position: 'absolute', width: 520, height: 520, borderRadius: 520, opacity: 0.55 },
+  spillCoral: { top: -260, left: -160, backgroundColor: 'rgba(255, 77, 46, 0.18)', filter: 'blur(80px)' },
+  spillViolet: { top: -200, right: -180, backgroundColor: 'rgba(123, 77, 255, 0.18)', filter: 'blur(80px)' },
+  spillLime: { bottom: -320, left: '35%', backgroundColor: 'rgba(210, 255, 58, 0.35)', filter: 'blur(90px)' },
+  inner: { alignItems: 'center', paddingBottom: 56 },
+  center: { alignSelf: 'center' },
+  title: { textAlign: 'center', marginTop: 24 },
+  lede: { textAlign: 'center', maxWidth: 620, marginTop: 20 },
+  search: {
+    marginTop: 36,
+    width: '100%',
+    maxWidth: 860,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 8,
+    paddingLeft: 12,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderWidth: 1.5,
+    borderColor: E.lineStrong,
+    boxShadow: Glow.card,
+  },
+  searchMobile: { flexDirection: 'column', borderRadius: Radius.lg, padding: 12, alignItems: 'stretch' },
+  where: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  whereIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: E.coralSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  divider: { width: 1, height: 28, backgroundColor: E.lineStrong },
+  whenRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  when: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    backgroundColor: E.inkTint,
+  },
+  whenActive: { backgroundColor: E.lime, boxShadow: Glow.lime },
+  whenText: { fontFamily: Font.bodyBold, fontSize: 12, lineHeight: 16 },
+});

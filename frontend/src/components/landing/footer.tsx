@@ -1,0 +1,148 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
+import { E, Font, Radius } from '@/constants/electric';
+
+const CITIES = ['Berlin', 'Hamburg', 'Leipzig', 'Vienna', 'Prague', 'Tbilisi'];
+
+const COLUMNS = [
+  { title: 'Explore', links: ['Tonight', 'Live Map', 'Vibe Radar', 'Neighborhoods'] },
+  { title: 'Davai', links: ['About', 'Host Guidelines', 'Safety Center', 'Careers'] },
+];
+
+export function Footer() {
+  const { isDesktop, isMobile, gutter } = useBreakpoint();
+  const [email, setEmail] = useState('');
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <View style={styles.wrap}>
+      <Container style={[styles.top, !isDesktop && { flexDirection: 'column' }]}>
+        <View style={[styles.brandCol, isDesktop && { flex: 1.4 }]}>
+          <View style={styles.brandRow}>
+            <Image source={require('../../../assets/images/logo.png')} style={styles.logo} />
+            <Txt variant="lg" style={{ fontFamily: Font.display }}>
+              Davai
+            </Txt>
+            <Chip label="Beta" tone="live" />
+          </View>
+          <Txt variant="bodySm" color={E.inkMuted} style={{ maxWidth: 320 }}>
+            Real-life spontaneity, right-now gatherings, and the people who make a city feel like home.
+          </Txt>
+          <View style={styles.cities}>
+            {CITIES.map((c, i) => (
+              <Chip key={c} label={c} tone={i === 0 ? 'ink' : 'soft'} />
+            ))}
+          </View>
+        </View>
+
+        <View style={[styles.linkCols, isMobile && { gap: 48 }]}>
+          {COLUMNS.map((col) => (
+            <View key={col.title} style={{ gap: 12, minWidth: 120 }}>
+              <Txt variant="label" color={E.inkFaint}>
+                {col.title}
+              </Txt>
+              {col.links.map((l) => (
+                <Pressable key={l}>
+                  <Txt variant="bodySm" style={{ fontFamily: Font.bodySemi }}>
+                    {l}
+                  </Txt>
+                </Pressable>
+              ))}
+            </View>
+          ))}
+        </View>
+
+        <View style={[styles.newsletter, isDesktop && { flex: 1.2 }]}>
+          <Txt variant="label" color={E.inkFaint}>
+            The Thursday Drop
+          </Txt>
+          <Txt variant="bodySm" color={E.inkMuted}>
+            One email a week with the best spontaneous plans in your city.
+          </Txt>
+          <View style={[styles.input, focused && styles.inputFocus]}>
+            <TextInput
+              value={email}
+              onChangeText={setEmail}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder="you@city.com"
+              placeholderTextColor={E.inkFaint}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              style={styles.inputText}
+            />
+            <Pressable accessibilityLabel="Subscribe" style={styles.send}>
+              <Ionicons name="arrow-forward" size={16} color="#fff" />
+            </Pressable>
+          </View>
+        </View>
+      </Container>
+
+      <View style={styles.bottomBorder}>
+        <Container style={[styles.bottom, { paddingHorizontal: gutter }]}>
+          <Txt variant="caption" color={E.inkFaint}>
+            © 2026 Davai · Made for the night owls
+          </Txt>
+          <View style={styles.bottomLinks}>
+            {['Privacy', 'Terms', 'Cookies'].map((l) => (
+              <Txt key={l} variant="caption" color={E.inkMuted}>
+                {l}
+              </Txt>
+            ))}
+          </View>
+        </Container>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { marginTop: 32, backgroundColor: E.card, borderTopWidth: 1, borderTopColor: E.line },
+  top: { flexDirection: 'row', gap: 40, paddingVertical: 48 },
+  brandCol: { gap: 14 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 32, height: 32, borderRadius: 8 },
+  cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  linkCols: { flexDirection: 'row', gap: 40 },
+  newsletter: { gap: 10 },
+  input: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: Radius.full,
+    borderWidth: 1.5,
+    borderColor: E.lineStrong,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    paddingLeft: 18,
+    padding: 4,
+    marginTop: 4,
+  },
+  inputFocus: { borderColor: E.coral, boxShadow: '0 0 0 3px rgba(255, 77, 46, 0.15)' },
+  inputText: {
+    flex: 1,
+    fontFamily: Font.body,
+    fontSize: 14,
+    color: E.ink,
+    paddingVertical: 8,
+    outlineStyle: 'none',
+  } as object,
+  send: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: E.coralFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bottomBorder: { borderTopWidth: 1, borderTopColor: E.line },
+  bottom: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 20,
+  },
+  bottomLinks: { flexDirection: 'row', gap: 20 },
+});

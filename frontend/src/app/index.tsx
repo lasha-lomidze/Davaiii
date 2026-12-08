@@ -1,5 +1,32 @@
-import { ScreenPlaceholder } from '@/components/screen-placeholder';
+import { Platform, ScrollView, StyleSheet } from 'react-native';
 
-export default function FeedScreen() {
-  return <ScreenPlaceholder title="Feed" />;
+import { HappeningTonight } from '@/components/landing/events';
+import { Footer } from '@/components/landing/footer';
+import { Hero } from '@/components/landing/hero';
+import { HostCta } from '@/components/landing/host-cta';
+import { Stats, Testimonials } from '@/components/landing/proof';
+import { Triad } from '@/components/landing/triad';
+import { VibeRadar } from '@/components/landing/vibe-radar';
+import { E } from '@/constants/electric';
+import { BottomTabInset } from '@/constants/theme';
+
+export default function HomeScreen() {
+  return (
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 0 : BottomTabInset }}>
+      <Hero />
+      <HappeningTonight />
+      <Triad />
+      <VibeRadar />
+      <Stats />
+      <Testimonials />
+      <HostCta />
+      <Footer />
+    </ScrollView>
+  );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: E.canvas },
+});
