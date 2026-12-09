@@ -1,0 +1,306 @@
+Here is the clean, copy-paste-ready version without unnecessary explanations or formatting.
+
+text
+
+```text
+
+DAV AIII - BACKEND REST API DESIGN
+API PREFIX: /api/v1
+
+==================================================
+1. AUTHENTICATION
+==================================================
+
+POST   /auth/register              - Register a new user
+POST   /auth/login                 - Login
+POST   /auth/logout                - Logout
+POST   /auth/refresh               - Refresh access token
+POST   /auth/forgot-password       - Request password reset
+POST   /auth/reset-password        - Reset password
+GET    /auth/me                    - Get current authenticated user
+
+
+==================================================
+2. USERS & PROFILES
+==================================================
+
+GET    /users/me                   - Get own profile
+PATCH  /users/me                   - Update own profile
+DELETE /users/me                   - Delete own account
+
+GET    /users/:userId              - Get public user profile
+GET    /users/:userId/events       - Get events hosted by user
+GET    /users/:userId/attending    - Get events user attends
+GET    /users/:userId/saved       - Get saved events
+GET    /users/:userId/followers    - Get user's followers
+GET    /users/:userId/following    - Get users they follow
+
+POST   /users/:userId/follow       - Follow user
+DELETE /users/:userId/follow       - Unfollow user
+
+
+==================================================
+3. EVENTS (CORE MODULE)
+==================================================
+
+GET    /events                     - Get all events
+POST   /events                     - Create event
+GET    /events/:eventId            - Get event details
+PATCH  /events/:eventId            - Update event
+DELETE /events/:eventId            - Delete event
+
+POST   /events/:eventId/publish    - Publish event
+POST   /events/:eventId/cancel     - Cancel event
+
+POST   /events/:eventId/save       - Save event
+DELETE /events/:eventId/save       - Unsave event
+
+GET    /events/:eventId/attendees  - Get event attendees
+GET    /events/:eventId/related    - Get related events
+
+
+==================================================
+4. EVENT ATTENDANCE / RSVP
+==================================================
+
+POST   /events/:eventId/attendance       - Join an event
+DELETE /events/:eventId/attendance       - Leave an event
+GET    /events/:eventId/attendance/status - Check RSVP status
+PATCH  /events/:eventId/attendance       - Update RSVP status
+
+Attendance statuses:
+- going
+- interested
+- waitlisted
+- cancelled
+
+
+==================================================
+5. DISCOVERY & RECOMMENDATIONS
+==================================================
+
+GET    /discover/feed              - Personalized event feed
+GET    /discover/trending          - Trending events
+GET    /discover/popular           - Popular events
+GET    /discover/nearby            - Nearby events
+GET    /discover/categories        - Event categories
+GET    /discover/recommendations   - Recommended events
+GET    /discover/suggested-users   - Suggested users
+
+
+==================================================
+6. VENUES & LOCATIONS
+==================================================
+
+GET    /venues                     - Get/search venues
+POST   /venues                     - Create venue
+GET    /venues/:venueId            - Get venue details
+PATCH  /venues/:venueId            - Update venue
+GET    /venues/:venueId/events     - Get events at venue
+GET    /venues/nearby              - Find nearby venues
+
+
+==================================================
+7. COMMENTS & REVIEWS
+==================================================
+
+GET    /events/:eventId/comments   - Get event comments
+POST   /events/:eventId/comments   - Add comment
+
+PATCH  /comments/:commentId        - Edit comment
+DELETE /comments/:commentId        - Delete comment
+
+POST   /comments/:commentId/like   - Like comment
+DELETE /comments/:commentId/like   - Unlike comment
+
+GET    /events/:eventId/reviews    - Get event reviews
+POST   /events/:eventId/reviews    - Submit event review
+DELETE /reviews/:reviewId          - Delete review
+
+
+==================================================
+8. MEDIA & FILE UPLOADS
+==================================================
+
+POST   /media/upload               - Upload image
+DELETE /media/:mediaId             - Delete uploaded image
+
+
+==================================================
+9. NOTIFICATIONS
+==================================================
+
+GET    /notifications              - Get notifications
+GET    /notifications/unread-count - Get unread count
+
+PATCH  /notifications/:id/read     - Mark notification as read
+POST   /notifications/read-all     - Mark all as read
+DELETE /notifications/:id          - Delete notification
+
+
+==================================================
+10. DATABASE TABLES
+==================================================
+
+users
+- id
+- username
+- email
+- password_hash
+- avatar
+- bio
+- created_at
+
+events
+- id
+- host_id
+- venue_id
+- title
+- description
+- category_id
+- start_date
+- end_date
+- status
+- created_at
+
+venues
+- id
+- name
+- description
+- address
+- latitude
+- longitude
+
+attendances
+- id
+- user_id
+- event_id
+- status
+- created_at
+
+categories
+- id
+- name
+
+event_images
+- id
+- event_id
+- image_url
+
+saved_events
+- id
+- user_id
+- event_id
+
+follows
+- id
+- follower_id
+- following_id
+
+comments
+- id
+- user_id
+- event_id
+- content
+- created_at
+
+reviews
+- id
+- user_id
+- event_id
+- rating
+- content
+
+notifications
+- id
+- user_id
+- type
+- message
+- is_read
+- created_at
+
+media
+- id
+- user_id
+- file_url
+- file_type
+- created_at
+
+
+==================================================
+11. FRONTEND PAGE → BACKEND CONNECTIONS
+==================================================
+
+HOME PAGE:
+- GET /discover/feed
+- GET /discover/trending
+- GET /discover/nearby
+- GET /discover/categories
+
+DISCOVER PAGE:
+- GET /events
+- GET /discover/categories
+- GET /venues/nearby
+
+EVENT DETAILS PAGE:
+- GET /events/:eventId
+- GET /events/:eventId/attendees
+- GET /events/:eventId/comments
+- GET /events/:eventId/reviews
+- POST /events/:eventId/attendance
+
+CREATE EVENT PAGE:
+- POST /events
+- PATCH /events/:eventId
+- POST /media/upload
+- POST /events/:eventId/publish
+
+PROFILE PAGE:
+- GET /users/:userId
+- GET /users/:userId/events
+- GET /users/:userId/attending
+- GET /users/:userId/saved
+
+
+==================================================
+12. DEVELOPMENT PRIORITY
+==================================================
+
+PHASE 1 - CORE FUNCTIONALITY
+1. Authentication
+2. User profiles
+3. Event CRUD
+4. Event publishing
+5. Event discovery and filtering
+6. Event attendance / RSVP
+
+PHASE 2 - SOCIAL FEATURES
+1. Comments
+2. Likes
+3. Saved events
+4. User following
+5. Notifications
+6. Event reviews
+
+PHASE 3 - ADVANCED FEATURES
+1. Nearby events and geolocation
+2. Venue management
+3. Personalized recommendations
+4. Trending events
+5. Advanced search and filtering
+
+
+==================================================
+TECHNOLOGY RECOMMENDATIONS
+==================================================
+
+Database: PostgreSQL
+ORM: Prisma or Drizzle
+Backend: Node.js + Express or NestJS
+Authentication: JWT or secure sessions
+File Storage: Cloudinary or AWS S3
+Geolocation: PostgreSQL + PostGIS
+API Architecture: REST
+API Version: v1
+
+```
