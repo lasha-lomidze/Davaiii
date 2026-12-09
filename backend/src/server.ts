@@ -1,14 +1,18 @@
 import express from "express";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./lib/auth";
+import { UserRouter } from "./routes/users.route";
+import { UserController } from "./controllers/users.controllers";
 
-
-const app = express();
-
+export const app = express();
 app.all('/api/auth/{*any}', toNodeHandler(auth));
-
-// Mount body-parsing middleware after the Better Auth handler.
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 
 
-export default app;
+
+const ApiRouter = express.Router();
+ApiRouter.use('/users', UserRouter); 
+ApiRouter.use('/users', UserRouter); 
+
+
+app.use('/api/v1', ApiRouter);

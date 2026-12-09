@@ -1,4 +1,4 @@
-import app from "./src/server";
+import { app } from "./src/server";
 import env from "./src/config/env";
 
 const port = env.PORT || 8000;
