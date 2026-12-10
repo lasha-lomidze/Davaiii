@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Linking, Platform, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import type { FeedEvent } from '@/components/discover/data';
+import { eventGeo, fuzzedCenter } from '@/components/discover/geo';
 import type { Comment, EventDetails } from '@/components/event/details';
 import { Avatar, AvatarStack, Button, Card, Chip, type IconName, Txt } from '@/components/landing/ui';
+import { StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 
 export type JoinState = 'idle' | 'requested' | 'joined';
@@ -35,8 +37,10 @@ export async function shareEvent(e: FeedEvent): Promise<string | null> {
   }
 }
 
-export function openInMaps(e: FeedEvent) {
-  const q = encodeURIComponent(`${e.place}, ${e.hood}, ${e.city}`);
+/** Before joining only the neighborhood is revealed; afterwards the exact coordinates. */
+export function openInMaps(e: FeedEvent, exact: boolean) {
+  const geo = eventGeo(e.id, e.city);
+  const q = exact ? `${geo.lat},${geo.lng}` : encodeURIComponent(`${e.hood}, ${e.city}`);
   Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
 }
 
@@ -494,47 +498,85 @@ export function GoingStrip({ e, joined }: { e: FeedEvent; joined: boolean }) {
 
 /* ---------- map ---------- */
 
-export function NeighborhoodMap({ e, details, height = 260 }: { e: FeedEvent; details: EventDetails; height?: number }) {
+export function NeighborhoodMap({
+  e,
+  details,
+  joined,
+  height = 300,
+}: {
+  e: FeedEvent;
+  details: EventDetails;
+  joined: boolean;
+  height?: number;
+}) {
+  const geo = eventGeo(e.id, e.city);
+  const area = fuzzedCenter(e.id, geo);
+  const { transit } = geo;
+  const firstLine = transit.lines.split(',')[0].trim();
+  const tiles: { icon: IconName; title: string; text: string }[] = [
+    { icon: 'train-outline', title: transit.stop, text: `${transit.lines} (${transit.walkMin} min walk)` },
+    { icon: 'bicycle-outline', title: 'Bike Parking', text: 'Racks right by the entrance' },
+    { icon: details.rules[0].icon, title: details.rules[0].title, text: details.rules[0].text },
+  ];
+
   return (
     <Card style={[styles.pad, { gap: 16 }]}>
-      <SectionTitle
-        title="The Neighborhood &"
-        accent="Arrival"
-        right={<Chip label={e.hood} tone="vibe" icon="location" />}
-      />
-      <Pressable onPress={() => openInMaps(e)} style={[styles.map, { height }]} accessibilityLabel="Open in maps">
-        {/* Stylized map: privacy-friendly until the host shares the exact address. */}
-        <View style={[styles.park, { top: '12%', left: '8%', width: '28%', height: '34%' }]} />
-        <View style={[styles.park, { bottom: '10%', right: '10%', width: '22%', height: '26%' }]} />
-        <View style={[styles.road, { top: '30%', transform: [{ rotate: '-8deg' }] }]} />
-        <View style={[styles.road, { top: '68%', transform: [{ rotate: '4deg' }] }]} />
-        <View style={[styles.roadV, { left: '34%', transform: [{ rotate: '10deg' }] }]} />
-        <View style={[styles.roadV, { left: '72%', transform: [{ rotate: '-6deg' }] }]} />
-        <View style={styles.river} />
-        <View style={styles.radius} />
-        <View style={styles.pin}>
-          <Ionicons name="location" size={22} color="#fff" />
-        </View>
-        <View style={styles.mapBadge}>
-          <Ionicons name="lock-closed" size={11} color={E.ink} />
-          <Txt variant="label">Exact spot shared after joining</Txt>
-        </View>
-        <View style={styles.mapOpen}>
-          <Ionicons name="navigate" size={12} color="#fff" />
-          <Txt variant="label" color="#fff">
-            Open in Maps
+      <View style={styles.sectionTitle}>
+        <View style={{ flexShrink: 1, gap: 2 }}>
+          <Txt variant="lg">The Neighborhood &amp; Arrival</Txt>
+          <Txt variant="caption" color={E.inkMuted}>
+            {joined ? e.place : 'Approximate area'} • {e.hood}, {e.city}
           </Txt>
         </View>
-      </Pressable>
+        <View style={styles.transitChip}>
+          <Ionicons name="train" size={14} color={E.coralInk} />
+          <Txt variant="caption" color={E.coralInk} style={{ fontFamily: Font.bodyBold }}>
+            {firstLine} {transit.stop} ({transit.walkMin} min)
+          </Txt>
+        </View>
+      </View>
+
+      <StreetMap
+        // Re-centre when the exact spot is revealed.
+        key={joined ? 'exact' : 'area'}
+        center={joined ? geo : area}
+        initialZoom={joined ? 16 : 15}
+        height={height}
+        markers={joined ? [{ kind: 'pin', at: geo }] : [{ kind: 'area', at: area, radiusMeters: 220 }]}
+        overlay={
+          <>
+            <View style={styles.entryCard} pointerEvents="none">
+              <View style={[styles.entryIcon, !joined && { backgroundColor: E.inkTint }]}>
+                <Ionicons name={joined ? 'key' : 'lock-closed'} size={16} color={E.ink} />
+              </View>
+              <View style={{ flexShrink: 1 }}>
+                <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
+                  {joined ? 'Your Entrance' : 'Exact spot is private'}
+                </Txt>
+                <Txt variant="caption" color={E.inkMuted} numberOfLines={2}>
+                  {joined ? geo.entry : 'Shown here the moment you’re in'}
+                </Txt>
+              </View>
+            </View>
+            <Pressable onPress={() => openInMaps(e, joined)} style={styles.mapOpen} accessibilityRole="link">
+              <Ionicons name="navigate" size={12} color="#fff" />
+              <Txt variant="label" color="#fff">
+                Open in Maps
+              </Txt>
+            </Pressable>
+          </>
+        }
+      />
+
       <View style={styles.arrival}>
-        {details.arrival.map((a) => (
+        {tiles.map((a) => (
           <View key={a.title} style={styles.arrivalItem}>
-            <IconTile icon={a.icon} tone="violet" />
+            <Ionicons name={a.icon} size={18} color={E.ink} />
             <View style={{ flex: 1 }}>
               <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
                 {a.title}
               </Txt>
-              <Txt variant="caption" color={E.inkMuted}>
+              <Txt variant="caption" color={E.inkMuted} numberOfLines={2}>
                 {a.text}
               </Txt>
             </View>
@@ -718,64 +760,41 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
 
-  map: { borderRadius: 20, overflow: 'hidden', backgroundColor: '#EEF0E6' },
-  park: { position: 'absolute', borderRadius: 40, backgroundColor: '#D5EBC4' },
-  road: { position: 'absolute', left: '-10%', width: '120%', height: 8, backgroundColor: '#fff' },
-  roadV: { position: 'absolute', top: '-10%', height: '120%', width: 7, backgroundColor: '#fff' },
-  river: {
-    position: 'absolute',
-    top: '46%',
-    left: '-10%',
-    width: '120%',
-    height: 26,
-    backgroundColor: '#BFD8F2',
-    transform: [{ rotate: '-14deg' }],
-  },
-  radius: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    width: 120,
-    height: 120,
-    marginLeft: -60,
-    marginTop: -60,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 77, 46, 0.14)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 77, 46, 0.4)',
-  },
-  pin: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    width: 44,
-    height: 44,
-    marginLeft: -22,
-    marginTop: -22,
-    borderRadius: 22,
-    backgroundColor: E.coralFill,
-    borderWidth: 3,
-    borderColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: Glow.coral,
-  },
-  mapBadge: {
-    position: 'absolute',
-    left: 12,
-    top: 12,
+  transitChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: E.coralSoft,
+  },
+  entryCard: {
+    position: 'absolute',
+    left: 12,
+    bottom: 22,
+    maxWidth: 300,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 10,
+    paddingRight: 14,
+    borderRadius: Radius.md,
+    backgroundColor: 'rgba(255,255,255,0.96)',
+    boxShadow: Glow.card,
+  },
+  entryIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: E.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mapOpen: {
     position: 'absolute',
-    right: 12,
-    bottom: 12,
+    left: 12,
+    top: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -785,7 +804,16 @@ const styles = StyleSheet.create({
     backgroundColor: E.ink,
   },
   arrival: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  arrivalItem: { flexGrow: 1, flexBasis: 180, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  arrivalItem: {
+    flexGrow: 1,
+    flexBasis: 180,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: Radius.md,
+    backgroundColor: E.inkTint,
+  },
 
   composer: {
     flexDirection: 'row',

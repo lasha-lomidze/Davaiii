@@ -1,120 +1,163 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AvatarStack, Card, Chip, Container, Eyebrow, PulseDot, Txt, useBreakpoint } from '@/components/landing/ui';
+import { cityEvents, type FeedEvent } from '@/components/discover/data';
+import { CITY_CENTER, eventGeo, fuzzedCenter } from '@/components/discover/geo';
+import { AvatarStack, Card, Container, Eyebrow, PulseDot, Txt, useBreakpoint } from '@/components/landing/ui';
+import { type MapMarker, StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useCity } from '@/hooks/use-neighborhood';
 
-/* ---------- Mock city map ---------- */
+/* ---------- Live heat map ---------- */
 
-const PINS = [
-  { top: '22%', left: '18%', color: E.coralFill, label: 'Rooftop Jam' },
-  { top: '38%', left: '58%', color: E.violet, label: 'Synth Lab' },
-  { top: '62%', left: '30%', color: E.coralFill },
-  { top: '55%', left: '78%', color: E.violet },
-  { top: '30%', left: '84%', color: E.coralFill },
-  { top: '72%', left: '64%', color: E.coralFill },
-] as const;
+/** Busiest neighborhood = most going across its events. */
+function hotspot(events: FeedEvent[]) {
+  const byHood = new Map<string, { going: number; drops: number }>();
+  for (const e of events) {
+    const h = byHood.get(e.hood) ?? { going: 0, drops: 0 };
+    byHood.set(e.hood, { going: h.going + e.goingCount, drops: h.drops + 1 });
+  }
+  return [...byHood].sort((a, b) => b[1].going - a[1].going)[0];
+}
 
-function CityMap() {
+function useMinutesSince() {
+  const [mins, setMins] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setMins((m) => m + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return mins;
+}
+
+function HeatMap({ height }: { height: number }) {
+  const [city] = useCity();
+  const events = useMemo(() => cityEvents(city), [city]);
+  const mins = useMinutesSince();
+
+  const { center, markers, hot, inRadius } = useMemo(() => {
+    // Public map: only fuzzed areas, never exact addresses.
+    const spots = events.map((e) => ({ e, at: fuzzedCenter(e.id, eventGeo(e.id, e.city)) }));
+    const maxGoing = Math.max(1, ...events.map((e) => e.goingCount));
+    const heat: MapMarker[] = spots.map(({ e, at }) => ({
+      kind: 'heat',
+      at,
+      radiusMeters: 450 + e.goingCount * 25,
+      intensity: e.goingCount / maxGoing,
+    }));
+    // Label the two events starting soonest so the map reads at a glance.
+    const soonest = [...events].sort((a, b) => a.startsIn - b.startsIn).slice(0, 2).map((e) => e.id);
+    const drops: MapMarker[] = spots.map(({ e, at }) => ({
+      kind: 'drop',
+      at,
+      label: soonest.includes(e.id) ? e.title.split(/[:&,]/)[0].trim() : undefined,
+      color: e.startsIn <= 0 ? E.coralFill : E.violet,
+      onPress: () => router.push({ pathname: '/event/[id]', params: { id: e.id } }),
+    }));
+    const c = spots.length
+      ? {
+          lat: spots.reduce((s, x) => s + x.at.lat, 0) / spots.length,
+          lng: spots.reduce((s, x) => s + x.at.lng, 0) / spots.length,
+        }
+      : CITY_CENTER[city];
+    return {
+      center: c,
+      markers: [...heat, ...drops],
+      hot: hotspot(events),
+      inRadius: events.reduce((s, e) => s + e.goingCount, 0),
+    };
+  }, [events, city]);
+
   return (
-    <Card style={styles.mapCard}>
-      <View style={styles.map}>
-        {/* streets */}
-        {[18, 41, 67, 86].map((t) => (
-          <View key={`h${t}`} style={[styles.streetH, { top: `${t}%` }]} />
-        ))}
-        {[12, 36, 52, 74].map((l) => (
-          <View key={`v${l}`} style={[styles.streetV, { left: `${l}%` }]} />
-        ))}
-        <View style={styles.river} />
-        <View style={[styles.park, { top: '8%', left: '62%' }]} />
-        <View style={[styles.park, { top: '74%', left: '8%', width: 90 }]} />
-
-        {/* radar sweep around the user */}
-        <View style={styles.radarOuter} />
-        <View style={styles.radarInner} />
-        <View style={styles.me}>
-          <PulseDot color={E.ink} size={12} />
+    <View style={{ gap: 12 }}>
+      <View style={styles.mapHead}>
+        <View style={styles.inline}>
+          <PulseDot color={E.limeInk} size={8} />
+          <Txt variant="label">Live heat map simulation</Txt>
         </View>
-
-        {PINS.map((p, i) => (
-          <View key={i} style={[styles.pinWrap, { top: p.top, left: p.left }]}>
-            {'label' in p && p.label ? (
-              <View style={styles.pinLabelWrap}>
-                <View style={styles.pinLabel}>
-                  <Txt variant="caption" numberOfLines={1} style={{ fontFamily: Font.bodyBold }}>
-                    {p.label}
-                  </Txt>
-                </View>
+        <Txt variant="caption" color={E.inkFaint}>
+          {mins === 0 ? 'Updated just now' : `Updated ${mins} min${mins === 1 ? '' : 's'} ago`}
+        </Txt>
+      </View>
+      <StreetMap
+        key={city}
+        center={center}
+        initialZoom={12}
+        height={height}
+        markers={markers}
+        overlay={
+          <View pointerEvents="none" style={styles.mapChips}>
+            {hot && (
+              <View style={styles.mapChip}>
+                <View style={styles.hotDot} />
+                <Txt variant="caption" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                  Hotspot: {hot[0]} ({hot[1].drops} active drop{hot[1].drops === 1 ? '' : 's'})
+                </Txt>
               </View>
-            ) : null}
-            <View style={[styles.pin, { backgroundColor: p.color }]}>
-              <Ionicons name="flash" size={11} color="#fff" />
+            )}
+            <View style={styles.mapChip}>
+              <Ionicons name="people" size={13} color={E.limeInk} />
+              <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+                {inRadius} Davaiiers in radius
+              </Txt>
             </View>
           </View>
-        ))}
-
-        <View style={styles.mapTop}>
-          <Chip label="Live heat map" tone="live" dot />
-        </View>
-        <View style={styles.mapBottom}>
-          <Ionicons name="navigate" size={14} color={E.coralFill} />
-          <Txt variant="caption" style={{ fontFamily: Font.bodySemi, flexShrink: 1 }}>
-            Tonight: Kreuzberg social hit — 21:00 · 6 drop-ins within 800 m
-          </Txt>
-        </View>
-      </View>
-    </Card>
+        }
+      />
+    </View>
   );
 }
 
-/* ---------- Peak hours chart (single series, illustrative) ---------- */
+/* ---------- Peak spontaneity hours (illustrative) ---------- */
 
 const HOURS = [
-  { h: '17', v: 42 },
-  { h: '18', v: 68 },
-  { h: '19', v: 110 },
-  { h: '20', v: 176 },
-  { h: '21', v: 248 },
-  { h: '22', v: 312 },
-  { h: '23', v: 264 },
-  { h: '00', v: 190 },
-  { h: '01', v: 96 },
+  { h: '16', v: 18 },
+  { h: '17', v: 22 },
+  { h: '18', v: 30 },
+  { h: '19', v: 52 },
+  { h: '20', v: 64 },
+  { h: '21', v: 46 },
+  { h: '22', v: 78 },
+  { h: '23', v: 60 },
 ];
-const NOW = '21';
 const MAX = Math.max(...HOURS.map((d) => d.v));
+const AXIS = new Set(['16', '19', '21', '23']);
+
+function barColor(v: number) {
+  const t = v / MAX;
+  if (t > 0.9) return '#B61B00';
+  if (t > 0.7) return E.coralFill;
+  if (t > 0.6) return '#FFD5CC';
+  if (t > 0.45) return E.lime;
+  return '#EEECE7';
+}
 
 function PeakHours() {
   const [hover, setHover] = useState<string | null>(null);
   const [city] = useCity();
-  const shown = HOURS.find((d) => d.h === (hover ?? NOW))!;
+  const shown = HOURS.find((d) => d.h === hover);
 
   return (
-    <Card style={styles.chartCard}>
+    <View style={styles.chartCard}>
       <View style={styles.chartHead}>
         <View style={{ flexShrink: 1 }}>
           <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
-            Drop-ins starting per hour
+            Peak Spontaneity Hours
           </Txt>
           <Txt variant="caption" color={E.inkFaint}>
-            {city}, typical Friday · illustrative
+            Typical Friday in {city} · illustrative
           </Txt>
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Txt variant="md">{shown.v}</Txt>
-          <Txt variant="caption" color={E.inkMuted}>
-            at {shown.h}:00
-          </Txt>
-        </View>
+        <Txt variant="label" color={E.coralInk}>
+          {shown ? `${shown.v} drops at ${shown.h}:00` : '19:00 – 23:30'}
+        </Txt>
       </View>
 
-      <View style={styles.plot} accessibilityLabel="Bar chart of drop-ins starting per hour, peaking at 22:00">
-        <View style={styles.baseline} />
+      <View style={styles.plot} accessibilityLabel="Bar chart of spontaneous drops per hour, peaking at 22:00">
         {HOURS.map((d) => {
-          const isNow = d.h === NOW;
           const active = hover === d.h;
+          const color = barColor(d.v);
           return (
             <Pressable
               key={d.h}
@@ -122,19 +165,15 @@ function PeakHours() {
               onHoverOut={() => setHover(null)}
               onPressIn={() => setHover(d.h)}
               style={styles.barSlot}>
-              {isNow && (
-                <Txt variant="label" color={E.ink} style={styles.nowLabel}>
-                  Now
-                </Txt>
-              )}
               <View
                 style={[
                   styles.bar,
                   {
                     height: `${(d.v / MAX) * 100}%`,
-                    backgroundColor: isNow ? E.coralFill : E.violet,
-                    opacity: hover && !active ? 0.45 : 1,
+                    backgroundColor: color,
+                    opacity: hover && !active ? 0.5 : 1,
                   },
+                  color === E.lime && { boxShadow: Glow.lime },
                 ]}
               />
             </Pressable>
@@ -143,145 +182,112 @@ function PeakHours() {
       </View>
       <View style={styles.axis}>
         {HOURS.map((d) => (
-          <Txt key={d.h} variant="caption" color={E.inkFaint} style={styles.tick}>
-            {d.h}
+          <Txt key={d.h} variant="label" color={E.inkFaint} style={styles.tick}>
+            {AXIS.has(d.h) ? `${d.h}:00` : ''}
           </Txt>
         ))}
       </View>
-    </Card>
+    </View>
   );
 }
 
+/* ---------- Section ---------- */
+
 export function VibeRadar() {
-  const { isDesktop } = useBreakpoint();
+  const { isDesktop, isMobile } = useBreakpoint();
+  const [city] = useCity();
+  const joinedToday = cityEvents(city).reduce((s, e) => s + e.goingCount, 0);
+
   return (
     <Container style={styles.section}>
-      <View style={[styles.row, !isDesktop && { flexDirection: 'column' }]}>
-        <View style={isDesktop ? { flex: 1.1 } : undefined}>
-          <CityMap />
+      <Card style={[styles.shell, !isDesktop && { flexDirection: 'column' }, isMobile && { padding: 14 }]}>
+        <View style={isDesktop ? { flex: 1.25, minWidth: 0 } : undefined}>
+          <HeatMap height={isMobile ? 300 : 380} />
         </View>
         <View style={[styles.copy, isDesktop && { flex: 1 }]}>
-          <Eyebrow label="Vibe radar" tone="coral" />
-          <Txt variant="xl">From couch to conversation in under 20 minutes.</Txt>
+          <Eyebrow label="Speed of connection" tone="coral" />
+          <Txt variant="xl">From couch to conversation in under 38 minutes.</Txt>
           <Txt variant="body" color={E.inkMuted}>
-            The radar surfaces what is warming up around you right now — sorted by walking distance, crowd
-            energy and how many spots are left. Peak drop-in time is 22:00, so you have still got time.
+            Davaiii removes the social barrier of meeting new people. Our micro-meetups cap out at 10
+            participants, creating the exact chemistry where genuine friendships happen.
           </Txt>
           <PeakHours />
           <View style={styles.social}>
-            <AvatarStack names={['Lena M', 'Omar F', 'Kim D', 'Rui S', 'Bea H']} size={30} />
-            <Txt variant="bodySm" color={E.inkMuted} style={{ flexShrink: 1 }}>
-              <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
-                842 people
-              </Txt>{' '}
-              dropped in near Görlitzer Park this week
+            <View style={styles.inline}>
+              <AvatarStack names={['Lena M', 'Omar F', 'Kim D']} size={30} />
+              <View style={styles.more}>
+                <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyHeavy }}>
+                  +{joinedToday}
+                </Txt>
+              </View>
+            </View>
+            <Txt variant="caption" color={E.inkMuted} style={{ flexShrink: 1 }}>
+              Joined spontaneous sessions in {city} today
             </Txt>
           </View>
         </View>
-      </View>
+      </Card>
     </Container>
   );
 }
 
 const styles = StyleSheet.create({
   section: { paddingVertical: 48 },
-  row: { flexDirection: 'row', gap: 48, alignItems: 'center' },
-  copy: { gap: 18 },
+  shell: { flexDirection: 'row', gap: 36, alignItems: 'center', padding: 24, borderRadius: Radius.xl },
+  copy: { gap: 16 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
-  mapCard: { padding: 10 },
-  map: {
-    height: 420,
-    borderRadius: 20,
-    overflow: 'hidden',
-    backgroundColor: '#ECEAF3',
-  },
-  streetH: { position: 'absolute', left: 0, right: 0, height: 6, backgroundColor: '#fff' },
-  streetV: { position: 'absolute', top: 0, bottom: 0, width: 6, backgroundColor: '#fff' },
-  river: {
+  mapHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  mapChips: {
     position: 'absolute',
-    top: '48%',
-    left: -40,
-    right: -40,
-    height: 26,
-    backgroundColor: '#CFE3F7',
-    transform: [{ rotate: '-8deg' }],
+    left: 12,
+    right: 12,
+    bottom: 24,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  park: {
-    position: 'absolute',
-    width: 120,
-    height: 70,
-    borderRadius: 18,
-    backgroundColor: 'rgba(172, 214, 0, 0.35)',
-  },
-  radarOuter: {
-    position: 'absolute',
-    top: '50%',
-    left: '45%',
-    width: 260,
-    height: 260,
-    marginTop: -130,
-    marginLeft: -130,
-    borderRadius: 130,
-    backgroundColor: 'rgba(210, 255, 58, 0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(81, 102, 0, 0.25)',
-  },
-  radarInner: {
-    position: 'absolute',
-    top: '50%',
-    left: '45%',
-    width: 120,
-    height: 120,
-    marginTop: -60,
-    marginLeft: -60,
-    borderRadius: 60,
-    backgroundColor: 'rgba(210, 255, 58, 0.35)',
-  },
-  me: { position: 'absolute', top: '50%', left: '45%', marginTop: -6, marginLeft: -6 },
-  pinWrap: { position: 'absolute', alignItems: 'center', marginLeft: -13, marginTop: -13 },
-  pin: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#fff',
-    boxShadow: Glow.coral,
-  },
-  pinLabelWrap: { position: 'absolute', bottom: 32, left: -67, width: 160, alignItems: 'center' },
-  pinLabel: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radius.full,
-    backgroundColor: '#fff',
-    boxShadow: Glow.card,
-  },
-  mapTop: { position: 'absolute', top: 14, left: 14 },
-  mapBottom: {
-    position: 'absolute',
-    left: 14,
-    right: 14,
-    bottom: 14,
+  mapChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: 'rgba(255,255,255,0.95)',
     borderWidth: 1,
     borderColor: E.line,
+    boxShadow: Glow.card,
+    flexShrink: 1,
   },
+  hotDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
 
-  chartCard: { padding: 20, borderRadius: Radius.lg, gap: 14 },
+  chartCard: {
+    gap: 12,
+    padding: 16,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: E.line,
+    backgroundColor: E.card,
+  },
   chartHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
-  plot: { height: 120, flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 16 },
-  baseline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: E.lineStrong },
-  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
-  bar: { width: '70%', maxWidth: 28, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  nowLabel: { marginBottom: 4 },
-  axis: { flexDirection: 'row', gap: 2, marginTop: -6 },
-  tick: { flex: 1, textAlign: 'center' },
-  social: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  plot: { height: 72, flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
+  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
+  bar: { width: '100%', borderRadius: 4 },
+  axis: { flexDirection: 'row', gap: 6 },
+  tick: { flex: 1 },
+  social: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  more: {
+    height: 30,
+    minWidth: 30,
+    paddingHorizontal: 6,
+    marginLeft: -10,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: '#fff',
+    backgroundColor: E.coralInk,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

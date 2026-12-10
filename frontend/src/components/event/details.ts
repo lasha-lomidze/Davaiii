@@ -1,4 +1,4 @@
-import type { City, FeedEvent, VibeKey } from '@/components/discover/data';
+import type { FeedEvent, VibeKey } from '@/components/discover/data';
 import type { IconName } from '@/components/landing/ui';
 
 /**
@@ -27,7 +27,6 @@ export type EventDetails = {
   capacity: number;
   attendees: Attendee[];
   comments: Comment[];
-  arrival: { icon: IconName; title: string; text: string }[];
   durationMin: number;
 };
 
@@ -227,15 +226,6 @@ const VIBE: Record<VibeKey, VibeContent> = {
   },
 };
 
-const TRANSIT: Record<City, string> = {
-  Berlin: 'U-Bahn',
-  Hamburg: 'S-Bahn',
-  Leipzig: 'Tram',
-  Vienna: 'U-Bahn',
-  Prague: 'Metro',
-  Tbilisi: 'Metro',
-};
-
 const PEOPLE = [
   'Mira Sauer', 'Jonas Thiel', 'Ada Lindgren', 'Lou Bernard', 'Sena Kaya', 'Tom Richter',
   'Nora Peters', 'Eli Weiss', 'Kenji Mori', 'Paula Kraus', 'Ines Duarte', 'Omar Haddad',
@@ -339,11 +329,6 @@ export function getEventDetails(e: FeedEvent): EventDetails {
     capacity: e.goingCount + e.spotsLeft,
     attendees,
     comments,
-    arrival: [
-      { icon: 'train-outline', title: `Nearest ${TRANSIT[e.city]}`, text: `${e.hood} · ${4 + (seed % 6)} min walk` },
-      { icon: 'bicycle-outline', title: 'Bike parking', text: 'Racks right by the entrance' },
-      { icon: 'enter-outline', title: 'Entrance', text: `Look for the Davai sign at ${e.place}` },
-    ],
     durationMin: duration,
   };
 }

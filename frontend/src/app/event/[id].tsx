@@ -94,7 +94,7 @@ function EventDetail({ e }: { e: FeedEvent }) {
                   <GroundRules details={details} />
                 </View>
               </View>
-              <NeighborhoodMap e={e} details={details} height={320} />
+              <NeighborhoodMap e={e} details={details} joined={join === 'joined'} height={360} />
               <Discussion details={details} />
             </View>
             <View style={styles.side}>
@@ -177,7 +177,7 @@ function EventDetail({ e }: { e: FeedEvent }) {
           <RunOfShow details={details} />
           <GroundRules details={details} />
           <About details={details} />
-          <NeighborhoodMap e={e} details={details} height={220} />
+          <NeighborhoodMap e={e} details={details} joined={join === 'joined'} height={280} />
           <WhosInTheRoom e={e} details={details} joined={join === 'joined'} columns={2} />
           <Discussion details={details} />
           <SafetyNote />
