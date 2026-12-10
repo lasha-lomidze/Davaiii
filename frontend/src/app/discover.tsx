@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { EVENTS, type FeedEvent, SORTS, type Sort, type When } from '@/components/discover/data';
+import { cityEvents, cityInfo, type FeedEvent, SORTS, type Sort, type When } from '@/components/discover/data';
 import { FeedCard } from '@/components/discover/feed-card';
 import { activeFilterCount, EMPTY_FILTERS, Filters, type FilterState } from '@/components/discover/filters';
 import { CategoryRow, RadarStrip, SearchRow, type ViewMode } from '@/components/discover/toolbar';
@@ -11,7 +11,7 @@ import { Footer } from '@/components/landing/footer';
 import { Button, Card, Container, Grid, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
-import { useNeighborhood } from '@/hooks/use-neighborhood';
+import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 
 const PAGE_SIZE = 6;
 
@@ -45,8 +45,17 @@ export default function DiscoverScreen() {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<ViewMode>('grid');
   const [when, setWhen] = useState<When | 'all'>('all');
-  const [hood, setHood] = useNeighborhood();
+  const { city, hood } = useLocation();
+  const setHood = setNeighborhood;
+  const events = useMemo(() => cityEvents(city), [city]);
   const params = useLocalSearchParams<{ q?: string; when?: string }>();
+
+  // A search typed for the previous city rarely makes sense in the new one: start fresh.
+  const [seenCity, setSeenCity] = useState(city);
+  if (seenCity !== city) {
+    setSeenCity(city);
+    setQuery('');
+  }
 
   // Navbar search / hero CTA hand their input over via URL params; apply them when they change.
   const [seenParams, setSeenParams] = useState<{ q?: string; when?: string }>({});
@@ -63,8 +72,8 @@ export default function DiscoverScreen() {
 
   // Everything except the "when" tab, so tab counts reflect the other filters.
   const base = useMemo(
-    () => EVENTS.filter((e) => matches(e, query) && passesFilters(e, filters) && (!hood || e.hood === hood)),
-    [query, filters, hood],
+    () => events.filter((e) => matches(e, query) && passesFilters(e, filters) && (!hood || e.hood === hood)),
+    [events, query, filters, hood],
   );
 
   const counts = useMemo(
@@ -82,7 +91,7 @@ export default function DiscoverScreen() {
     [base, when, sort],
   );
 
-  const pageKey = JSON.stringify([query, when, hood, filters, sort]);
+  const pageKey = JSON.stringify([city, query, when, hood, filters, sort]);
   const visible = page.key === pageKey ? page.count : PAGE_SIZE;
   const shown = results.slice(0, visible);
   const remaining = results.length - shown.length;
@@ -103,13 +112,21 @@ export default function DiscoverScreen() {
       style={styles.root}
       contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 0 : BottomTabInset }}>
       <RadarStrip
-        liveCount={EVENTS.filter((e) => e.startsIn <= 45).length}
-        tonightCount={EVENTS.filter((e) => e.when !== 'weekend').length}
+        city={city}
+        liveCount={events.filter((e) => e.startsIn <= 45).length}
+        tonightCount={events.filter((e) => e.when !== 'weekend').length}
       />
 
       <Container style={styles.top}>
         <SearchRow query={query} onQuery={setQuery} view={view} onView={setView} />
-        <CategoryRow when={when} onWhen={setWhen} hood={hood} onHood={setHood} counts={counts} />
+        <CategoryRow
+          when={when}
+          onWhen={setWhen}
+          hood={hood}
+          onHood={setHood}
+          hoods={cityInfo(city).hoods}
+          counts={counts}
+        />
       </Container>
 
       <Container style={[styles.main, !isDesktop && { flexDirection: 'column' }]}>
@@ -171,7 +188,7 @@ export default function DiscoverScreen() {
               <Ionicons name="radio-outline" size={22} color={E.ink} />
             </View>
             <Txt variant="md" style={{ textAlign: 'center' }}>
-              You’re tuned to Berlin’s immediate frequency
+              You’re tuned to {city}’s immediate frequency
             </Txt>
             <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center', maxWidth: 440 }}>
               New spontaneous drops typically spawn between 6:00 PM and midnight on weekdays. Keep the radar on.

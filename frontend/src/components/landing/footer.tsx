@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { CITIES } from '@/components/discover/data';
 import { Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
-
-const CITIES = ['Berlin', 'Hamburg', 'Leipzig', 'Vienna', 'Prague', 'Tbilisi'];
+import { useCity } from '@/hooks/use-neighborhood';
 
 const COLUMNS = [
   { title: 'Explore', links: ['Tonight', 'Live Map', 'Vibe Radar', 'Neighborhoods'] },
@@ -16,6 +16,7 @@ export function Footer() {
   const { isDesktop, isMobile, gutter } = useBreakpoint();
   const [email, setEmail] = useState('');
   const [focused, setFocused] = useState(false);
+  const [city, setCity] = useCity();
 
   return (
     <View style={styles.wrap}>
@@ -31,10 +32,24 @@ export function Footer() {
           <Txt variant="bodySm" color={E.inkMuted} style={{ maxWidth: 320 }}>
             Real-life spontaneity, right-now gatherings, and the people who make a city feel like home.
           </Txt>
-          <View style={styles.cities}>
-            {CITIES.map((c, i) => (
-              <Chip key={c} label={c} tone={i === 0 ? 'ink' : 'soft'} />
-            ))}
+          <View style={styles.cities} accessibilityRole="radiogroup" accessibilityLabel="Choose your city">
+            {CITIES.map((c) => {
+              const active = c.name === city;
+              return (
+                <Pressable
+                  key={c.name}
+                  onPress={() => setCity(c.name)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  accessibilityLabel={`${c.name}, ${c.country}`}
+                  style={(state) => [
+                    styles.cityChip,
+                    (state as { hovered?: boolean }).hovered && !active && styles.cityChipHover,
+                  ]}>
+                  <Chip label={c.name} tone={active ? 'ink' : 'soft'} dot={active} />
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -106,6 +121,8 @@ const styles = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { width: 32, height: 32, borderRadius: 8 },
   cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  cityChip: { borderRadius: Radius.full },
+  cityChipHover: { transform: [{ translateY: -1 }], boxShadow: '0 2px 6px rgba(13, 14, 21, 0.1)' },
   linkCols: { flexDirection: 'row', gap: 40 },
   newsletter: { gap: 10 },
   input: {

@@ -3,12 +3,12 @@ import { Link, Slot, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, type PressableProps, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { NEIGHBORHOOD_OPTIONS } from '@/components/discover/data';
+import { cityInfo, neighborhoodOptions } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
 import { QuickSearch } from '@/components/quick-search';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { useNeighborhood } from '@/hooks/use-neighborhood';
+import { useLocation, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useTheme } from '@/hooks/use-theme';
 
 function NavLink({
@@ -51,15 +51,19 @@ function HostButton(props: PressableProps) {
 
 function NeighborhoodPill() {
   const theme = useTheme();
-  const [hood, setHood] = useNeighborhood();
+  const { city, hood } = useLocation();
   return (
-    <Dropdown title="Berlin neighborhoods" options={NEIGHBORHOOD_OPTIONS} value={hood} onSelect={setHood}>
+    <Dropdown
+      title={`${city} neighborhoods`}
+      options={neighborhoodOptions(city)}
+      value={hood}
+      onSelect={setNeighborhood}>
       {(open) => (
         <View style={[styles.pill, { borderColor: open ? theme.primary : theme.backgroundSelected }]}>
           <View style={[styles.dot, { backgroundColor: theme.accent }]} />
           <View>
             <ThemedText style={styles.pillCaption} themeColor="textSecondary">
-              BERLIN, DE
+              {`${city}, ${cityInfo(city).country}`.toUpperCase()}
             </ThemedText>
             <ThemedText style={styles.pillValue}>{hood ?? 'All Neighborhoods'}</ThemedText>
           </View>

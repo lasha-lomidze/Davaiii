@@ -205,9 +205,17 @@ const buttonKinds: Record<ButtonKind, ViewStyle> = {
 };
 
 /** Text link with arrow. */
-export function ArrowLink({ label, color = E.coralInk }: { label: string; color?: string }) {
+export function ArrowLink({
+  label,
+  color = E.coralInk,
+  onPress,
+}: {
+  label: string;
+  color?: string;
+  onPress?: () => void;
+}) {
   return (
-    <Pressable style={styles.arrowLink}>
+    <Pressable style={styles.arrowLink} onPress={onPress} accessibilityRole="link">
       <Text style={[styles.bodySm, { color, fontFamily: Font.bodyBold }]}>{label}</Text>
       <Ionicons name="arrow-forward" size={13} color={color} />
     </Pressable>

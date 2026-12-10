@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -14,9 +15,13 @@ import {
   Txt,
   useBreakpoint,
 } from '@/components/landing/ui';
+import { cityEvents, type FeedEvent, vibeLabel } from '@/components/discover/data';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { useCity } from '@/hooks/use-neighborhood';
+import { useSaved } from '@/hooks/use-saved';
 
 type DropIn = {
+  id: string;
   title: string;
   image: string;
   status: { label: string; tone: 'live' | 'coral' | 'ink' };
@@ -31,54 +36,39 @@ type DropIn = {
   cta: 'primary' | 'ink';
 };
 
-const DROP_INS: DropIn[] = [
-  {
-    title: 'Lo-Fi Beats & Natural Wine on a Kreuzberg Canal Rooftop',
-    image: 'https://picsum.photos/seed/davai-rooftop/800/560',
-    status: { label: '4 spots left', tone: 'coral' },
-    time: 'Starts 20:30',
-    host: 'Paula K.',
-    hood: 'Kreuzberg',
-    vibes: ['Chill', 'Natural Wine', 'Sunset'],
-    going: ['Mira S', 'Jonas T', 'Ada L'],
-    goingCount: 14,
-    price: 'Free',
-    priceNote: 'BYOB welcome',
-    cta: 'primary',
-  },
-  {
-    title: 'Secret Analog Synth Jam & Modular Synthesizer Workshop',
-    image: 'https://picsum.photos/seed/davai-synth/800/560',
-    status: { label: 'Live now', tone: 'live' },
-    time: 'Ongoing · till 01:00',
-    host: 'Ilya V.',
-    hood: 'Neukölln',
-    vibes: ['Underground', 'Music', 'Nerdy'],
-    going: ['Tom R', 'Sena K', 'Lou B'],
-    goingCount: 23,
-    price: '€6',
-    priceNote: 'Cables provided',
-    cta: 'primary',
-  },
-  {
-    title: 'Midnight Ramen & New-Tokyo Cinema Marathon',
-    image: 'https://picsum.photos/seed/davai-cinema/800/560',
-    status: { label: 'Starts 22:00', tone: 'ink' },
-    time: 'Starts 22:00',
-    host: 'Kenji M.',
-    hood: 'Friedrichshain',
-    vibes: ['Cozy', 'Film', 'Late Night'],
-    going: ['Nora P', 'Eli W'],
-    goingCount: 9,
-    price: '€4',
-    priceNote: 'Ramen included',
-    cta: 'ink',
-  },
-];
+const SQUAD_LABEL = { intimate: 'Intimate', medium: 'Medium group', party: 'Party' } as const;
+
+function toDropIn(e: FeedEvent): DropIn {
+  const live = e.startsIn <= 0;
+  return {
+    id: e.id,
+    title: e.title,
+    image: e.image,
+    status: live
+      ? { label: 'Live now', tone: 'live' }
+      : e.spotsLeft <= 4
+        ? { label: `${e.spotsLeft} spot${e.spotsLeft === 1 ? '' : 's'} left`, tone: 'coral' }
+        : { label: e.time, tone: 'ink' },
+    time: e.time,
+    host: e.host,
+    hood: e.hood,
+    vibes: [vibeLabel(e.vibe), SQUAD_LABEL[e.squad]],
+    going: e.going,
+    goingCount: e.goingCount,
+    price: e.free ? 'Free' : (e.price ?? ''),
+    priceNote: e.instant ? 'Instant join' : 'Host approves',
+    cta: e.instant ? 'primary' : 'ink',
+  };
+}
 
 function DropInCard({ item }: { item: DropIn }) {
+  const [saved, toggleSaved] = useSaved(item.id);
+  const open = () => router.push({ pathname: '/event/[id]', params: { id: item.id } });
   return (
     <Pressable
+      onPress={open}
+      accessibilityRole="link"
+      accessibilityLabel={item.title}
       style={(state) => {
         const hovered = (state as { hovered?: boolean }).hovered;
         return [
@@ -100,9 +90,9 @@ function DropInCard({ item }: { item: DropIn }) {
             dot={item.status.tone === 'live'}
             icon={item.status.tone === 'coral' ? 'flame' : undefined}
           />
-          <View style={styles.save}>
-            <Ionicons name="heart-outline" size={16} color={E.ink} />
-          </View>
+          <Pressable onPress={toggleSaved} style={styles.save} accessibilityLabel={saved ? 'Unsave' : 'Save'}>
+            <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
+          </Pressable>
         </View>
         <View style={styles.mediaBottom}>
           <Chip label={item.hood} tone="glass" icon="location" />
@@ -148,10 +138,11 @@ function DropInCard({ item }: { item: DropIn }) {
             <Txt variant="lg">{item.price}</Txt>
           </View>
           <Button
-            label={item.cta === 'primary' ? 'Request Drop-in' : 'Join Waitlist'}
+            label={item.cta === 'primary' ? 'Drop in' : 'Request Spot'}
             kind={item.cta}
             size="sm"
             icon="arrow-forward"
+            onPress={open}
           />
         </View>
       </View>
@@ -161,17 +152,23 @@ function DropInCard({ item }: { item: DropIn }) {
 
 export function HappeningTonight() {
   const { isDesktop, isTablet } = useBreakpoint();
+  const [city] = useCity();
+  const events = cityEvents(city);
+  const picks = [...events].sort((a, b) => a.startsIn - b.startsIn).slice(0, 3).map(toDropIn);
   return (
     <Container style={styles.section}>
       <View style={styles.header}>
         <View style={{ gap: 10, flexShrink: 1 }}>
           <Eyebrow label="Live now" tone="live" />
-          <Txt variant="xl">Happening Tonight in Berlin</Txt>
+          <Txt variant="xl">Happening Tonight in {city}</Txt>
         </View>
-        <ArrowLink label="Explore all 128 gatherings" />
+        <ArrowLink
+          label={`Explore all ${events.length} gatherings`}
+          onPress={() => router.push('/discover')}
+        />
       </View>
       <Grid columns={isDesktop ? 3 : isTablet ? 2 : 1}>
-        {DROP_INS.map((d) => (
+        {picks.map((d) => (
           <DropInCard key={d.title} item={d} />
         ))}
       </Grid>

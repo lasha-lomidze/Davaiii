@@ -1,19 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { type FeedEvent, vibeLabel } from '@/components/discover/data';
 import { Avatar, AvatarStack, Button, Chip, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { useSaved } from '@/hooks/use-saved';
 
 export function FeedCard({ item, horizontal }: { item: FeedEvent; horizontal?: boolean }) {
-  const [saved, setSaved] = useState(false);
+  const [saved, toggleSaved] = useSaved(item.id);
+  const open = () => router.push({ pathname: '/event/[id]', params: { id: item.id } });
   const live = item.startsIn <= 0;
   const urgent = item.spotsLeft <= 3;
 
   return (
     <Pressable
+      onPress={open}
+      accessibilityRole="link"
+      accessibilityLabel={item.title}
       style={(state) => {
         const hovered = (state as { hovered?: boolean }).hovered;
         return [
@@ -43,7 +48,7 @@ export function FeedCard({ item, horizontal }: { item: FeedEvent; horizontal?: b
         </View>
         <Pressable
           accessibilityLabel={saved ? 'Unsave' : 'Save'}
-          onPress={() => setSaved((s) => !s)}
+          onPress={toggleSaved}
           style={styles.save}>
           <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
         </Pressable>
@@ -102,7 +107,7 @@ export function FeedCard({ item, horizontal }: { item: FeedEvent; horizontal?: b
                 Free
               </Txt>
             )}
-            <Button label={live ? 'Drop in' : 'Join'} kind="primary" size="sm" icon="arrow-forward" />
+            <Button label={live ? 'Drop in' : 'Join'} kind="primary" size="sm" icon="arrow-forward" onPress={open} />
           </View>
         </View>
       </View>

@@ -2,14 +2,22 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { HOODS, WHEN_TABS, type When } from '@/components/discover/data';
+import { WHEN_TABS, type When } from '@/components/discover/data';
 import { Chip, Container, type IconName, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 
 export type ViewMode = 'grid' | 'split';
 
 /** Thin live strip under the navbar. */
-export function RadarStrip({ liveCount, tonightCount }: { liveCount: number; tonightCount: number }) {
+export function RadarStrip({
+  city,
+  liveCount,
+  tonightCount,
+}: {
+  city: string;
+  liveCount: number;
+  tonightCount: number;
+}) {
   const { isMobile } = useBreakpoint();
   return (
     <View style={styles.strip}>
@@ -18,9 +26,9 @@ export function RadarStrip({ liveCount, tonightCount }: { liveCount: number; ton
           <Chip label="Live radar" tone="live" dot />
           <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
             <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-              {liveCount} Davais
+              {liveCount} Davai{liveCount === 1 ? '' : 's'}
             </Txt>{' '}
-            kicking off within 45 min in Berlin
+            kicking off within 45 min in {city}
             {!isMobile && (
               <>
                 {'  ·  '}
@@ -146,8 +154,10 @@ export function CategoryRow({
   onWhen,
   hood,
   onHood,
+  hoods,
   counts,
 }: {
+  hoods: string[];
   when: When | 'all';
   onWhen: (w: When | 'all') => void;
   hood: string | null;
@@ -167,7 +177,7 @@ export function CategoryRow({
         />
       ))}
       <View style={styles.divider} />
-      {HOODS.map((h) => (
+      {hoods.map((h) => (
         <Pill
           key={h}
           label={h}

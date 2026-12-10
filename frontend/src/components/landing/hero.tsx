@@ -3,18 +3,18 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { NEIGHBORHOOD_OPTIONS, WHEN_PARAM } from '@/components/discover/data';
+import { cityInfo, neighborhoodOptions, WHEN_PARAM } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
 import { Button, Container, Chip, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, isWeb, Radius } from '@/constants/electric';
-import { useNeighborhood } from '@/hooks/use-neighborhood';
+import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 
 const WHEN = ['Tonight', 'Next 2 hours', 'This weekend'] as const;
 
 export function Hero() {
   const { isMobile, isDesktop } = useBreakpoint();
   const [when, setWhen] = useState<(typeof WHEN)[number]>('Next 2 hours');
-  const [hood, setHood] = useNeighborhood();
+  const { city, hood } = useLocation();
 
   return (
     <View style={styles.wrap}>
@@ -28,7 +28,12 @@ export function Hero() {
       )}
 
       <Container style={[styles.inner, { paddingTop: isMobile ? 40 : 72 }]}>
-        <Chip label="1,284 people out right now in Berlin" tone="ink" dot style={styles.center} />
+        <Chip
+          label={`${cityInfo(city).outNow.toLocaleString('en-US')} people out right now in ${city}`}
+          tone="ink"
+          dot
+          style={styles.center}
+        />
 
         <Txt variant="hero" style={[styles.title, { maxWidth: isDesktop ? 820 : 640 }]}>
           Spontaneity fuels connection.{'\n'}
@@ -44,9 +49,9 @@ export function Hero() {
           <View style={[{ zIndex: 5 }, isMobile && { width: '100%' }]}>
             <Dropdown
               title="Pick a neighborhood"
-              options={NEIGHBORHOOD_OPTIONS}
+              options={neighborhoodOptions(city)}
               value={hood}
-              onSelect={setHood}
+              onSelect={setNeighborhood}
               width={isMobile ? 280 : 260}>
               {(open) => (
                 <View style={styles.where}>
@@ -58,7 +63,7 @@ export function Hero() {
                       Neighborhood
                     </Txt>
                     <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-                      {hood ?? 'All of Berlin'}
+                      {hood ?? `All of ${city}`}
                     </Txt>
                   </View>
                   <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={E.inkMuted} />

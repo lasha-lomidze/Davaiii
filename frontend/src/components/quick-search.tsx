@@ -15,19 +15,17 @@ import {
   View,
 } from 'react-native';
 
-import { EVENTS, HOODS, vibeLabel, VIBES } from '@/components/discover/data';
+import { CITIES, type City, cityInfo, EVENTS, vibeLabel, VIBES } from '@/components/discover/data';
 import type { IconName } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
-import { setNeighborhood } from '@/hooks/use-neighborhood';
+import { setCity, setNeighborhood, useCity } from '@/hooks/use-neighborhood';
 
 type Result =
-  | { kind: 'event'; id: string; title: string; sub: string; image: string }
-  | { kind: 'host'; id: string; title: string; sub: string }
-  | { kind: 'hood'; id: string; title: string; sub: string }
-  | { kind: 'all'; id: string; title: string; sub: string };
-
-const HOSTS = [...new Set(EVENTS.map((e) => e.host))];
-const SUGGESTIONS = ['Vinyl', 'Tacos', 'Film', 'Chess', 'Free', 'Kreuzberg'];
+  | { kind: 'event'; id: string; title: string; sub: string; image: string; city: City }
+  | { kind: 'host'; id: string; title: string; sub: string; city: City }
+  | { kind: 'hood'; id: string; title: string; sub: string; city: City }
+  | { kind: 'city'; id: string; title: string; sub: string; city: City }
+  | { kind: 'all'; id: string; title: string; sub: string; city: City };
 
 function includesAll(haystack: string, q: string) {
   const hay = haystack.toLowerCase();
@@ -38,45 +36,82 @@ function includesAll(haystack: string, q: string) {
     .every((w) => hay.includes(w));
 }
 
-function search(q: string): Result[] {
+/** Results from the current city come first; matches elsewhere are labelled with their city. */
+function search(q: string, current: City): Result[] {
   const term = q.trim();
   if (!term) return [];
+  const here = (c: City) => (c === current ? 0 : 1);
+  const where = (c: City, text: string) => (c === current ? text : `${text} · ${c}`);
+
   const events: Result[] = EVENTS.filter((e) =>
-    includesAll(`${e.title} ${e.blurb} ${e.host} ${e.place} ${e.hood} ${vibeLabel(e.vibe)} ${e.free ? 'free' : ''}`, term),
+    includesAll(
+      `${e.title} ${e.blurb} ${e.host} ${e.place} ${e.hood} ${e.city} ${vibeLabel(e.vibe)} ${e.free ? 'free' : ''}`,
+      term,
+    ),
   )
+    .sort((a, b) => here(a.city) - here(b.city) || a.startsIn - b.startsIn)
     .slice(0, 5)
     .map((e) => ({
       kind: 'event',
       id: e.id,
       title: e.title,
-      sub: `${e.time} · ${e.hood}`,
+      sub: where(e.city, `${e.time} · ${e.hood}`),
       image: e.image,
+      city: e.city,
     }));
-  const hosts: Result[] = HOSTS.filter((h) => includesAll(h, term))
+
+  const hostMap = new Map<string, { city: City; count: number }>();
+  for (const e of EVENTS) {
+    const prev = hostMap.get(e.host);
+    hostMap.set(e.host, { city: e.city, count: (prev?.count ?? 0) + 1 });
+  }
+  const hosts: Result[] = [...hostMap]
+    .filter(([h]) => includesAll(h, term))
+    .sort((a, b) => here(a[1].city) - here(b[1].city))
     .slice(0, 3)
-    .map((h) => ({
+    .map(([h, info]) => ({
       kind: 'host',
       id: `host-${h}`,
       title: h,
-      sub: `${EVENTS.filter((e) => e.host === h).length} hosted Davai`,
+      sub: where(info.city, `${info.count} hosted Davai${info.count === 1 ? '' : 's'}`),
+      city: info.city,
     }));
-  const hoods: Result[] = HOODS.filter((h) => includesAll(h, term)).map((h) => ({
-    kind: 'hood',
-    id: `hood-${h}`,
-    title: h,
-    sub: `${EVENTS.filter((e) => e.hood === h).length} events nearby`,
+
+  const hoods: Result[] = CITIES.flatMap((c) =>
+    c.hoods
+      .filter((h) => includesAll(`${h} ${c.name}`, term))
+      .map((h) => ({
+        kind: 'hood' as const,
+        id: `hood-${c.name}-${h}`,
+        title: h,
+        sub: where(c.name, `${EVENTS.filter((e) => e.city === c.name && e.hood === h).length} events nearby`),
+        city: c.name,
+      })),
+  )
+    .sort((a, b) => here(a.city) - here(b.city))
+    .slice(0, 4);
+
+  const cities: Result[] = CITIES.filter((c) => c.name !== current && includesAll(c.name, term)).map((c) => ({
+    kind: 'city',
+    id: `city-${c.name}`,
+    title: `Switch to ${c.name}`,
+    sub: `${EVENTS.filter((e) => e.city === c.name).length} events · ${c.outNow.toLocaleString('en-US')} out now`,
+    city: c.name,
   }));
+
   return [
+    ...cities,
     ...events,
     ...hosts,
     ...hoods,
-    { kind: 'all', id: 'all', title: `Search all for “${term}”`, sub: 'Open in Discover' },
+    { kind: 'all', id: 'all', title: `Search ${current} for “${term}”`, sub: 'Open in Discover', city: current },
   ];
 }
 
 const ICONS: Record<Exclude<Result['kind'], 'event'>, IconName> = {
   host: 'person-outline',
   hood: 'location-outline',
+  city: 'globe-outline',
   all: 'search',
 };
 
@@ -84,6 +119,7 @@ const SECTION: Record<Result['kind'], string> = {
   event: 'Events',
   host: 'Hosts',
   hood: 'Neighborhoods',
+  city: 'Cities',
   all: '',
 };
 
@@ -98,9 +134,11 @@ export function QuickSearch({ visible, onClose }: { visible: boolean; onClose: (
 
 function SearchPanel({ onClose }: { onClose: () => void }) {
   const { width } = useWindowDimensions();
+  const [city] = useCity();
   const [query, setQueryRaw] = useState('');
   const [active, setActive] = useState(0);
-  const results = useMemo(() => search(query), [query]);
+  const results = useMemo(() => search(query, city), [query, city]);
+  const suggestions = ['Vinyl', 'Food', 'Film', 'Free', ...cityInfo(city).hoods.slice(0, 2)];
   const setQuery = (q: string) => {
     setQueryRaw(q);
     setActive(0);
@@ -108,15 +146,20 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   const choose = (r: Result) => {
     onClose();
+    // Switching city resets the neighborhood, so do it before anything else.
+    setCity(r.city);
     switch (r.kind) {
       case 'event':
-        router.push({ pathname: '/discover', params: { q: r.title } });
+        router.push({ pathname: '/event/[id]', params: { id: r.id } });
         break;
       case 'host':
         router.push({ pathname: '/discover', params: { q: r.title } });
         break;
       case 'hood':
         setNeighborhood(r.title);
+        router.push({ pathname: '/discover', params: { q: '' } });
+        break;
+      case 'city':
         router.push({ pathname: '/discover', params: { q: '' } });
         break;
       case 'all':
@@ -156,7 +199,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               onKeyPress={onKeyPress}
               onSubmitEditing={onSubmit}
               returnKeyType="search"
-              placeholder="Search events, hosts, neighborhoods…"
+              placeholder={`Search ${city} events, hosts, neighborhoods…`}
               placeholderTextColor={E.inkFaint}
               style={styles.input}
             />
@@ -176,7 +219,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               <View style={styles.idle}>
                 <Text style={styles.section}>Try searching</Text>
                 <View style={styles.chips}>
-                  {SUGGESTIONS.map((s) => (
+                  {suggestions.map((s) => (
                     <Pressable key={s} onPress={() => setQuery(s)} style={styles.chip}>
                       <Text style={styles.chipText}>{s}</Text>
                     </Pressable>

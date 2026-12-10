@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AvatarStack, Card, Chip, Container, Eyebrow, PulseDot, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { useCity } from '@/hooks/use-neighborhood';
 
 /* ---------- Mock city map ---------- */
 
@@ -87,6 +88,7 @@ const MAX = Math.max(...HOURS.map((d) => d.v));
 
 function PeakHours() {
   const [hover, setHover] = useState<string | null>(null);
+  const [city] = useCity();
   const shown = HOURS.find((d) => d.h === (hover ?? NOW))!;
 
   return (
@@ -97,7 +99,7 @@ function PeakHours() {
             Drop-ins starting per hour
           </Txt>
           <Txt variant="caption" color={E.inkFaint}>
-            Berlin, typical Friday · illustrative
+            {city}, typical Friday · illustrative
           </Txt>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
