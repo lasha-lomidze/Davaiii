@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { type GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
 
 import { type FeedEvent, vibeLabel } from '@/components/discover/data';
 import { Avatar, AvatarStack, Button, Chip, Txt } from '@/components/landing/ui';
@@ -15,10 +16,17 @@ export function FeedCard({
 }: {
   item: FeedEvent;
   horizontal?: boolean;
-  /** Static preview (host form): no navigation or saving. */
+  /** Preview (host form): no navigation; the heart toggles locally since the event isn't published yet. */
   preview?: boolean;
 }) {
-  const [saved, toggleSaved] = useSaved(item.id);
+  const [stored, toggleStored] = useSaved(item.id);
+  const [previewSaved, setPreviewSaved] = useState(false);
+  const saved = preview ? previewSaved : stored;
+  const onHeart = (e: GestureResponderEvent) => {
+    e.stopPropagation(); // like only; don't also open the card
+    if (preview) setPreviewSaved((v) => !v);
+    else toggleStored();
+  };
   const open = () => {
     if (!preview) router.push({ pathname: '/event/[id]', params: { id: item.id } });
   };
@@ -58,10 +66,20 @@ export function FeedCard({
           )}
         </View>
         <Pressable
-          accessibilityLabel={saved ? 'Unsave' : 'Save'}
-          onPress={preview ? undefined : toggleSaved}
-          style={styles.save}>
-          <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
+          accessibilityRole="button"
+          accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
+          accessibilityState={{ selected: saved }}
+          onPress={onHeart}
+          hitSlop={8}
+          style={(state) => {
+            const { pressed, hovered } = state as { pressed: boolean; hovered?: boolean };
+            return [
+              styles.save,
+              saved && styles.saveOn,
+              { transform: [{ scale: pressed ? 0.85 : hovered ? 1.1 : 1 }] },
+            ];
+          }}>
+          <Ionicons name={saved ? 'heart' : 'heart-outline'} size={17} color={saved ? E.coralFill : E.ink} />
         </Pressable>
       </View>
 
@@ -151,6 +169,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  saveOn: { backgroundColor: '#fff', boxShadow: Glow.coral },
   save: {
     position: 'absolute',
     right: 12,

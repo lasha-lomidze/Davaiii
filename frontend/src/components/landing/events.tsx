@@ -90,7 +90,16 @@ function DropInCard({ item }: { item: DropIn }) {
             dot={item.status.tone === 'live'}
             icon={item.status.tone === 'coral' ? 'flame' : undefined}
           />
-          <Pressable onPress={toggleSaved} style={styles.save} accessibilityLabel={saved ? 'Unsave' : 'Save'}>
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation(); // like only; don't also open the card
+              toggleSaved();
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
+            accessibilityState={{ selected: saved }}
+            style={(state) => [styles.save, { transform: [{ scale: state.pressed ? 0.85 : 1 }] }]}>
             <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
           </Pressable>
         </View>
