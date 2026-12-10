@@ -169,6 +169,21 @@ const GEO: Record<string, Geo> = {
   },
 };
 
+/** Location for a newly hosted event. */
+export function registerGeo(id: string, geo: Geo) {
+  GEO[id] = geo;
+}
+
+/** Rough centre of a neighborhood: average of known spots there, else the city centre. */
+export function hoodCenter(city: City, hood: string | null, events: { id: string; city: City; hood: string }[]) {
+  const spots = events.filter((e) => e.city === city && e.hood === hood && GEO[e.id]).map((e) => GEO[e.id]);
+  if (!spots.length) return CITY_CENTER[city];
+  return {
+    lat: spots.reduce((s, g) => s + g.lat, 0) / spots.length,
+    lng: spots.reduce((s, g) => s + g.lng, 0) / spots.length,
+  };
+}
+
 export function eventGeo(id: string, city: City): Geo {
   return (
     GEO[id] ?? {

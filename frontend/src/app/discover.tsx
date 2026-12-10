@@ -63,7 +63,7 @@ export default function DiscoverScreen() {
     setSeenParams({ q: params.q, when: params.when });
     if (params.q !== undefined && params.q !== seenParams.q) setQuery(params.q);
     const w = params.when;
-    if (w !== seenParams.when && (w === 'now' || w === 'tonight' || w === 'weekend')) setWhen(w);
+    if (w !== seenParams.when && (w === 'now' || w === 'tonight' || w === 'weekend' || w === 'later')) setWhen(w);
   }
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [sort, setSort] = useState<Sort>('Starting Soonest');
@@ -82,6 +82,7 @@ export default function DiscoverScreen() {
       now: base.filter((e) => e.when === 'now').length,
       tonight: base.filter((e) => e.when === 'tonight').length,
       weekend: base.filter((e) => e.when === 'weekend').length,
+      later: base.filter((e) => e.when === 'later').length,
     }),
     [base],
   );
@@ -114,7 +115,7 @@ export default function DiscoverScreen() {
       <RadarStrip
         city={city}
         liveCount={events.filter((e) => e.startsIn <= 45).length}
-        tonightCount={events.filter((e) => e.when !== 'weekend').length}
+        tonightCount={events.filter((e) => e.when === 'now' || e.when === 'tonight').length}
       />
 
       <Container style={styles.top}>

@@ -27,7 +27,7 @@ import {
 } from '@/components/event/parts';
 import { Footer } from '@/components/landing/footer';
 import { Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
-import { E, Font, Radius } from '@/constants/electric';
+import { E, Font, Glow, Radius } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
 import { setCity, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
@@ -49,14 +49,34 @@ function openCity(e: FeedEvent, hood?: string) {
 }
 
 export default function EventScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
   const event = EVENTS.find((e) => e.id === id);
   if (!event) return <NotFound />;
   // Keyed so join/comment state never leaks between events.
-  return <EventDetail key={event.id} e={event} />;
+  return <EventDetail key={event.id} e={event} justCreated={created === '1'} />;
 }
 
-function EventDetail({ e }: { e: FeedEvent }) {
+function CreatedBanner({ e, onShare, shareNote }: { e: FeedEvent; onShare: () => void; shareNote: string | null }) {
+  return (
+    <View style={styles.created}>
+      <View style={styles.createdIcon}>
+        <Ionicons name="rocket" size={18} color={E.ink} />
+      </View>
+      <View style={{ flex: 1, minWidth: 180, gap: 2 }}>
+        <Txt variant="md">Your Davai is live!</Txt>
+        <Txt variant="caption" color={E.inkMuted}>
+          It’s now in the {e.city} feed and on the radar. Share it to fill spots faster.
+        </Txt>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button label={shareNote ?? 'Share'} kind="ink" size="sm" icon="share-outline" onPress={onShare} />
+        <Button label="Host another" kind="ghost" size="sm" icon="add" onPress={() => router.push('/host')} />
+      </View>
+    </View>
+  );
+}
+
+function EventDetail({ e, justCreated }: { e: FeedEvent; justCreated: boolean }) {
   const { isDesktop, gutter } = useBreakpoint();
   const details = useMemo(() => getEventDetails(e), [e]);
   const [join, setJoin] = useState<JoinState>('idle');
@@ -78,6 +98,7 @@ function EventDetail({ e }: { e: FeedEvent }) {
     return (
       <ScrollView style={styles.root}>
         <Container style={{ paddingTop: 20, gap: 20 }}>
+          {justCreated && <CreatedBanner e={e} onShare={onShare} shareNote={shareNote} />}
           <Breadcrumb e={e} />
           <Hero e={e} height={400} />
           <View style={styles.columns}>
@@ -94,7 +115,9 @@ function EventDetail({ e }: { e: FeedEvent }) {
                   <GroundRules details={details} />
                 </View>
               </View>
-              <NeighborhoodMap e={e} details={details} joined={join === 'joined'} height={360} />
+              {e.hood !== 'Online' && (
+                <NeighborhoodMap e={e} details={details} joined={join === 'joined'} height={360} />
+              )}
               <Discussion details={details} />
             </View>
             <View style={styles.side}>
@@ -135,6 +158,7 @@ function EventDetail({ e }: { e: FeedEvent }) {
         </View>
 
         <View style={{ paddingHorizontal: gutter, gap: 16 }}>
+          {justCreated && <CreatedBanner e={e} onShare={onShare} shareNote={shareNote} />}
           <Hero e={e} height={260} />
           <TitleBlock e={e} details={details} compact />
 
@@ -163,7 +187,11 @@ function EventDetail({ e }: { e: FeedEvent }) {
           <HostCard e={e} details={details} compact />
 
           <View style={[styles.priceNote, e.free && { backgroundColor: E.limeSoft }]}>
-            <Ionicons name={e.free ? 'gift-outline' : 'card-outline'} size={18} color={e.free ? E.limeInk : E.coralInk} />
+            <Ionicons
+              name={e.free ? 'gift-outline' : 'card-outline'}
+              size={18}
+              color={e.free ? E.limeInk : E.coralInk}
+            />
             <View style={{ flex: 1 }}>
               <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
                 {e.free ? 'Free Davai' : `${priceLabel(e)} per person`}
@@ -177,7 +205,7 @@ function EventDetail({ e }: { e: FeedEvent }) {
           <RunOfShow details={details} />
           <GroundRules details={details} />
           <About details={details} />
-          <NeighborhoodMap e={e} details={details} joined={join === 'joined'} height={280} />
+          {e.hood !== 'Online' && <NeighborhoodMap e={e} details={details} joined={join === 'joined'} height={280} />}
           <WhosInTheRoom e={e} details={details} joined={join === 'joined'} columns={2} />
           <Discussion details={details} />
           <SafetyNote />
@@ -239,7 +267,12 @@ function Hero({ e, height }: { e: FeedEvent; height: number }) {
   const soon = !live && e.startsIn <= 60;
   return (
     <View style={[styles.hero, { height }]}>
-      <Image source={e.image.replace('/900/600', '/1600/900')} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+      <Image
+        source={e.image.replace('/900/600', '/1600/900')}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        transition={200}
+      />
       <View style={styles.heroShade} />
       <View style={styles.heroTop}>
         {live ? (
@@ -306,6 +339,26 @@ function NotFound() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: E.canvas },
+  created: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderRadius: Radius.lg,
+    backgroundColor: 'rgba(210, 255, 58, 0.3)',
+    borderWidth: 1,
+    borderColor: 'rgba(81, 102, 0, 0.25)',
+  },
+  createdIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: E.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: Glow.lime,
+  },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 28, paddingBottom: 40 },
   main: { flex: 1, minWidth: 0, gap: 20 },

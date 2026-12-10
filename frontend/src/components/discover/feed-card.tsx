@@ -8,9 +8,20 @@ import { Avatar, AvatarStack, Button, Chip, Txt } from '@/components/landing/ui'
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useSaved } from '@/hooks/use-saved';
 
-export function FeedCard({ item, horizontal }: { item: FeedEvent; horizontal?: boolean }) {
+export function FeedCard({
+  item,
+  horizontal,
+  preview,
+}: {
+  item: FeedEvent;
+  horizontal?: boolean;
+  /** Static preview (host form): no navigation or saving. */
+  preview?: boolean;
+}) {
   const [saved, toggleSaved] = useSaved(item.id);
-  const open = () => router.push({ pathname: '/event/[id]', params: { id: item.id } });
+  const open = () => {
+    if (!preview) router.push({ pathname: '/event/[id]', params: { id: item.id } });
+  };
   const live = item.startsIn <= 0;
   const urgent = item.spotsLeft <= 3;
 
@@ -48,7 +59,7 @@ export function FeedCard({ item, horizontal }: { item: FeedEvent; horizontal?: b
         </View>
         <Pressable
           accessibilityLabel={saved ? 'Unsave' : 'Save'}
-          onPress={toggleSaved}
+          onPress={preview ? undefined : toggleSaved}
           style={styles.save}>
           <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
         </Pressable>

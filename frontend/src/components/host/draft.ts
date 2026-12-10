@@ -1,0 +1,287 @@
+import { useSyncExternalStore } from 'react';
+
+import { type City, EVENTS, type FeedEvent, type Squad, type VibeKey, type When } from '@/components/discover/data';
+import { type Geo, hoodCenter } from '@/components/discover/geo';
+import { formatClock } from '@/components/event/details';
+
+export type Mode = 'in-person' | 'remote' | 'flexible';
+/** How the host picks the start: quick presets, or any calendar day. */
+export type Moment = 'now' | 'tonight' | 'weekend' | 'date';
+export type Cost = 'free' | 'split' | 'fixed';
+
+export type Draft = {
+  title: string;
+  vibe: VibeKey | null;
+  cover: string | null;
+  rundown: string;
+  when: Moment;
+  /** Chosen day as local 'YYYY-MM-DD', used when `when` is 'date'. */
+  date: string | null;
+  /** Minutes since midnight. Ignored when `when` is 'now'. */
+  startMin: number;
+  durationMin: number;
+  mode: Mode;
+  hood: string | null;
+  address: string;
+  doorCode: boolean;
+  capacity: number;
+  cost: Cost;
+  price: string;
+  instant: boolean;
+  question: string;
+};
+
+export const EMPTY_DRAFT: Draft = {
+  title: '',
+  vibe: null,
+  cover: null,
+  rundown: '',
+  when: 'tonight',
+  date: null,
+  startMin: 20 * 60 + 30,
+  durationMin: 150,
+  mode: 'in-person',
+  hood: null,
+  address: '',
+  doorCode: true,
+  capacity: 8,
+  cost: 'free',
+  price: '',
+  instant: true,
+  question: '',
+};
+
+export const TITLE_MAX = 80;
+export const RUNDOWN_MAX = 400;
+export const MIN_CAPACITY = 2;
+export const MAX_CAPACITY = 30;
+
+export const DURATIONS = [60, 90, 120, 150, 180, 240];
+
+export const COVERS: Record<VibeKey, string[]> = {
+  music: ['davai-vinyl', 'davai-synth', 'davai-rooftop'],
+  food: ['davai-tacos', 'davai-dumpling', 'davai-supper'],
+  arts: ['davai-ceramic', 'davai-film', 'davai-paint'],
+  outdoors: ['davai-run', 'davai-boulder', 'davai-park'],
+  tech: ['davai-hack', 'davai-chess', 'davai-laptop'],
+  nightlife: ['davai-cinema', 'davai-neon', 'davai-club'],
+};
+export const coverUrl = (seed: string) => `https://picsum.photos/seed/${seed}/900/600`;
+
+export const RUNDOWN_PROMPTS = [
+  { label: 'What to bring', text: 'Bring: ' },
+  { label: 'Vibe check', text: 'The vibe: ' },
+  { label: 'Skill level', text: 'Skill level: all welcome, zero experience needed. ' },
+];
+
+export function capacityHint(n: number) {
+  if (n <= 4) return 'Tiny table, big conversations';
+  if (n <= 8) return 'Sweet spot for deep banter';
+  if (n <= 14) return 'Lively group, easy to mingle';
+  if (n <= 20) return 'Proper crowd';
+  return 'Full-on party';
+}
+
+export function squadFor(n: number): Squad {
+  return n <= 8 ? 'intimate' : n <= 20 ? 'medium' : 'party';
+}
+
+export function costLabel(d: Draft) {
+  if (d.cost === 'free') return 'Free';
+  const p = d.price.trim();
+  if (d.cost === 'split') return p ? `~€${p}` : 'Split';
+  return p ? `€${p}` : '€';
+}
+
+export type Errors = Partial<Record<'title' | 'vibe' | 'rundown' | 'hood' | 'price' | 'start' | 'date', string>>;
+
+/* ---------- calendar dates (local time, 'YYYY-MM-DD') ---------- */
+
+export const MAX_DAYS_AHEAD = 90;
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function dateKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function parseKey(key: string) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function addDays(d: Date, n: number) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+
+/** Whole calendar days from `now`'s date to `key` (DST-safe). */
+export function daysUntil(key: string, now: Date) {
+  const a = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const t = parseKey(key);
+  const b = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  return Math.round((b - a) / 86_400_000);
+}
+
+/** "Thu, Dec 17" */
+export function formatDay(key: string) {
+  const d = parseKey(key);
+  return `${DAY[d.getDay()]}, ${MONTH[d.getMonth()]} ${d.getDate()}`;
+}
+
+const minutesNow = (now: Date) => now.getHours() * 60 + now.getMinutes();
+
+/** Minutes from `now` until the draft starts, plus the feed's time label. */
+export function schedule(d: Draft, now: Date) {
+  if (d.when === 'now') return { startsIn: 15, time: 'Starting in 15 min' };
+  const nowMin = minutesNow(now);
+  if (d.when === 'tonight') {
+    return { startsIn: d.startMin - nowMin, time: `Tonight, ${formatClock(d.startMin)}` };
+  }
+  if (d.when === 'date') {
+    const days = d.date ? daysUntil(d.date, now) : 0;
+    const day = !d.date ? 'Pick a date' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : formatDay(d.date);
+    return { startsIn: days * 1440 + d.startMin - nowMin, time: `${day}, ${formatClock(d.startMin)}` };
+  }
+  // This weekend: the next Saturday (or today/tomorrow if already the weekend and still ahead).
+  const day = now.getDay();
+  let days = (6 - day + 7) % 7;
+  if ((day === 6 || day === 0) && d.startMin <= nowMin) days = day === 6 ? 1 : 6;
+  if (day === 0 && d.startMin > nowMin) days = 0;
+  const target = (day + days) % 7;
+  return { startsIn: days * 1440 + d.startMin - nowMin, time: `${DAY[target]}, ${formatClock(d.startMin)}` };
+}
+
+export function validate(d: Draft, now: Date): Errors {
+  const e: Errors = {};
+  if (d.title.trim().length < 6) e.title = 'Give it a name of at least 6 characters.';
+  if (!d.vibe) e.vibe = 'Pick the vibe so the right people find it.';
+  if (d.rundown.trim().length < 20) e.rundown = 'Tell people what to expect (20+ characters).';
+  if (d.mode !== 'remote' && !d.hood) e.hood = 'Choose the neighborhood you’re meeting in.';
+  if (d.cost !== 'free' && !(Number(d.price) > 0)) e.price = 'Enter an amount, or switch to Free.';
+  if (d.when === 'date') {
+    if (!d.date) e.date = 'Pick the day on the calendar.';
+    else if (daysUntil(d.date, now) < 0) e.date = 'That day has already passed.';
+    else if (daysUntil(d.date, now) > MAX_DAYS_AHEAD) e.date = `Pick a day within the next ${MAX_DAYS_AHEAD} days.`;
+  }
+  if ((d.when === 'tonight' || (d.when === 'date' && !e.date)) && schedule(d, now).startsIn < 10)
+    e.start = 'That time has already passed: pick a later time or “Right now”.';
+  return e;
+}
+
+/** Required steps done, for the progress meter. */
+export function progress(d: Draft) {
+  const steps = [
+    d.title.trim().length >= 6,
+    !!d.vibe,
+    d.rundown.trim().length >= 20,
+    d.mode === 'remote' || !!d.hood,
+    d.cost === 'free' || Number(d.price) > 0,
+  ];
+  return { done: steps.filter(Boolean).length, total: steps.length };
+}
+
+/** Which Discover tab a draft lands in. */
+export function feedBucket(d: Draft, now: Date): When {
+  if (d.when !== 'date') return d.when;
+  if (!d.date) return 'later';
+  const days = daysUntil(d.date, now);
+  if (days <= 0) return 'tonight';
+  const dow = parseKey(d.date).getDay();
+  // Upcoming Sat/Sun of this week (before the following Monday) counts as "this weekend".
+  const daysToSunday = (7 - now.getDay()) % 7;
+  if ((dow === 6 || dow === 0) && days <= daysToSunday) return 'weekend';
+  return 'later';
+}
+
+/** The feed event this draft becomes (also used for the live preview). */
+export function toEvent(d: Draft, city: City, now: Date, id = 'preview'): FeedEvent {
+  const { startsIn, time } = schedule(d, now);
+  const hood = d.mode === 'remote' ? 'Online' : (d.hood ?? 'Your neighborhood');
+  return {
+    id,
+    city,
+    title: d.title.trim() || 'Your Davai title',
+    blurb: d.rundown.trim() || 'Tell people what to expect…',
+    image: d.cover ?? coverUrl(COVERS[d.vibe ?? 'music'][0]),
+    vibe: d.vibe ?? 'music',
+    when: feedBucket(d, now),
+    startsIn,
+    time,
+    place: d.mode === 'remote' ? 'Video call' : d.address.trim() || 'Exact spot shared after joining',
+    hood,
+    host: 'You',
+    superhost: false,
+    rating: 5,
+    reviews: 0,
+    going: [],
+    goingCount: 0,
+    spotsLeft: d.capacity,
+    squad: squadFor(d.capacity),
+    instant: d.instant,
+    free: d.cost === 'free',
+    price: d.cost === 'free' ? undefined : costLabel(d),
+  };
+}
+
+export function geoFor(d: Draft, city: City): Geo {
+  const c = hoodCenter(city, d.hood, EVENTS);
+  return {
+    ...c,
+    transit: { lines: 'Transit', stop: d.hood ?? city, walkMin: 5 },
+    entry: d.doorCode
+      ? 'Door code is sent privately to approved guests'
+      : d.address.trim() || 'The host will share the entrance in chat',
+  };
+}
+
+/* ---------- saved draft (web: localStorage) ---------- */
+
+const KEY = 'davai.hostDraft';
+const listeners = new Set<() => void>();
+
+function read(): string | null {
+  try {
+    return globalThis.localStorage?.getItem(KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDraft(d: Draft) {
+  // Local file previews (blob: URLs) don't survive a reload, so don't store them.
+  const keep = d.cover?.startsWith('blob:') ? { ...d, cover: null } : d;
+  try {
+    globalThis.localStorage?.setItem(KEY, JSON.stringify(keep));
+  } catch {
+    return false;
+  }
+  listeners.forEach((l) => l());
+  return true;
+}
+
+export function clearDraft() {
+  try {
+    globalThis.localStorage?.removeItem(KEY);
+  } catch {
+    // nothing to clear
+  }
+  listeners.forEach((l) => l());
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+/** The saved draft, if any (null during server render). */
+export function useSavedDraft(): Draft | null {
+  const raw = useSyncExternalStore(subscribe, read, () => null);
+  if (!raw) return null;
+  try {
+    return { ...EMPTY_DRAFT, ...(JSON.parse(raw) as Partial<Draft>) };
+  } catch {
+    return null;
+  }
+}

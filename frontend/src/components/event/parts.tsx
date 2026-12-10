@@ -382,6 +382,16 @@ export function JoinButton({
   onCancel: () => void;
   compact?: boolean;
 }) {
+  if (e.host === 'You') {
+    return (
+      <View style={[styles.joinState, styles.joined, compact && { flex: 1 }]}>
+        <Ionicons name="star" size={16} color={E.ink} />
+        <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+          You’re hosting this Davai
+        </Txt>
+      </View>
+    );
+  }
   if (join !== 'idle') {
     const joined = join === 'joined';
     return (

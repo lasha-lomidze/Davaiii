@@ -1,6 +1,7 @@
 import type { IconName } from '@/components/landing/ui';
 
-export type When = 'now' | 'tonight' | 'weekend';
+/** Feed time buckets. 'later' = planned for a specific day beyond this weekend. */
+export type When = 'now' | 'tonight' | 'weekend' | 'later';
 export type Squad = 'intimate' | 'medium' | 'party';
 export type VibeKey = 'music' | 'food' | 'arts' | 'outdoors' | 'tech' | 'nightlife';
 
@@ -24,6 +25,7 @@ export const WHEN_TABS: { key: When | 'all'; label: string; icon?: IconName }[] 
   { key: 'now', label: 'Happening Now', icon: 'flash' },
   { key: 'tonight', label: 'Tonight' },
   { key: 'weekend', label: 'This Weekend' },
+  { key: 'later', label: 'Upcoming', icon: 'calendar-outline' },
 ];
 
 export type City = 'Berlin' | 'Hamburg' | 'Leipzig' | 'Vienna' | 'Prague' | 'Tbilisi';
@@ -366,6 +368,14 @@ function ev(
 
 export const EVENTS: FeedEvent[] = [...BERLIN_EVENTS, ...OTHER_CITY_EVENTS];
 export const cityEvents = (city: City) => EVENTS.filter((e) => e.city === city);
+
+/**
+ * Add a user-hosted event so it shows up in Discover, search, maps and its detail page.
+ * In-memory until there is a backend: it lasts for this session only.
+ */
+export function publishEvent(e: FeedEvent) {
+  EVENTS.unshift(e);
+}
 
 export const vibeLabel = (key: VibeKey) => VIBES.find((v) => v.key === key)?.label ?? key;
 
