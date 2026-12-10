@@ -1,0 +1,47 @@
+import { createPersistedStore, parseStringArray } from '@/hooks/create-store';
+
+/* ---------- following (profile ids) ---------- */
+
+const follows = createPersistedStore<string[]>('davai.follows', [], parseStringArray);
+
+export function useFollowing(profileId: string) {
+  const ids = follows.use();
+  const following = ids.includes(profileId);
+  const toggle = () =>
+    follows.set((cur) => (cur.includes(profileId) ? cur.filter((x) => x !== profileId) : [...cur, profileId]));
+  return [following, toggle] as const;
+}
+
+export function useFollowingCount() {
+  return follows.use().length;
+}
+
+/* ---------- joins (event id -> state) ---------- */
+
+export type JoinState = 'idle' | 'requested' | 'joined';
+/** Only events the user has acted on have an entry. */
+type Joins = Partial<Record<string, Exclude<JoinState, 'idle'>>>;
+
+const joins = createPersistedStore<Joins>('davai.joins', {}, (raw) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: Joins = {};
+  for (const [k, v] of Object.entries(raw)) if (v === 'requested' || v === 'joined') out[k] = v;
+  return out;
+});
+
+export function useJoin(eventId: string) {
+  const all = joins.use();
+  const state: JoinState = all[eventId] ?? 'idle';
+  const set = (next: JoinState) =>
+    joins.set((cur) => {
+      const copy = { ...cur };
+      if (next === 'idle') delete copy[eventId];
+      else copy[eventId] = next;
+      return copy;
+    });
+  return [state, set] as const;
+}
+
+export function useJoins() {
+  return joins.use();
+}

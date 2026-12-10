@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/components/screen-placeholder';
+import { MyProfileScreen } from '@/components/profile/profile-screen';
 
 export default function YouScreen() {
-  return <ScreenPlaceholder title="You" />;
+  return <MyProfileScreen />;
 }

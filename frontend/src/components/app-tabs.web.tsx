@@ -9,6 +9,7 @@ import { QuickSearch } from '@/components/quick-search';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLocation, setNeighborhood } from '@/hooks/use-neighborhood';
+import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
 
 function NavLink({
@@ -71,6 +72,25 @@ function NeighborhoodPill() {
         </View>
       )}
     </Dropdown>
+  );
+}
+
+function MeAvatar() {
+  const theme = useTheme();
+  const me = useMe();
+  const initials =
+    me.name
+      .split(' ')
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'Y';
+  return (
+    <Link href="/you" asChild>
+      <Pressable accessibilityLabel="Your profile" style={[styles.avatar, { backgroundColor: theme.accent }]}>
+        <ThemedText style={styles.avatarText}>{initials}</ThemedText>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -170,11 +190,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
               )}
             </Link>
             {!compact && (
-              <View style={[styles.avatar, { backgroundColor: theme.backgroundSelected }]}>
-                <ThemedText style={styles.avatarText} themeColor="textSecondary">
-                  JD
-                </ThemedText>
-              </View>
+              <MeAvatar />
             )}
             {compact && (
               <Pressable
@@ -203,11 +219,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
             <NeighborhoodPill />
             <View style={styles.menuFooterRight}>
               <Ionicons name="moon-outline" size={20} color={theme.text} />
-              <View style={[styles.avatar, { backgroundColor: theme.backgroundSelected }]}>
-                <ThemedText style={styles.avatarText} themeColor="textSecondary">
-                  JD
-                </ThemedText>
-              </View>
+              <MeAvatar />
             </View>
           </View>
         </View>

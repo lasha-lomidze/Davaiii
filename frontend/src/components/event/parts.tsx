@@ -1,15 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import type { FeedEvent } from '@/components/discover/data';
 import { eventGeo, fuzzedCenter } from '@/components/discover/geo';
 import type { Comment, EventDetails } from '@/components/event/details';
+import { profileSlug } from '@/components/profile/data';
 import { Avatar, AvatarStack, Button, Card, Chip, type IconName, Txt } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { type JoinState, useFollowing } from '@/hooks/use-social';
 
-export type JoinState = 'idle' | 'requested' | 'joined';
+export type { JoinState };
 
 /* ---------- helpers ---------- */
 
@@ -247,14 +250,24 @@ export function GroundRules({ details }: { details: EventDetails }) {
 /* ---------- host ---------- */
 
 export function HostCard({ e, details, compact }: { e: FeedEvent; details: EventDetails; compact?: boolean }) {
-  const [following, setFollowing] = useState(false);
+  const isMe = e.host === 'You';
+  const slug = profileSlug(e.host);
+  const [following, toggleFollow] = useFollowing(slug);
+  const openProfile = () =>
+    isMe ? router.push('/you') : router.push({ pathname: '/profile/[id]', params: { id: slug } });
   return (
     <Card style={[styles.pad, { gap: 12 }]}>
       <View style={styles.hostRow}>
-        <Avatar name={e.host} size={48} ring={E.lime} />
+        <Pressable onPress={openProfile} accessibilityRole="link" accessibilityLabel={`${e.host}'s profile`}>
+          <Avatar name={e.host} size={48} ring={E.lime} />
+        </Pressable>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.inline}>
-            <Txt variant="md">{e.host}</Txt>
+            <Pressable onPress={openProfile}>
+              <Txt variant="md" style={{ textDecorationLine: 'underline', textDecorationColor: E.lineStrong }}>
+                {e.host}
+              </Txt>
+            </Pressable>
             {e.superhost && <Chip label="Superhost" tone="live" />}
           </View>
           <Txt variant="caption" color={E.inkMuted}>
@@ -270,12 +283,12 @@ export function HostCard({ e, details, compact }: { e: FeedEvent; details: Event
             </Txt>
           </View>
         </View>
-        {!compact && (
+        {!compact && !isMe && (
           <Button
             label={following ? 'Following' : 'Follow'}
             kind={following ? 'ink' : 'ghost'}
             size="sm"
-            onPress={() => setFollowing((f) => !f)}
+            onPress={toggleFollow}
           />
         )}
       </View>
@@ -361,7 +374,14 @@ export function BookingCard({
           onPress={onSave}
           style={{ flex: 1 }}
         />
-        <Button label={shareNote ?? 'Share'} kind="ghost" size="sm" icon="share-outline" onPress={onShare} style={{ flex: 1 }} />
+        <Button
+          label={shareNote ?? 'Share'}
+          kind="ghost"
+          size="sm"
+          icon="share-outline"
+          onPress={onShare}
+          style={{ flex: 1 }}
+        />
       </View>
     </Card>
   );
@@ -397,7 +417,11 @@ export function JoinButton({
     return (
       <View style={{ gap: 6, flex: compact ? 1 : undefined }}>
         <View style={[styles.joinState, joined ? styles.joined : styles.requested]}>
-          <Ionicons name={joined ? 'checkmark-circle' : 'hourglass-outline'} size={18} color={joined ? E.ink : '#fff'} />
+          <Ionicons
+            name={joined ? 'checkmark-circle' : 'hourglass-outline'}
+            size={18}
+            color={joined ? E.ink : '#fff'}
+          />
           <Txt variant="bodySm" color={joined ? E.ink : '#fff'} style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
             {joined ? 'You’re in! See you there' : compact ? 'Requested' : 'Drop-in Requested! (Awaiting host)'}
           </Txt>
@@ -454,16 +478,14 @@ export function WhosInTheRoom({
   joined: boolean;
   columns: number;
 }) {
-  const people = joined ? [{ name: 'You', tag: 'Just joined', note: 'Going' }, ...details.attendees] : details.attendees;
+  const people = joined
+    ? [{ name: 'You', tag: 'Just joined', note: 'Going' }, ...details.attendees]
+    : details.attendees;
   const going = e.goingCount + (joined ? 1 : 0);
   const shown = people.slice(0, columns * 3);
   return (
     <Card style={[styles.pad, { gap: 16 }]}>
-      <SectionTitle
-        title="Who’s in the"
-        accent="Room"
-        right={<Chip label={`${going} going`} tone="live" dot />}
-      />
+      <SectionTitle title="Who’s in the" accent="Room" right={<Chip label={`${going} going`} tone="live" dot />} />
       <View style={styles.people}>
         {shown.map((p) => (
           <View key={p.name} style={[styles.person, { flexBasis: `${100 / columns - 3}%` }]}>
@@ -661,7 +683,9 @@ export function Discussion({ details }: { details: EventDetails }) {
         {comments.map((c) => (
           <View key={c.id} style={{ gap: 10 }}>
             <CommentRow c={c} />
-            {c.replies?.map((r) => <CommentRow key={r.id} c={r} reply />)}
+            {c.replies?.map((r) => (
+              <CommentRow key={r.id} c={r} reply />
+            ))}
           </View>
         ))}
       </View>
@@ -673,7 +697,13 @@ const styles = StyleSheet.create({
   pad: { padding: 20 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  sectionTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    flexWrap: 'wrap',
+  },
   iconTile: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },

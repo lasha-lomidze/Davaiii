@@ -185,7 +185,7 @@ export function Dropdown<T>({
 }
 
 const styles = StyleSheet.create({
-  menuFixed: { position: 'fixed' as 'absolute', zIndex: 1000 },
+  menuFixed: { position: 'fixed' as 'absolute', zIndex: 10000 }, // above react-native-web Modals (9999)
   menu: {
     position: 'absolute',
     backgroundColor: E.card,

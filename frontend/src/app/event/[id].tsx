@@ -15,7 +15,6 @@ import {
   GroundRules,
   HostCard,
   JoinButton,
-  type JoinState,
   MetaRow,
   NeighborhoodMap,
   priceLabel,
@@ -31,6 +30,7 @@ import { E, Font, Glow, Radius } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
 import { setCity, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
+import { useJoin } from '@/hooks/use-social';
 
 /** Pre-render a page per event for the static web export. */
 export function generateStaticParams() {
@@ -79,7 +79,7 @@ function CreatedBanner({ e, onShare, shareNote }: { e: FeedEvent; onShare: () =>
 function EventDetail({ e, justCreated }: { e: FeedEvent; justCreated: boolean }) {
   const { isDesktop, gutter } = useBreakpoint();
   const details = useMemo(() => getEventDetails(e), [e]);
-  const [join, setJoin] = useState<JoinState>('idle');
+  const [join, setJoin] = useJoin(e.id);
   const [saved, toggleSaved] = useSaved(e.id);
   const [shareNote, setShareNote] = useState<string | null>(null);
 
