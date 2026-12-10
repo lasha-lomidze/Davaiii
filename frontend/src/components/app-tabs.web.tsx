@@ -3,8 +3,12 @@ import { Link, Slot, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, type PressableProps, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { NEIGHBORHOOD_OPTIONS } from '@/components/discover/data';
+import { Dropdown } from '@/components/dropdown';
+import { QuickSearch } from '@/components/quick-search';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useNeighborhood } from '@/hooks/use-neighborhood';
 import { useTheme } from '@/hooks/use-theme';
 
 function NavLink({
@@ -47,17 +51,22 @@ function HostButton(props: PressableProps) {
 
 function NeighborhoodPill() {
   const theme = useTheme();
+  const [hood, setHood] = useNeighborhood();
   return (
-    <View style={[styles.pill, { borderColor: theme.backgroundSelected }]}>
-      <View style={[styles.dot, { backgroundColor: theme.accent }]} />
-      <View>
-        <ThemedText style={styles.pillCaption} themeColor="textSecondary">
-          BERLIN, DE
-        </ThemedText>
-        <ThemedText style={styles.pillValue}>All Neighborhoods</ThemedText>
-      </View>
-      <Ionicons name="chevron-down" size={14} color={theme.textSecondary} />
-    </View>
+    <Dropdown title="Berlin neighborhoods" options={NEIGHBORHOOD_OPTIONS} value={hood} onSelect={setHood}>
+      {(open) => (
+        <View style={[styles.pill, { borderColor: open ? theme.primary : theme.backgroundSelected }]}>
+          <View style={[styles.dot, { backgroundColor: theme.accent }]} />
+          <View>
+            <ThemedText style={styles.pillCaption} themeColor="textSecondary">
+              BERLIN, DE
+            </ThemedText>
+            <ThemedText style={styles.pillValue}>{hood ?? 'All Neighborhoods'}</ThemedText>
+          </View>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={theme.textSecondary} />
+        </View>
+      )}
+    </Dropdown>
   );
 }
 
@@ -86,6 +95,7 @@ function NavLinks({ theme, stacked }: { theme: ReturnType<typeof useTheme>; stac
 function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: number }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   const compact = width < 900;
   const showSearchText = width >= 1280;
   const showPill = width >= 1100;
@@ -94,6 +104,19 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   useEffect(() => {
     setOpen(false);
   }, [pathname, compact]);
+
+  // Ctrl/Cmd + K opens search from anywhere (web only).
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearching(true);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: theme.backgroundSelected, backgroundColor: '#fff', zIndex: 10 }}>
@@ -113,14 +136,24 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
 
           <View style={styles.right}>
             {!compact && (
-              <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
+              <Pressable
+                onPress={() => setSearching(true)}
+                accessibilityLabel="Quick search"
+                style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
                 <Ionicons name="search" size={14} color={theme.textSecondary} />
                 {showSearchText && (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Quick search
-                  </ThemedText>
+                  <>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Quick search
+                    </ThemedText>
+                    <View style={[styles.kbd, { borderColor: theme.backgroundSelected }]}>
+                      <ThemedText style={styles.kbdText} themeColor="textSecondary">
+                        Ctrl K
+                      </ThemedText>
+                    </View>
+                  </>
                 )}
-              </View>
+              </Pressable>
             )}
             {!compact && <Ionicons name="moon-outline" size={18} color={theme.text} />}
             <Link href="/host" asChild>
@@ -153,12 +186,14 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
 
       {compact && open && (
         <View style={[styles.menu, { borderTopColor: theme.backgroundSelected }]}>
-          <View style={[styles.menuSearch, { backgroundColor: theme.backgroundElement }]}>
+          <Pressable
+            onPress={() => setSearching(true)}
+            style={[styles.menuSearch, { backgroundColor: theme.backgroundElement }]}>
             <Ionicons name="search" size={16} color={theme.textSecondary} />
             <ThemedText type="small" themeColor="textSecondary">
               Quick search
             </ThemedText>
-          </View>
+          </Pressable>
           <NavLinks theme={theme} stacked />
           <View style={styles.menuFooter}>
             <NeighborhoodPill />
@@ -173,6 +208,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
           </View>
         </View>
       )}
+      <QuickSearch visible={searching} onClose={() => setSearching(false)} />
     </View>
   );
 }
@@ -284,4 +320,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontSize: 11, fontWeight: '700' },
+  kbd: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, marginLeft: 4 },
+  kbdText: { fontSize: 10, fontWeight: '700', lineHeight: 14 },
 });

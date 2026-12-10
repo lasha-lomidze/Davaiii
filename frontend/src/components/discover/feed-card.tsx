@@ -1,0 +1,166 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { type FeedEvent, vibeLabel } from '@/components/discover/data';
+import { Avatar, AvatarStack, Button, Chip, Txt } from '@/components/landing/ui';
+import { E, Font, Glow, Radius } from '@/constants/electric';
+
+export function FeedCard({ item, horizontal }: { item: FeedEvent; horizontal?: boolean }) {
+  const [saved, setSaved] = useState(false);
+  const live = item.startsIn <= 0;
+  const urgent = item.spotsLeft <= 3;
+
+  return (
+    <Pressable
+      style={(state) => {
+        const hovered = (state as { hovered?: boolean }).hovered;
+        return [
+          styles.card,
+          horizontal && styles.cardRow,
+          hovered && {
+            transform: [{ translateY: -4 }],
+            borderColor: 'rgba(13, 14, 21, 0.15)',
+            boxShadow: Glow.cardHover,
+          },
+        ];
+      }}>
+      <View style={[styles.media, horizontal && styles.mediaRow]}>
+        <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+        <View style={styles.mediaShade} />
+        <View style={styles.mediaTop}>
+          <Chip label={vibeLabel(item.vibe)} tone="glass" />
+          {live ? (
+            <Chip label="Live now" tone="live" dot />
+          ) : (
+            <Chip
+              label={`${item.spotsLeft} spot${item.spotsLeft === 1 ? '' : 's'} left`}
+              tone={urgent ? 'live' : 'glass'}
+              icon={urgent ? 'flame' : undefined}
+            />
+          )}
+        </View>
+        <Pressable
+          accessibilityLabel={saved ? 'Unsave' : 'Save'}
+          onPress={() => setSaved((s) => !s)}
+          style={styles.save}>
+          <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
+        </Pressable>
+      </View>
+
+      <View style={styles.body}>
+        <View style={styles.meta}>
+          <View style={styles.metaItem}>
+            <Ionicons name="time-outline" size={13} color={live ? E.limeInk : E.coralInk} />
+            <Txt variant="caption" color={live ? E.limeInk : E.coralInk} style={{ fontFamily: Font.bodyBold }}>
+              {item.time}
+            </Txt>
+          </View>
+          <View style={[styles.metaItem, { flexShrink: 1 }]}>
+            <Ionicons name="location-outline" size={13} color={E.inkMuted} />
+            <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
+              {item.place}, {item.hood}
+            </Txt>
+          </View>
+        </View>
+
+        <Txt variant="md" numberOfLines={2}>
+          {item.title}
+        </Txt>
+        <Txt variant="bodySm" color={E.inkMuted} numberOfLines={2}>
+          {item.blurb}
+        </Txt>
+
+        <View style={styles.hostRow}>
+          <Avatar name={item.host} size={26} />
+          <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+            {item.host}
+          </Txt>
+          {item.superhost && <Ionicons name="checkmark-circle" size={14} color={E.violet} />}
+          <View style={styles.rating}>
+            <Ionicons name="star" size={12} color="#F5A524" />
+            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+              {item.rating.toFixed(1)}
+            </Txt>
+            <Txt variant="caption" color={E.inkFaint}>
+              ({item.reviews} reviews)
+            </Txt>
+          </View>
+        </View>
+
+        <View style={styles.footer}>
+          <View style={styles.going}>
+            <AvatarStack names={item.going} size={24} />
+            <Txt variant="caption" color={E.inkMuted}>
+              +{item.goingCount} going
+            </Txt>
+          </View>
+          <View style={styles.footerRight}>
+            {item.free && (
+              <Txt variant="label" color={E.limeInk}>
+                Free
+              </Txt>
+            )}
+            <Button label={live ? 'Drop in' : 'Join'} kind="primary" size="sm" icon="arrow-forward" />
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: E.card,
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    borderColor: E.line,
+    boxShadow: Glow.card,
+    padding: 10,
+    gap: 14,
+    height: '100%',
+  },
+  cardRow: { flexDirection: 'row' },
+  media: { height: 210, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A1F3D' },
+  mediaRow: { width: '40%', height: undefined, minHeight: 220 },
+  mediaShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(13, 14, 21, 0.12)' },
+  mediaTop: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  save: {
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: { flex: 1, paddingHorizontal: 8, paddingBottom: 8, paddingTop: 4, gap: 10 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  hostRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
+  rating: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' },
+  footer: {
+    marginTop: 'auto',
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: E.line,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  going: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  footerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+});
