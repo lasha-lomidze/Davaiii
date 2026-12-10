@@ -260,7 +260,7 @@ export function formatClock(mins: number) {
 export function getEventDetails(e: FeedEvent): EventDetails {
   const v = VIBE[e.vibe];
   const seed = hash(e.id);
-  const duration = e.squad === 'party' ? 240 : e.squad === 'medium' ? 180 : 150;
+  const duration = e.durationMin ?? (e.squad === 'party' ? 240 : e.squad === 'medium' ? 180 : 150);
   const start = startMinutes(e);
   const offsets = [0, 0.2, 0.6, 0.92].map((f) => Math.round((f * duration) / 15) * 15);
 

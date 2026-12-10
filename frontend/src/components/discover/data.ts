@@ -76,6 +76,8 @@ export type FeedEvent = {
   free: boolean;
   /** Ticket price shown when not free. */
   price?: string;
+  /** Length in minutes when the host set one (hosted events). */
+  durationMin?: number;
 };
 
 const BERLIN_EVENTS: FeedEvent[] = [

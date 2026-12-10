@@ -16,8 +16,13 @@ import {
   dateKey,
   daysUntil,
   type Draft,
+  DURATION_STEP,
   DURATIONS,
+  endLabel,
   formatDay,
+  formatDuration,
+  LONG_DURATION,
+  MAX_DURATION,
   type Errors,
   MAX_CAPACITY,
   MAX_DAYS_AHEAD,
@@ -555,6 +560,7 @@ export function Basics({ draft, set, errors, compact }: SectionProps) {
 export function WhenWhere({ draft, set, errors, compact, city }: SectionProps & { city: City }) {
   const hoods = cityInfo(city).hoods;
   const center = hoodCenter(city, draft.hood, EVENTS);
+  const isLong = draft.durationMin >= LONG_DURATION;
   return (
     <Section n={2} title="When & Where" compact={compact} right={<Chip label="Spontaneous" tone="live" dot />}>
       <Field label="Temporal moment">
@@ -596,19 +602,37 @@ export function WhenWhere({ draft, set, errors, compact, city }: SectionProps & 
             </Field>
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Duration" hint={`Ends ${formatClock(draft.startMin + draft.durationMin)}`}>
+            <Field label="Duration" hint={`Ends ${endLabel(draft.startMin, draft.durationMin)}`}>
               <View style={styles.durations}>
                 {DURATIONS.map((m) => {
                   const on = draft.durationMin === m;
                   return (
                     <Pressable key={m} onPress={() => set({ durationMin: m })} style={[styles.dur, on && styles.durOn]}>
                       <Txt variant="caption" color={on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
-                        {m % 60 ? `${(m / 60).toFixed(1)}h` : `${m / 60}h`}
+                        {formatDuration(m)}
                       </Txt>
                     </Pressable>
                   );
                 })}
+                <Pressable
+                  onPress={() => set({ durationMin: Math.max(LONG_DURATION, draft.durationMin) })}
+                  accessibilityLabel="4 hours or longer"
+                  style={[styles.dur, isLong && styles.durOn]}>
+                  <Txt variant="caption" color={isLong ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
+                    4h+
+                  </Txt>
+                </Pressable>
               </View>
+              {isLong && (
+                <Stepper
+                  value={formatDuration(draft.durationMin)}
+                  label={`Ends ${endLabel(draft.startMin, draft.durationMin)}`}
+                  onMinus={() => set({ durationMin: Math.max(LONG_DURATION, draft.durationMin - DURATION_STEP) })}
+                  onPlus={() => set({ durationMin: Math.min(MAX_DURATION, draft.durationMin + DURATION_STEP) })}
+                  minusDisabled={draft.durationMin <= LONG_DURATION}
+                  plusDisabled={draft.durationMin >= MAX_DURATION}
+                />
+              )}
             </Field>
           </View>
         </View>

@@ -56,7 +56,23 @@ export const RUNDOWN_MAX = 400;
 export const MIN_CAPACITY = 2;
 export const MAX_CAPACITY = 30;
 
-export const DURATIONS = [60, 90, 120, 150, 180, 240];
+/** Preset lengths; anything from LONG_DURATION up is set with the "4h+" stepper. */
+export const DURATIONS = [60, 90, 120, 150, 180];
+export const LONG_DURATION = 240;
+export const MAX_DURATION = 12 * 60;
+export const DURATION_STEP = 30;
+
+/** 90 -> "1.5h", 270 -> "4.5h", 240 -> "4h" */
+export function formatDuration(min: number) {
+  const h = min / 60;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)}h`;
+}
+
+/** "11:00 PM", or "1:30 AM (next day)" when it runs past midnight. */
+export function endLabel(startMin: number, durationMin: number) {
+  const end = startMin + durationMin;
+  return `${formatClock(end)}${end >= 1440 ? ' (next day)' : ''}`;
+}
 
 export const COVERS: Record<VibeKey, string[]> = {
   music: ['davai-vinyl', 'davai-synth', 'davai-rooftop'],
@@ -220,6 +236,7 @@ export function toEvent(d: Draft, city: City, now: Date, id = 'preview'): FeedEv
     instant: d.instant,
     free: d.cost === 'free',
     price: d.cost === 'free' ? undefined : costLabel(d),
+    durationMin: d.durationMin,
   };
 }
 
