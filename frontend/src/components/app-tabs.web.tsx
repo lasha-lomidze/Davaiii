@@ -87,7 +87,10 @@ function MeAvatar() {
       .toUpperCase() || 'Y';
   return (
     <Link href="/you" asChild>
-      <Pressable accessibilityLabel="Your profile" style={[styles.avatar, { backgroundColor: theme.accent }]}>
+      {/* Link asChild requires a single style object, not an array. */}
+      <Pressable
+        accessibilityLabel="Your profile"
+        style={StyleSheet.flatten([styles.avatar, { backgroundColor: theme.accent }])}>
         <ThemedText style={styles.avatarText}>{initials}</ThemedText>
       </Pressable>
     </Link>
