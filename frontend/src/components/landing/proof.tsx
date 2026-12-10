@@ -1,39 +1,45 @@
 import { Ionicons } from '@expo/vector-icons';
+import { type ComponentRef, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AnimatedStat } from '@/components/landing/animated-stat';
 import { Avatar, Card, Chip, Container, Grid, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { useInView } from '@/hooks/use-in-view';
 
 /* ---------- Stats strip (hero numbers, not a chart) ---------- */
 
 const STATS = [
-  { value: '12,400+', label: 'Spontaneous drop-ins hosted', accent: E.coralFill },
-  { value: '6', label: 'Cities buzzing — and counting', accent: E.violet },
-  { value: '96%', label: 'Would drop in again within a week', accent: E.limeInk },
+  { value: 12400, suffix: '+', label: 'Spontaneous drop-ins hosted', accent: E.coralFill },
+  { value: 6, label: 'Cities buzzing — and counting', accent: E.violet },
+  { value: 96, suffix: '%', label: 'Would drop in again within a week', accent: E.limeInk },
 ];
 
 export function Stats() {
   const { isMobile } = useBreakpoint();
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  const inView = useInView(ref);
   return (
     <Container style={{ paddingVertical: 32 }}>
-      <Card style={[styles.stats, isMobile && { flexDirection: 'column' }]}>
-        {STATS.map((s, i) => (
-          <View
-            key={s.label}
-            style={[
-              styles.stat,
-              i > 0 && (isMobile ? styles.statDividerTop : styles.statDividerLeft),
-            ]}>
-            <View style={[styles.statBar, { backgroundColor: s.accent }]} />
-            <Txt variant="hero" style={styles.statValue}>
-              {s.value}
-            </Txt>
-            <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center' }}>
-              {s.label}
-            </Txt>
-          </View>
-        ))}
-      </Card>
+      {/* collapsable={false} keeps the wrapper measurable on Android */}
+      <View ref={ref} collapsable={false}>
+        <Card style={[styles.stats, isMobile && { flexDirection: 'column' }]}>
+          {STATS.map((s, i) => (
+            <View
+              key={s.label}
+              style={[
+                styles.stat,
+                i > 0 && (isMobile ? styles.statDividerTop : styles.statDividerLeft),
+              ]}>
+              <View style={[styles.statBar, { backgroundColor: s.accent }]} />
+              <AnimatedStat value={s.value} suffix={s.suffix} start={inView} style={styles.statValue} />
+              <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center' }}>
+                {s.label}
+              </Txt>
+            </View>
+          ))}
+        </Card>
+      </View>
     </Container>
   );
 }

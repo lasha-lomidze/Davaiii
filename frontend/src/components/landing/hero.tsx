@@ -1,25 +1,30 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { NEIGHBORHOOD_OPTIONS, WHEN_PARAM } from '@/components/discover/data';
+import { Dropdown } from '@/components/dropdown';
 import { Button, Container, Chip, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, isWeb, Radius } from '@/constants/electric';
+import { useNeighborhood } from '@/hooks/use-neighborhood';
 
 const WHEN = ['Tonight', 'Next 2 hours', 'This weekend'] as const;
 
 export function Hero() {
   const { isMobile, isDesktop } = useBreakpoint();
   const [when, setWhen] = useState<(typeof WHEN)[number]>('Next 2 hours');
+  const [hood, setHood] = useNeighborhood();
 
   return (
     <View style={styles.wrap}>
       {/* chromatic light spills (CSS blur is web-only; native gets the flat canvas) */}
       {isWeb && (
-        <>
-          <View pointerEvents="none" style={[styles.spill, styles.spillCoral]} />
-          <View pointerEvents="none" style={[styles.spill, styles.spillViolet]} />
-          <View pointerEvents="none" style={[styles.spill, styles.spillLime]} />
-        </>
+        <View pointerEvents="none" style={styles.spills}>
+          <View style={[styles.spill, styles.spillCoral]} />
+          <View style={[styles.spill, styles.spillViolet]} />
+          <View style={[styles.spill, styles.spillLime]} />
+        </View>
       )}
 
       <Container style={[styles.inner, { paddingTop: isMobile ? 40 : 72 }]}>
@@ -36,19 +41,30 @@ export function Hero() {
         </Txt>
 
         <View style={[styles.search, isMobile && styles.searchMobile]}>
-          <View style={[styles.where, isMobile && { width: '100%' }]}>
-            <View style={styles.whereIcon}>
-              <Ionicons name="location" size={16} color={E.coralFill} />
-            </View>
-            <View style={{ flexShrink: 1 }}>
-              <Txt variant="label" color={E.inkFaint}>
-                Neighborhood
-              </Txt>
-              <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-                Kreuzberg & Neukölln
-              </Txt>
-            </View>
-            <Ionicons name="chevron-down" size={14} color={E.inkMuted} />
+          <View style={[{ zIndex: 5 }, isMobile && { width: '100%' }]}>
+            <Dropdown
+              title="Pick a neighborhood"
+              options={NEIGHBORHOOD_OPTIONS}
+              value={hood}
+              onSelect={setHood}
+              width={isMobile ? 280 : 260}>
+              {(open) => (
+                <View style={styles.where}>
+                  <View style={styles.whereIcon}>
+                    <Ionicons name="location" size={16} color={E.coralFill} />
+                  </View>
+                  <View style={{ flexShrink: 1, flexGrow: isMobile ? 1 : 0 }}>
+                    <Txt variant="label" color={E.inkFaint}>
+                      Neighborhood
+                    </Txt>
+                    <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                      {hood ?? 'All of Berlin'}
+                    </Txt>
+                  </View>
+                  <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={E.inkMuted} />
+                </View>
+              )}
+            </Dropdown>
           </View>
 
           {!isMobile && <View style={styles.divider} />}
@@ -71,6 +87,7 @@ export function Hero() {
           <Button
             label="Find a Drop-in"
             icon="arrow-forward"
+            onPress={() => router.push({ pathname: '/discover', params: { when: WHEN_PARAM[when] } })}
             style={isMobile ? { width: '100%' } : { marginLeft: 'auto' }}
           />
         </View>
@@ -80,7 +97,9 @@ export function Hero() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'relative', overflow: 'hidden' },
+  // No overflow clipping here (only on the spills) so the neighborhood menu can hang below the hero.
+  wrap: { position: 'relative', zIndex: 2 },
+  spills: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   spill: { position: 'absolute', width: 520, height: 520, borderRadius: 520, opacity: 0.55 },
   spillCoral: { top: -260, left: -160, backgroundColor: 'rgba(255, 77, 46, 0.18)', filter: 'blur(80px)' },
   spillViolet: { top: -200, right: -180, backgroundColor: 'rgba(123, 77, 255, 0.18)', filter: 'blur(80px)' },
