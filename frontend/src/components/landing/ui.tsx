@@ -264,7 +264,7 @@ export function AvatarStack({ names, size = 28, ring = '#fff' }: { names: string
 
 const styles = StyleSheet.create({
   hero: { fontFamily: Font.display, fontSize: 56, lineHeight: 60, letterSpacing: -1.7 },
-  heroMobile: { fontSize: 40, lineHeight: 44, letterSpacing: -0.8 },
+  heroMobile: { fontSize: 32, lineHeight: 37, letterSpacing: -0.6 },
   xl: { fontFamily: Font.displayBold, fontSize: 36, lineHeight: 42, letterSpacing: -0.7 },
   xlMobile: { fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
   lg: { fontFamily: Font.displayBold, fontSize: 24, lineHeight: 30, letterSpacing: -0.24 },

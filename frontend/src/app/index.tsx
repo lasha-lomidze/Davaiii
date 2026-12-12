@@ -1,5 +1,6 @@
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 
+import { SwipeFeed } from '@/components/feed/swipe-feed';
 import { HappeningTonight } from '@/components/landing/events';
 import { Footer } from '@/components/landing/footer';
 import { Hero } from '@/components/landing/hero';
@@ -11,6 +12,8 @@ import { E } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
 
 export default function HomeScreen() {
+  // The phone app opens straight into the swipe feed; the marketing landing page is web-only.
+  if (Platform.OS !== 'web') return <SwipeFeed />;
   return (
     <ScrollView
       style={styles.root}
