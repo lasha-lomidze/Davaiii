@@ -276,8 +276,18 @@ function DeckItem({ e, height, width, onDone }: { e: FeedEvent; height: number; 
         </Pressable>
       </View>
       <View style={styles.hints}>
-        <Text style={[styles.hint, { color: E.inkMuted }]}>👈 Swipe to pass</Text>
-        <Text style={[styles.hint, { color: E.coralInk }]}>Swipe to join 👉</Text>
+        <View style={styles.hintItem}>
+          <Ionicons name="arrow-back" size={13} color={E.inkMuted} />
+          <Text style={[styles.hint, { color: E.inkMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            Swipe to pass
+          </Text>
+        </View>
+        <View style={[styles.hintItem, { justifyContent: 'flex-end' }]}>
+          <Text style={[styles.hint, { color: E.coralInk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            Swipe to join
+          </Text>
+          <Ionicons name="arrow-forward" size={13} color={E.coralInk} />
+        </View>
       </View>
       <View style={styles.scrollHint}>
         <Text style={styles.hint}>Scroll for details</Text>
@@ -444,7 +454,8 @@ const styles = StyleSheet.create({
   },
   spots: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.coralFill },
   spotsText: { fontFamily: Font.bodyHeavy, fontSize: 11, color: '#fff', letterSpacing: 0.8, textTransform: 'uppercase' },
-  cardBottom: { position: 'absolute', left: 14, right: 14, bottom: 16, gap: 10 },
+  // Leaves room for the action buttons that overlap the card's bottom edge.
+  cardBottom: { position: 'absolute', left: 14, right: 14, bottom: 46, gap: 10 },
   metaRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   hostBadge: { backgroundColor: E.lime, borderRadius: Radius.full, paddingHorizontal: 6, paddingVertical: 1 },
   hostBadgeText: { fontFamily: Font.bodyBold, fontSize: 10, color: E.ink },
@@ -460,8 +471,9 @@ const styles = StyleSheet.create({
   actionSm: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#ECEBF2', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: E.canvas },
   actionXs: { width: 44, height: 44, borderRadius: 22, backgroundColor: E.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: E.line, ...shadow },
   actionLg: { width: 58, height: 58, borderRadius: 29, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: E.canvas, ...shadow, shadowColor: E.coral, shadowOpacity: 0.4 },
-  hints: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 36, marginTop: 10 },
-  hint: { fontFamily: Font.bodyBold, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: E.inkMuted },
+  hints: { flexDirection: 'row', gap: 12, paddingHorizontal: 24, marginTop: 12 },
+  hintItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
+  hint: { fontFamily: Font.bodyBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: E.inkMuted, flexShrink: 1 },
   scrollHint: { alignItems: 'center', marginTop: 18 },
   divider: { height: 1, backgroundColor: E.lineStrong, marginHorizontal: 16, marginTop: 16, marginBottom: 20 },
 
