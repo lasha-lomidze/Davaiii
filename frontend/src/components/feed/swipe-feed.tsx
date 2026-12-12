@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type Dispatch, memo, type SetStateAction, useMemo, useState } from 'react';
+import { Animated, PanResponder, type PanResponderGestureState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cityEvents, type FeedEvent, neighborhoodOptions, VIBES, type VibeKey, vibeLabel } from '@/components/discover/data';
@@ -53,10 +53,13 @@ export function SwipeFeed() {
   const current = deck[0];
   const cardHeight = Math.min(Math.round(width * 1.35), 560);
 
-  const next = () => current && setPassed((p) => [...p, current.id]);
+  // True while a card is being swiped: the page must not scroll under the finger.
+  const [dragging, setDragging] = useState(false);
 
   return (
     <ScrollView
+      scrollEnabled={!dragging}
+      directionalLockEnabled
       style={styles.root}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: BottomTabInset + insets.bottom + 24 }}
       showsVerticalScrollIndicator={false}>
@@ -118,7 +121,7 @@ export function SwipeFeed() {
       </View>
 
       {current ? (
-        <DeckItem key={current.id} e={current} height={cardHeight} width={width} onDone={next} />
+        <DeckItem key={current.id} e={current} height={cardHeight} width={width} onPassed={setPassed} onDrag={setDragging} />
       ) : (
         <View style={[styles.emptyCard, { height: cardHeight }]}>
           <Ionicons name="moon-outline" size={34} color={E.inkFaint} />
@@ -140,7 +143,19 @@ export function SwipeFeed() {
   );
 }
 
-function DeckItem({ e, height, width, onDone }: { e: FeedEvent; height: number; width: number; onDone: () => void }) {
+const DeckItem = memo(function DeckItem({
+  e,
+  height,
+  width,
+  onPassed,
+  onDrag,
+}: {
+  e: FeedEvent;
+  height: number;
+  width: number;
+  onPassed: Dispatch<SetStateAction<string[]>>;
+  onDrag: (dragging: boolean) => void;
+}) {
   const [saved, toggleSaved] = useSaved(e.id);
   const [join, setJoin] = useJoin(e.id);
   const details = useMemo(() => getEventDetails(e), [e]);
@@ -152,24 +167,39 @@ function DeckItem({ e, height, width, onDone }: { e: FeedEvent; height: number; 
 
   const fling = (dir: 1 | -1) => {
     if (dir === 1) doJoin();
-    Animated.timing(pan, { toValue: { x: dir * width * 1.4, y: 30 }, duration: 240, useNativeDriver: false }).start(onDone);
+    Animated.timing(pan, { toValue: { x: dir * width * 1.4, y: 0 }, duration: 220, useNativeDriver: false }).start(() =>
+      onPassed((p) => [...p, e.id]),
+    );
   };
 
-  // Rebuilt only when a render happens; dragging itself never re-renders, so a gesture is never cut off.
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+  const settle = () => Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6 }).start();
+
+  // A drag only counts as a swipe once it is clearly sideways; then the page stops scrolling until release.
+  // DeckItem is memoized with stable props, so locking the page scroll doesn't re-render it mid-gesture.
+  const responder = useMemo(() => {
+    const sideways = (g: PanResponderGestureState) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2;
+    const end = () => onDrag(false);
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => sideways(g),
+      onMoveShouldSetPanResponderCapture: (_, g) => sideways(g),
+      onPanResponderGrant: () => onDrag(true),
       onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], { useNativeDriver: false }),
+      onShouldBlockNativeResponder: () => true,
+      // Card follows the finger sideways; vertical drift is damped so it doesn't wobble up and down.
+      onPanResponderMove: (_, g) => pan.setValue({ x: g.dx, y: g.dy * 0.12 }),
       onPanResponderRelease: (_, g) => {
-        if (g.dx > SWIPE_DISTANCE) fling(1);
-        else if (g.dx < -SWIPE_DISTANCE) fling(-1);
-        else Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6 }).start();
+        end();
+        const fast = Math.abs(g.vx) > 0.8 && Math.abs(g.dx) > 40;
+        if (g.dx > SWIPE_DISTANCE || (fast && g.dx > 0)) fling(1);
+        else if (g.dx < -SWIPE_DISTANCE || (fast && g.dx < 0)) fling(-1);
+        else settle();
       },
-    }),
-    [pan, fling],
-  );
+      onPanResponderTerminate: () => {
+        end();
+        settle();
+      },
+    });
+  }, [pan, fling, onDrag, settle]);
 
   const rotate = pan.x.interpolate({ inputRange: [-width, 0, width], outputRange: ['-12deg', '0deg', '12deg'] });
   const joinOpacity = pan.x.interpolate({ inputRange: [0, SWIPE_DISTANCE], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -374,7 +404,7 @@ function DeckItem({ e, height, width, onDone }: { e: FeedEvent; height: number; 
       </View>
     </View>
   );
-}
+});
 
 function Section({
   icon,
