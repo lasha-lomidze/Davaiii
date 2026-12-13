@@ -467,8 +467,9 @@ const shadow = { shadowColor: E.ink, shadowOpacity: 0.08, shadowRadius: 12, shad
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: E.canvas },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 6 },
-  logo: { flexDirection: 'row', alignItems: 'flex-start', gap: 2 },
-  logoText: { fontFamily: Font.display, fontSize: 28, color: E.ink, letterSpacing: -0.5 },
+  logo: { flexDirection: 'row', alignItems: 'flex-start', gap: 2, flexShrink: 0 },
+  // No negative letterSpacing: iOS under-measures the wide display font with it and clips the word.
+  logoText: { fontFamily: Font.display, fontSize: 28, lineHeight: 36, color: E.ink, flexShrink: 0, paddingRight: 2 },
 
   filters: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, zIndex: 5 },
   pill: {
