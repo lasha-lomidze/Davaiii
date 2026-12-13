@@ -7,8 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cityEvents, type FeedEvent, neighborhoodOptions, VIBES, type VibeKey, vibeLabel } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
+import { eventGeo, fuzzedCenter } from '@/components/discover/geo';
 import { getEventDetails } from '@/components/event/details';
+import { openInMaps } from '@/components/event/parts';
 import { Avatar, Txt } from '@/components/landing/ui';
+import { StreetMap } from '@/components/street-map';
 import { E, Font, Radius } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
 import { useMe } from '@/hooks/use-me';
@@ -209,6 +212,8 @@ const DeckItem = memo(function DeckItem({
   const hostFirst = e.host.split(' ');
   const facts = details.quickFacts.slice(0, 2);
   const capacity = details.capacity;
+  const geo = eventGeo(e.id, e.city);
+  const area = fuzzedCenter(e.id, geo);
 
   return (
     <View>
@@ -361,14 +366,30 @@ const DeckItem = memo(function DeckItem({
         </Section>
 
         <Section icon="location-outline" title="Spot Preview" right={<Txt variant="caption" color={E.inkMuted}>{e.hood}</Txt>}>
-          <View style={styles.spot}>
-            <View style={styles.spotChip}>
-              <Ionicons name="home-outline" size={14} color={E.coralFill} />
-              <Txt variant="caption" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-                {e.place}
-              </Txt>
-            </View>
-          </View>
+          <StreetMap
+            // Re-centre when the exact spot is revealed.
+            key={join === 'joined' ? 'exact' : 'area'}
+            center={join === 'joined' ? geo : area}
+            initialZoom={join === 'joined' ? 16 : 15}
+            height={220}
+            markers={join === 'joined' ? [{ kind: 'pin', at: geo }] : [{ kind: 'area', at: area, radiusMeters: 220 }]}
+            overlay={
+              <>
+                <View style={styles.spotChip} pointerEvents="none">
+                  <Ionicons name={join === 'joined' ? 'home-outline' : 'lock-closed-outline'} size={14} color={E.coralFill} />
+                  <Txt variant="caption" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
+                    {join === 'joined' ? e.place : `Approximate area · ${e.hood}`}
+                  </Txt>
+                </View>
+                <Pressable onPress={() => openInMaps(e, join === 'joined')} style={styles.mapOpen} accessibilityRole="link">
+                  <Ionicons name="navigate" size={12} color="#fff" />
+                  <Txt variant="label" color="#fff">
+                    Open in Maps
+                  </Txt>
+                </Pressable>
+              </>
+            }
+          />
           <View style={styles.lockRow}>
             <Ionicons name="lock-closed-outline" size={12} color={E.inkFaint} />
             <Txt variant="caption" color={E.inkFaint} style={{ flex: 1 }}>
@@ -514,8 +535,8 @@ const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingLeft: 8, paddingRight: 12, borderRadius: Radius.full, backgroundColor: E.inkTint, maxWidth: 150 },
   capTrack: { height: 6, borderRadius: 3, backgroundColor: E.inkTint, overflow: 'hidden' },
   capFill: { height: '100%', borderRadius: 3, backgroundColor: E.coralFill },
-  spot: { height: 90, borderRadius: Radius.md, backgroundColor: '#E6E5EE', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  spotChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: E.card, paddingHorizontal: 14, paddingVertical: 9, borderRadius: Radius.full, maxWidth: '100%', ...shadow },
+  spotChip: { position: 'absolute', left: 12, bottom: 22, maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: E.card, paddingHorizontal: 14, paddingVertical: 9, borderRadius: Radius.full, ...shadow },
+  mapOpen: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: E.ink },
   lockRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.lime, marginTop: 7 },
