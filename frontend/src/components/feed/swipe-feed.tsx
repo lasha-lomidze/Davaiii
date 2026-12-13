@@ -300,19 +300,13 @@ const DeckItem = memo(function DeckItem({
         </Animated.View>
       </Animated.View>
 
-      {/* Actions */}
+      {/* Pass / join is done by swiping; only Save remains as a button. */}
       <View style={styles.actions}>
-        <Pressable style={styles.actionSm} onPress={() => fling(-1)} accessibilityLabel="Pass">
-          <Ionicons name="close" size={26} color={E.inkMuted} />
-        </Pressable>
         <Pressable
           style={[styles.actionXs, saved && { backgroundColor: E.lime }]}
           onPress={toggleSaved}
           accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
           <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={E.ink} />
-        </Pressable>
-        <Pressable style={styles.actionLg} onPress={() => fling(1)} accessibilityLabel="Join">
-          <Ionicons name="flash" size={26} color="#fff" />
         </Pressable>
       </View>
       <View style={styles.hints}>
@@ -524,10 +518,8 @@ const styles = StyleSheet.create({
   stampPass: { right: 20, borderColor: E.coral, transform: [{ rotate: '12deg' }] },
   stampText: { fontFamily: Font.display, fontSize: 26, letterSpacing: 2 },
 
-  actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 22, marginTop: -26 },
-  actionSm: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#ECEBF2', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: E.canvas },
+  actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: -22 },
   actionXs: { width: 44, height: 44, borderRadius: 22, backgroundColor: E.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: E.line, ...shadow },
-  actionLg: { width: 58, height: 58, borderRadius: 29, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: E.canvas, ...shadow, shadowColor: E.coral, shadowOpacity: 0.4 },
   hints: { flexDirection: 'row', gap: 12, paddingHorizontal: 24, marginTop: 12 },
   hintItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
   hint: { fontFamily: Font.bodyBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: E.inkMuted, flexShrink: 1 },
