@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type Dispatch, memo, type SetStateAction, useMemo, useState } from 'react';
 import { Animated, PanResponder, type PanResponderGestureState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -226,10 +227,14 @@ const DeckItem = memo(function DeckItem({
         <Pressable style={StyleSheet.absoluteFill} onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })}>
           <Image source={e.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
           {/* Bottom fade so the title stays readable on any photo */}
-          <View style={styles.shadeTop} />
-          {[0.08, 0.16, 0.26, 0.38, 0.52, 0.66].map((o, i) => (
-            <View key={i} style={[styles.shadeBand, { bottom: 0, height: `${70 - i * 11}%`, backgroundColor: `rgba(13,14,21,${o / 2.2})` }]} />
-          ))}
+          {/* Smooth fades (no hard band edges): a light one behind the top badges, a deeper one under the title. */}
+          <LinearGradient pointerEvents="none" colors={['rgba(13,14,21,0.35)', 'rgba(13,14,21,0)']} style={styles.shadeTop} />
+          <LinearGradient
+            pointerEvents="none"
+            colors={['rgba(13,14,21,0)', 'rgba(13,14,21,0.35)', 'rgba(13,14,21,0.85)']}
+            locations={[0, 0.45, 1]}
+            style={styles.shadeBottom}
+          />
 
           <View style={styles.cardTop}>
             <View style={styles.glassPill}>
@@ -490,8 +495,8 @@ const styles = StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: E.card, borderWidth: 1, borderColor: E.line, alignItems: 'center', justifyContent: 'center', ...shadow },
 
   card: { marginHorizontal: 16, borderRadius: Radius.card, overflow: 'hidden', backgroundColor: '#2A1F3D', ...shadow, shadowOpacity: 0.18, shadowRadius: 20 },
-  shadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 90, backgroundColor: 'rgba(13,14,21,0.18)' },
-  shadeBand: { position: 'absolute', left: 0, right: 0 },
+  shadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 140 },
+  shadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '65%' },
   cardTop: { position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   glassPill: {
     flexDirection: 'row',
