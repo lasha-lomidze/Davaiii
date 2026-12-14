@@ -6,6 +6,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { cityEvents, cityInfo, type FeedEvent, SORTS, type Sort, type When } from '@/components/discover/data';
 import { FeedCard } from '@/components/discover/feed-card';
 import { activeFilterCount, EMPTY_FILTERS, Filters, type FilterState } from '@/components/discover/filters';
+import { MobileDiscover } from '@/components/discover/mobile-discover';
 import { CategoryRow, RadarStrip, SearchRow, type ViewMode } from '@/components/discover/toolbar';
 import { Footer } from '@/components/landing/footer';
 import { Button, Card, Container, Grid, Txt, useBreakpoint } from '@/components/landing/ui';
@@ -107,6 +108,24 @@ export default function DiscoverScreen() {
   };
 
   const cycleSort = () => setSort((s) => SORTS[(SORTS.indexOf(s) + 1) % SORTS.length]);
+
+  if (isMobile) {
+    return (
+      <MobileDiscover
+        city={city}
+        events={events}
+        results={results}
+        query={query}
+        onQuery={setQuery}
+        when={when}
+        onWhen={setWhen}
+        filters={filters}
+        onFilters={setFilters}
+        sort={sort}
+        onCycleSort={cycleSort}
+      />
+    );
+  }
 
   return (
     <ScrollView
