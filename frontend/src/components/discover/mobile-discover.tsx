@@ -6,7 +6,7 @@ import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, TextInpu
 
 import { type FeedEvent, type Sort, VIBES, type VibeKey, vibeLabel, type When } from '@/components/discover/data';
 import { eventGeo } from '@/components/discover/geo';
-import type { FilterState } from '@/components/discover/filters';
+import { activeFilterCount, Filters, type FilterState } from '@/components/discover/filters';
 import { Avatar, type IconName, Txt } from '@/components/landing/ui';
 import { profileSlug } from '@/components/profile/data';
 import { StreetMap } from '@/components/street-map';
@@ -17,6 +17,10 @@ import { useSaved } from '@/hooks/use-saved';
 import { useJoin } from '@/hooks/use-social';
 
 type Tab = 'davais' | 'people' | 'categories';
+
+/** Soft lavender tones of the mobile Discover design. */
+const LAVENDER = '#ECEBF4';
+const LAVENDER_BG = '#F7F6FB';
 
 const SORT_LABEL: Record<Sort, string> = {
   'Starting Soonest': 'Soonest first',
@@ -56,6 +60,8 @@ export function MobileDiscover({
   const { height: winH } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('davais');
   const [mapView, setMapView] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const filterCount = activeFilterCount(filters);
 
   const people = useMemo(() => {
     const byHost = new Map<string, { name: string; rating: number; superhost: boolean; count: number; vibe: VibeKey }>();
@@ -96,29 +102,29 @@ export function MobileDiscover({
 
   return (
     <View style={styles.root}>
+      {/* Top nav bar: stays fixed while the page scrolls under it. */}
+      <View style={styles.nav}>
+        <View style={styles.brand}>
+          <Image source={require('../../../assets/images/logo.png')} style={styles.logo} contentFit="cover" />
+          <Txt variant="md" style={styles.brandText}>
+            Davaiii
+          </Txt>
+          <Ionicons name="sparkles-outline" size={20} color={E.coralInk} />
+        </View>
+        <Pressable onPress={() => router.push('/you')} accessibilityLabel="Your profile">
+          <Avatar name={me.name} size={40} />
+          <View style={styles.avatarDot} />
+        </Pressable>
+      </View>
+
       <ScrollView
-        stickyHeaderIndices={[0]}
         contentContainerStyle={{ paddingBottom: BottomTabInset + 90 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         scrollEnabled={!(tab === 'davais' && mapView)}>
-        {/* Sticky top: header, search, tabs, chips */}
         <View style={styles.top}>
-          <View style={styles.header}>
-            <View style={styles.brand}>
-              <Image source={require('../../../assets/images/logo.png')} style={styles.logo} contentFit="cover" />
-              <Txt variant="md" style={{ fontFamily: Font.display }}>
-                Davaiii
-              </Txt>
-              <Ionicons name="sparkles" size={14} color={E.coralFill} />
-            </View>
-            <Pressable onPress={() => router.push('/you')} accessibilityLabel="Your profile">
-              <Avatar name={me.name} size={34} ring={E.coral} />
-            </Pressable>
-          </View>
-
           <View style={styles.search}>
-            <Ionicons name="search" size={17} color={E.coralFill} />
+            <Ionicons name="search" size={22} color={E.ink} />
             <TextInput
               value={query}
               onChangeText={onQuery}
@@ -128,8 +134,8 @@ export function MobileDiscover({
               returnKeyType="search"
             />
             {query.length > 0 && (
-              <Pressable onPress={() => onQuery('')} accessibilityLabel="Clear search" hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color={E.inkFaint} />
+              <Pressable onPress={() => onQuery('')} accessibilityLabel="Clear search" hitSlop={8} style={styles.clearBtn}>
+                <Ionicons name="close" size={16} color={E.inkMuted} />
               </Pressable>
             )}
           </View>
@@ -139,12 +145,14 @@ export function MobileDiscover({
               const on = tab === t.key;
               return (
                 <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
-                  <Txt variant="caption" color={on ? E.coralInk : E.inkMuted} style={{ fontFamily: Font.bodyBold }}>
+                  <Txt variant="bodySm" color={on ? E.coralInk : E.inkMuted} style={{ fontFamily: Font.bodyBold }}>
                     {t.label}
                   </Txt>
-                  <Txt variant="caption" color={E.inkFaint}>
-                    ({t.count})
-                  </Txt>
+                  {t.key !== 'categories' && (
+                    <Txt variant="bodySm" color={E.inkFaint}>
+                      ({t.count})
+                    </Txt>
+                  )}
                 </Pressable>
               );
             })}
@@ -154,8 +162,8 @@ export function MobileDiscover({
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {chips.map((c) => (
                 <Pressable key={c.key} onPress={c.toggle} style={[styles.chip, c.on && styles.chipOn]}>
-                  {c.icon && <Ionicons name={c.icon} size={13} color={c.on ? '#fff' : E.coralFill} />}
-                  <Txt variant="caption" color={c.on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
+                  {c.icon && <Ionicons name={c.icon} size={16} color={c.on ? '#fff' : E.coralInk} />}
+                  <Txt variant="bodySm" color={c.on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
                     {c.label}
                   </Txt>
                 </Pressable>
@@ -178,13 +186,21 @@ export function MobileDiscover({
                 </Txt>
               </View>
               <Pressable onPress={onCycleSort} style={styles.sort} hitSlop={6}>
-                <Ionicons name="flame" size={12} color={E.coralFill} />
+                <Ionicons name="flame" size={14} color={E.coralFill} />
                 <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
                   {SORT_LABEL[sort]}
                 </Txt>
-                <Ionicons name="chevron-down" size={12} color={E.inkMuted} />
+                <Ionicons name="chevron-down" size={14} color={E.ink} />
+              </Pressable>
+              <Pressable
+                onPress={() => setShowFilters((s) => !s)}
+                style={[styles.filterBtn, showFilters && styles.filterBtnOn]}
+                accessibilityLabel="Filters">
+                <Ionicons name="options-outline" size={20} color={showFilters ? '#fff' : E.ink} />
+                {filterCount > 0 && !showFilters && <View style={styles.filterDot} />}
               </Pressable>
             </View>
+            {showFilters && <Filters value={filters} onChange={onFilters} />}
 
             {mapView ? (
               <StreetMap
@@ -396,29 +412,70 @@ function MobileEventCard({ e }: { e: FeedEvent }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: E.canvas },
-  top: { backgroundColor: E.canvas, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  logo: { width: 30, height: 30, borderRadius: 8 },
+  root: { flex: 1, backgroundColor: LAVENDER_BG },
+  nav: {
+    zIndex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#fff',
+    boxShadow: '0px 6px 16px rgba(13, 14, 21, 0.06)',
+  },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 44, height: 44, borderRadius: 4 },
+  brandText: { fontFamily: Font.bodyBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, color: '#1F1A1C' },
+  avatarDot: {
+    position: 'absolute',
+    top: -1,
+    right: -1,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: '#C9200E',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  top: { paddingTop: 18, paddingBottom: 4, gap: 14 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    height: 44,
-    paddingHorizontal: 14,
+    height: 58,
+    marginHorizontal: 16,
+    paddingLeft: 20,
+    paddingRight: 10,
     borderRadius: Radius.full,
     backgroundColor: E.card,
-    borderWidth: 1,
-    borderColor: E.line,
-    boxShadow: Glow.card,
+    boxShadow: '0px 4px 16px rgba(13, 14, 21, 0.06)',
   },
-  searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 14, color: E.ink, outlineStyle: 'none' } as object,
-  tabs: { flexDirection: 'row', padding: 4, borderRadius: Radius.full, backgroundColor: E.inkTint, gap: 4 },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderRadius: Radius.full },
-  tabOn: { backgroundColor: E.card, boxShadow: Glow.card },
-  chips: { gap: 8, paddingRight: 8 },
+  searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 17, color: '#1F1A1C', outlineStyle: 'none' } as object,
+  clearBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
+  tabs: { flexDirection: 'row', marginHorizontal: 16, padding: 6, borderRadius: 24, backgroundColor: LAVENDER, gap: 4 },
+  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 11, borderRadius: 20 },
+  tabOn: { backgroundColor: E.card, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.08)' },
+  chips: { gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: Radius.full,
+    backgroundColor: E.card,
+    boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.05)',
+  },
+  chipOn: { backgroundColor: E.coralFill, boxShadow: '0px 6px 14px -4px rgba(219, 52, 23, 0.55)' },
+
+  body: { paddingHorizontal: 16, paddingTop: 16, gap: 16 },
+  filterBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
+  filterBtnOn: { backgroundColor: E.ink },
+  filterDot: { position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
+  resultsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  resultsLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
+  sort: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -426,16 +483,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: Radius.full,
     backgroundColor: E.card,
-    borderWidth: 1,
-    borderColor: E.line,
+    boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.05)',
   },
-  chipOn: { backgroundColor: E.coralFill, borderColor: E.coralFill },
-
-  body: { paddingHorizontal: 16, paddingTop: 4, gap: 14 },
-  resultsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  resultsLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: E.coral },
-  sort: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 
   card: { backgroundColor: E.card, borderRadius: 22, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card, overflow: 'hidden' },
   media: { height: 170, backgroundColor: '#2A1F3D' },
