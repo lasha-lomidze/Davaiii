@@ -4,6 +4,7 @@ import { Pressable, type PressableProps, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
+import { E } from '@/constants/electric';
 import { Colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -52,7 +53,8 @@ export default function AppTabs() {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={styles.root}>
+    // Keep every screen below the status bar / notch / Dynamic Island.
+    <View style={[styles.root, { paddingTop: insets.top }]}>
       <Slot />
       <View
         style={[
@@ -80,7 +82,7 @@ export default function AppTabs() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, backgroundColor: E.canvas },
   bar: {
     position: 'absolute',
     left: 12,

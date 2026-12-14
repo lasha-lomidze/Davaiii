@@ -65,7 +65,7 @@ export function SwipeFeed() {
       scrollEnabled={!dragging}
       directionalLockEnabled
       style={styles.root}
-      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: BottomTabInset + insets.bottom + 24 }}
+      contentContainerStyle={{ paddingTop: 8, paddingBottom: BottomTabInset + insets.bottom + 24 }}
       showsVerticalScrollIndicator={false}>
       {/* Header */}
       <View style={styles.header}>
