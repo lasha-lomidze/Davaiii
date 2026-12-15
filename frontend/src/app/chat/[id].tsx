@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ChatRoom } from '@/components/chat/chat-room';
 import { ROOMS, useRooms } from '@/components/chat/data';
+import { WebInbox } from '@/components/inbox/web-inbox';
 import { Txt } from '@/components/landing/ui';
 import { E, Font } from '@/constants/electric';
 
@@ -13,7 +14,10 @@ export function generateStaticParams() {
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { width } = useWindowDimensions();
   const room = useRooms().find((r) => r.id === id);
+  // On wide screens a chat opens inside the two-pane inbox instead of full screen.
+  if (room && width >= 900) return <WebInbox key={room.id} initialRoom={room.id} />;
   if (!room) {
     return (
       <View style={styles.missing}>

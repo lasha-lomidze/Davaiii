@@ -3,6 +3,7 @@ import { Link, Slot, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, type PressableProps, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { useInboxBadge } from '@/components/chat/data';
 import { cityInfo, neighborhoodOptions } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
 import { QuickSearch } from '@/components/quick-search';
@@ -98,6 +99,7 @@ function MeAvatar() {
 }
 
 function NavLinks({ theme, stacked }: { theme: ReturnType<typeof useTheme>; stacked?: boolean }) {
+  const inboxBadge = useInboxBadge();
   return (
     <View style={stacked ? styles.linksStacked : [styles.links, { backgroundColor: theme.backgroundElement }]}>
       <Link href="/" asChild>
@@ -110,7 +112,7 @@ function NavLinks({ theme, stacked }: { theme: ReturnType<typeof useTheme>; stac
         <NavLink to="/map" label="Live Map" stacked={stacked} />
       </Link>
       <Link href="/inbox" asChild>
-        <NavLink to="/inbox" label="Inbox" badge={3} stacked={stacked} />
+        <NavLink to="/inbox" label="Inbox" badge={inboxBadge} stacked={stacked} />
       </Link>
       <Link href="/about" asChild>
         <NavLink to="/about" label="About" stacked={stacked} />

@@ -3,6 +3,7 @@ import { Link, Slot, usePathname } from 'expo-router';
 import { Pressable, type PressableProps, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useInboxBadge } from '@/components/chat/data';
 import { ThemedText } from '@/components/themed-text';
 import { E } from '@/constants/electric';
 import { Colors } from '@/constants/theme';
@@ -53,6 +54,7 @@ export default function AppTabs() {
   const insets = useSafeAreaInsets();
   // A chat room has its own composer at the bottom, so the tab bar steps aside.
   const hideBar = usePathname().startsWith('/chat/');
+  const inboxBadge = useInboxBadge();
 
   return (
     // Keep every screen below the status bar / notch / Dynamic Island.
@@ -74,7 +76,7 @@ export default function AppTabs() {
           <HostButton />
         </Link>
         <Link href="/inbox" asChild>
-          <TabButton to="/inbox" label="Inbox" icon="chatbox-outline" activeIcon="chatbox" badge={2} />
+          <TabButton to="/inbox" label="Inbox" icon="chatbox-outline" activeIcon="chatbox" badge={inboxBadge} />
         </Link>
         <Link href="/you" asChild>
           <TabButton to="/you" label="You" icon="person-circle-outline" activeIcon="person-circle" />

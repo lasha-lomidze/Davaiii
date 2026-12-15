@@ -26,6 +26,8 @@ export type Room = {
   placeHint: string;
   /** Inbox requests for this Davai land here once accepted. */
   requestEvent?: string;
+  /** The Discover event this chat belongs to, when there is one. */
+  eventId?: string;
   /** Only listed in Active Chats once someone is accepted. */
   needsMember?: boolean;
   unread: number;
@@ -92,6 +94,7 @@ export const ROOMS: Room[] = [
     title: 'Golden Hour Sunset Session',
     short: 'Rooftop Vinyl Crew',
     host: 'Mila Becker',
+    eventId: 'sunset-vinyl',
     members: ['Mila Becker', ME, 'Ada L', 'Jonas T', 'Mira S'],
     when: 'Today 8:00 PM',
     countdown: 'TONIGHT',
@@ -110,6 +113,7 @@ export const ROOMS: Room[] = [
     title: 'Sunday Morning Canal Run',
     short: 'Lena',
     host: 'Lena Fischer',
+    eventId: 'canal-run',
     members: ['Lena Fischer', ME],
     when: 'Sun 9:30 AM',
     countdown: 'IN 2 DAYS',
@@ -145,12 +149,41 @@ export function postToRoom(roomId: string, text: string) {
   sentStore.set((cur) => ({ ...cur, [roomId]: [...(cur[roomId] ?? []), { text, time }] }));
 }
 
-/** A room with inbox acceptances and your sent messages folded in. */
+/* ---------- read state (opening a chat clears its unread count) ---------- */
+
+const readStore = createPersistedStore<string[]>('davai.read', [], (raw) =>
+  Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : null,
+);
+const useReadIds = readStore.use;
+
+export function markRead(roomId: string) {
+  if (!readStore.get().includes(roomId)) readStore.set((cur) => [...cur, roomId]);
+}
+
+export function markAllRead() {
+  readStore.set(ROOMS.map((r) => r.id));
+}
+
+/** The group chat a join request lands in once accepted. */
+export function roomForRequest(requestId: string) {
+  const req = REQUESTS.find((q) => q.id === requestId);
+  return ROOMS.find((r) => req && r.requestEvent === req.event)?.id;
+}
+
+/** Badge for the Inbox tab: pending join requests + chats with unread messages. */
+export function useInboxBadge() {
+  const { decisions } = useInbox();
+  const rooms = useRooms();
+  return REQUESTS.filter((r) => !decisions[r.id]).length + rooms.filter((r) => r.unread > 0).length;
+}
+
+/** A room with inbox acceptances, your sent messages and read state folded in. */
 export type LiveRoom = Room & { allMembers: string[]; feed: Msg[] };
 
 export function useRooms(): LiveRoom[] {
   const { decisions } = useInbox();
   const sent = useSent();
+  const readIds = useReadIds();
   return ROOMS.map((room) => {
     const joined = REQUESTS.filter((q) => q.event === room.requestEvent && decisions[q.id] === 'accepted').map((q) => q.name);
     const fresh = joined.filter((n) => !room.members.includes(n));
@@ -161,7 +194,7 @@ export function useRooms(): LiveRoom[] {
       feed.push({ kind: 'system', text: `🎉 ${list} joined from your inbox!` });
     }
     for (const m of sent[room.id] ?? []) feed.push({ kind: 'text', from: ME, text: m.text, time: m.time });
-    return { ...room, allMembers: [...room.members, ...fresh], feed };
+    return { ...room, unread: readIds.includes(room.id) ? 0 : room.unread, allMembers: [...room.members, ...fresh], feed };
   }).filter((r) => !r.needsMember || r.allMembers.length > 1);
 }
 

@@ -6,7 +6,7 @@ import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleS
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/brand-header';
-import { lastTime, ME, preview, useRooms } from '@/components/chat/data';
+import { lastTime, ME, preview, roomForRequest, useRooms } from '@/components/chat/data';
 import { decide, type JoinRequest, REQUESTS, sendMessage, useInbox } from '@/components/inbox/data';
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
@@ -24,6 +24,8 @@ export function InboxScreen() {
   const [tab, setTab] = useState<Tab>('requests');
   const [expanded, setExpanded] = useState(false);
   const [replyId, setReplyId] = useState<string | null>(null);
+  // Set right after Accept, to offer a shortcut into the group chat.
+  const [joined, setJoined] = useState<{ name: string; roomId: string } | null>(null);
   const keyboardOpen = useKeyboardOpen();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
@@ -108,6 +110,29 @@ export function InboxScreen() {
 
         {tab === 'requests' && (
           <>
+            {joined && (
+              <View style={styles.joinedBar}>
+                <View style={styles.joinedIcon}>
+                  <Ionicons name="checkmark" size={16} color={E.ink} />
+                </View>
+                <Txt variant="caption" style={{ flex: 1, fontFamily: Font.bodyBold }} numberOfLines={2}>
+                  {joined.name} is in! They’ve joined the group chat.
+                </Txt>
+                <Pressable
+                  onPress={() => {
+                    setJoined(null);
+                    router.push({ pathname: '/chat/[id]', params: { id: joined.roomId } });
+                  }}
+                  style={styles.joinedBtn}>
+                  <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold }}>
+                    Open chat
+                  </Txt>
+                </Pressable>
+                <Pressable onPress={() => setJoined(null)} hitSlop={8} accessibilityLabel="Dismiss">
+                  <Ionicons name="close" size={16} color={E.inkMuted} />
+                </Pressable>
+              </View>
+            )}
             {shown.map((r) => (
               <RequestCard
                 key={r.id}
@@ -115,6 +140,10 @@ export function InboxScreen() {
                 sent={messages[r.id] ?? []}
                 replying={replyTo?.id === r.id}
                 onReply={() => setReplyId(replyTo?.id === r.id ? null : r.id)}
+                onAccepted={() => {
+                  const roomId = roomForRequest(r.id);
+                  if (roomId) setJoined({ name: r.name.split(' ')[0], roomId });
+                }}
               />
             ))}
             {hidden.length > 0 && (
@@ -250,7 +279,7 @@ function useKeyboardOpen() {
   return open;
 }
 
-function Composer({
+export function Composer({
   r,
   sent,
   onClose,
@@ -313,16 +342,19 @@ function Composer({
   );
 }
 
-function RequestCard({
+export function RequestCard({
   r,
   sent,
   replying,
   onReply,
+  onAccepted,
 }: {
   r: JoinRequest;
   sent: string[];
   replying: boolean;
   onReply: () => void;
+  /** Called right after Accept, e.g. to open the group chat. */
+  onAccepted?: () => void;
 }) {
   const first = r.name.split(' ')[0];
 
@@ -427,7 +459,7 @@ function RequestCard({
           accessibilityLabel={`Message ${first}`}>
           <Ionicons name={replying ? 'chatbubble' : 'chatbubble-outline'} size={17} color={replying ? E.coralFill : E.ink} />
         </Pressable>
-        <Pressable onPress={() => decide(r.id, 'accepted')} style={styles.accept} accessibilityRole="button" accessibilityLabel="Accept into Davai">
+        <Pressable onPress={() => { decide(r.id, 'accepted'); onAccepted?.(); }} style={styles.accept} accessibilityRole="button" accessibilityLabel="Accept into Davai">
           <View style={styles.acceptIcon}>
             <Ionicons name="checkmark" size={13} color={E.coralFill} />
           </View>
@@ -518,6 +550,9 @@ const styles = StyleSheet.create({
 
   chat: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
   groupFaces: { width: 46, height: 46 },
+  joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 18, backgroundColor: E.limeSoft, borderWidth: 1, borderColor: 'rgba(81, 102, 0, 0.2)' },
+  joinedIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
+  joinedBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: E.ink },
   unread: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center' },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, backgroundColor: LAVENDER },
   empty: { alignItems: 'center', gap: 8, padding: 32, backgroundColor: E.card, borderRadius: 22 },

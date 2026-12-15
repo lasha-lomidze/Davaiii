@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { type LiveRoom, ME, type Msg, postToRoom } from '@/components/chat/data';
+import { type LiveRoom, markRead, ME, type Msg, postToRoom } from '@/components/chat/data';
 import { EVENTS, vibeLabel } from '@/components/discover/data';
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
@@ -32,6 +32,7 @@ export function ChatRoom({ room }: { room: LiveRoom }) {
   const [showDetails, setShowDetails] = useState(false);
   const [showQuick, setShowQuick] = useState(false);
   const others = room.allMembers.filter((m) => m !== ME);
+  useEffect(() => markRead(room.id), [room.id]);
 
   const send = (text = draft) => {
     const t = text.trim();
@@ -201,7 +202,7 @@ function SenderLine({ from, time, host, mine }: { from: string; time: string; ho
   );
 }
 
-function Message({ m, prev, host }: { m: Msg; prev?: Msg; host: string }) {
+export function Message({ m, prev, host }: { m: Msg; prev?: Msg; host: string }) {
   if (m.kind === 'date') {
     return (
       <View style={styles.date}>
