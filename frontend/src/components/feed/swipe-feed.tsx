@@ -15,7 +15,6 @@ import { Avatar, Txt } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Radius } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
-import { useMe } from '@/hooks/use-me';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
 import { useJoin } from '@/hooks/use-social';
@@ -42,7 +41,6 @@ function distance(e: FeedEvent) {
 export function SwipeFeed() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const me = useMe();
   const { city, hood } = useLocation();
   const [category, setCategory] = useState<Category>(null);
   const [passed, setPassed] = useState<string[]>([]);
@@ -73,9 +71,6 @@ export function SwipeFeed() {
           <Text style={styles.logoText}>Davaiii</Text>
           <Ionicons name="sparkles" size={18} color={E.coralFill} />
         </View>
-        <Pressable onPress={() => router.push('/you')} accessibilityLabel="Your profile">
-          <Avatar name={me.name} size={38} ring={E.coral} />
-        </Pressable>
       </View>
 
       {/* Filters */}
