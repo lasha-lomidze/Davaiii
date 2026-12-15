@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { type GestureResponderEvent, Image as RNImage, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type FeedEvent, type Sort, VIBES, type VibeKey, vibeLabel, type When } from '@/components/discover/data';
@@ -102,6 +102,8 @@ export function MobileDiscover({
 
   const topSection = (
     <View style={styles.top}>
+      {/* On web the site navbar already shows the brand; the app gets its own compact header. */}
+      {Platform.OS !== 'web' && <BrandHeader />}
       <View style={styles.search}>
         <Ionicons name="search" size={22} color={E.ink} />
         <TextInput
@@ -286,6 +288,20 @@ export function MobileDiscover({
           </View>
         </Pressable>
       )}
+    </View>
+  );
+}
+
+/** App-only header: logo + wordmark (profile lives in the bottom tab bar). */
+function BrandHeader() {
+  return (
+    <View style={styles.header}>
+      <Pressable onPress={() => router.push('/')} style={styles.brand} accessibilityRole="link" accessibilityLabel="Davaiii home">
+        <RNImage source={require('../../../assets/images/logo.png')} style={styles.brandLogo} resizeMode="cover" />
+        <Txt variant="md" style={styles.brandText}>
+          Davaiii
+        </Txt>
+      </Pressable>
     </View>
   );
 }
@@ -480,11 +496,17 @@ function MobileEventCard({ e }: { e: FeedEvent }) {
     toggleSaved();
   };
 
+  // One status badge, most pressing first: live, last spots, instant join, starting soon, else the vibe.
   const tag = live
-    ? { label: 'Live now', bg: E.lime, fg: E.ink, icon: 'radio-button-on' as IconName }
-    : soon
-      ? { label: 'Happening soon', bg: E.lime, fg: E.ink, icon: 'flash' as IconName }
-      : { label: vibeLabel(e.vibe), bg: 'rgba(255,255,255,0.9)', fg: E.ink, icon: undefined };
+    ? { label: 'ACTIVE NOW', bg: E.lime, fg: E.ink, icon: 'radio-button-on' as IconName }
+    : urgent
+      ? { label: `${e.spotsLeft} spot${e.spotsLeft === 1 ? '' : 's'} left!`, bg: E.coralFill, fg: '#fff', icon: 'flame' as IconName }
+      : e.instant
+        ? { label: 'INSTANT JOIN', bg: E.violet, fg: '#fff', icon: 'flash' as IconName }
+        : soon
+          ? { label: 'STARTING SOON', bg: E.lime, fg: E.ink, icon: 'flash' as IconName }
+          : { label: vibeLabel(e.vibe), bg: 'rgba(255,255,255,0.92)', fg: E.ink, icon: undefined };
+  const capacity = e.goingCount + e.spotsLeft;
 
   return (
     <Pressable onPress={open} style={styles.card} accessibilityRole="link" accessibilityLabel={e.title}>
@@ -497,9 +519,10 @@ function MobileEventCard({ e }: { e: FeedEvent }) {
               {tag.label}
             </Txt>
           </View>
-          <View style={[styles.tag, { backgroundColor: urgent ? E.coralFill : 'rgba(13,14,21,0.6)' }]}>
+          <View style={[styles.tag, { backgroundColor: 'rgba(13,14,21,0.6)' }]}>
+            <Ionicons name="people" size={11} color="#fff" />
             <Txt variant="caption" color="#fff" style={styles.tagText}>
-              {e.spotsLeft} spot{e.spotsLeft === 1 ? '' : 's'} left
+              {e.goingCount} / {capacity} going
             </Txt>
           </View>
         </View>
@@ -512,7 +535,7 @@ function MobileEventCard({ e }: { e: FeedEvent }) {
           </View>
           <View style={[styles.tag, { backgroundColor: e.free ? E.lime : '#fff' }]}>
             <Txt variant="caption" color={E.ink} style={styles.tagText}>
-              {e.free ? 'FREE' : (e.price ?? 'Paid')}
+              {e.free ? 'FREE' : `${e.price ?? 'Paid'} contribution`}
             </Txt>
           </View>
         </View>
@@ -531,6 +554,9 @@ function MobileEventCard({ e }: { e: FeedEvent }) {
           <Ionicons name="location" size={12} color={E.coralFill} />
           <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
             {e.place} · {e.hood}
+          </Txt>
+          <Txt variant="caption" color={E.inkFaint} numberOfLines={1} style={{ flexShrink: 2 }}>
+            · {vibeLabel(e.vibe)}
           </Txt>
         </View>
 
@@ -568,6 +594,10 @@ function MobileEventCard({ e }: { e: FeedEvent }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: LAVENDER_BG },
   top: { paddingTop: 12, paddingBottom: 4, gap: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandLogo: { width: 32, height: 32, borderRadius: 9 },
+  brandText: { fontFamily: Font.displayBold, fontSize: 22, letterSpacing: -0.5 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
