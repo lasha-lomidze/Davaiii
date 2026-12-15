@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/components/screen-placeholder';
+import { InboxScreen } from '@/components/inbox/inbox-screen';
 
-export default function InboxScreen() {
-  return <ScreenPlaceholder title="Inbox" />;
+export default function Inbox() {
+  return <InboxScreen />;
 }

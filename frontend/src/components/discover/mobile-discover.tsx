@@ -3,9 +3,10 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import { type GestureResponderEvent, Image as RNImage, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandHeader } from '@/components/brand-header';
 import { type FeedEvent, type Sort, VIBES, type VibeKey, vibeLabel, type When } from '@/components/discover/data';
 import { eventGeo } from '@/components/discover/geo';
 import { activeFilterCount, Filters, type FilterState } from '@/components/discover/filters';
@@ -102,8 +103,7 @@ export function MobileDiscover({
 
   const topSection = (
     <View style={styles.top}>
-      {/* On web the site navbar already shows the brand; the app gets its own compact header. */}
-      {Platform.OS !== 'web' && <BrandHeader />}
+      <BrandHeader />
       <View style={styles.search}>
         <Ionicons name="search" size={22} color={E.ink} />
         <TextInput
@@ -288,20 +288,6 @@ export function MobileDiscover({
           </View>
         </Pressable>
       )}
-    </View>
-  );
-}
-
-/** App-only header: logo + wordmark (profile lives in the bottom tab bar). */
-function BrandHeader() {
-  return (
-    <View style={styles.header}>
-      <Pressable onPress={() => router.push('/')} style={styles.brand} accessibilityRole="link" accessibilityLabel="Davaiii home">
-        <RNImage source={require('../../../assets/images/logo.png')} style={styles.brandLogo} resizeMode="cover" />
-        <Txt variant="md" style={styles.brandText}>
-          Davaiii
-        </Txt>
-      </Pressable>
     </View>
   );
 }
@@ -594,10 +580,6 @@ function MobileEventCard({ e }: { e: FeedEvent }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: LAVENDER_BG },
   top: { paddingTop: 12, paddingBottom: 4, gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandLogo: { width: 32, height: 32, borderRadius: 9 },
-  brandText: { fontFamily: Font.displayBold, fontSize: 22, letterSpacing: -0.5 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,0 +1,505 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { BrandHeader } from '@/components/brand-header';
+import {
+  decide,
+  type JoinRequest,
+  REQUESTS,
+  SEED_CHATS,
+  sendMessage,
+  useInbox,
+} from '@/components/inbox/data';
+import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
+import { E, Font, Glow, Radius } from '@/constants/electric';
+import { BottomTabInset } from '@/constants/theme';
+
+type Tab = 'requests' | 'chats' | 'archive';
+
+const LAVENDER = '#ECEBF4';
+const LAVENDER_BG = '#F7F6FB';
+/** Requests shown before the "more pending" row. */
+const FIRST_BATCH = 2;
+
+export function InboxScreen() {
+  const { decisions, messages } = useInbox();
+  const [tab, setTab] = useState<Tab>('requests');
+  const [expanded, setExpanded] = useState(false);
+  const [replyId, setReplyId] = useState<string | null>(null);
+  const keyboardOpen = useKeyboardOpen();
+  const insets = useSafeAreaInsets();
+  const isWeb = Platform.OS === 'web';
+  // Height the floating tab bar takes at the bottom of the screen (app only).
+  const tabBarSpace = isWeb ? 0 : Math.max(insets.bottom, 12) + 68;
+
+  const pending = REQUESTS.filter((r) => !decisions[r.id]);
+  const accepted = REQUESTS.filter((r) => decisions[r.id] === 'accepted');
+  const passed = REQUESTS.filter((r) => decisions[r.id] === 'passed');
+  const shown = expanded ? pending : pending.slice(0, FIRST_BATCH);
+  const hidden = pending.slice(shown.length);
+  // Close the composer if the person it was for got accepted / passed.
+  const replyTo = pending.find((r) => r.id === replyId) ?? null;
+
+  const chats = [
+    ...accepted.map((r) => {
+      const mine = messages[r.id];
+      return {
+        id: r.id,
+        name: r.name,
+        event: r.event,
+        last: mine?.length ? `You: ${mine[mine.length - 1]}` : `You accepted ${r.name.split(' ')[0]} — say hi!`,
+        ago: 'now',
+        unread: 0,
+      };
+    }),
+    ...SEED_CHATS,
+  ];
+
+  const tabs: { key: Tab; label: string; count?: number }[] = [
+    { key: 'requests', label: 'Requests', count: pending.length },
+    { key: 'chats', label: 'Active Chats', count: chats.length },
+    { key: 'archive', label: 'Archive' },
+  ];
+
+  return (
+    <KeyboardAvoidingView style={styles.root} behavior={isWeb ? undefined : 'padding'}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={[styles.content, { paddingBottom: isWeb ? 40 : BottomTabInset + 40 }]}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      showsVerticalScrollIndicator={false}>
+      <BrandHeader />
+
+      <View style={styles.page}>
+        <LinearGradient colors={[E.coral, E.coralFill]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
+          <View style={styles.bannerIcon}>
+            <Ionicons name="flash" size={20} color={E.ink} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt variant="md" color="#fff" style={{ fontFamily: Font.displayBold }}>
+              Incoming Vibes
+            </Txt>
+            <Txt variant="caption" color="rgba(255,255,255,0.9)">
+              {pending.length
+                ? `${pending.length} eager soul${pending.length === 1 ? '' : 's'} want${pending.length === 1 ? 's' : ''} to sync up with you`
+                : 'All caught up — no one waiting on you'}
+            </Txt>
+          </View>
+        </LinearGradient>
+
+        <View style={styles.tabs}>
+          {tabs.map((t) => {
+            const on = tab === t.key;
+            return (
+              <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
+                <Txt variant="caption" color={on ? E.coralInk : E.inkMuted} style={styles.tabLabel} numberOfLines={2}>
+                  {t.label}
+                </Txt>
+                {t.count !== undefined && t.count > 0 && (
+                  <View style={[styles.tabCount, on && { backgroundColor: E.coralFill }]}>
+                    <Txt variant="caption" color={on ? '#fff' : E.inkMuted} style={styles.tabCountText}>
+                      {t.count}
+                    </Txt>
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {tab === 'requests' && (
+          <>
+            {shown.map((r) => (
+              <RequestCard
+                key={r.id}
+                r={r}
+                sent={messages[r.id] ?? []}
+                replying={replyTo?.id === r.id}
+                onReply={() => setReplyId(replyTo?.id === r.id ? null : r.id)}
+              />
+            ))}
+            {hidden.length > 0 && (
+              <Pressable onPress={() => setExpanded(true)} style={styles.more} accessibilityRole="button">
+                <AvatarStack names={hidden.map((r) => r.name)} size={30} />
+                <View style={{ flex: 1 }}>
+                  <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
+                    {hidden.length} more request{hidden.length === 1 ? '' : 's'} pending review
+                  </Txt>
+                  <Txt variant="caption" color={E.inkMuted}>
+                    Tap to expand and see full roster queue
+                  </Txt>
+                </View>
+                <View style={styles.moreChevron}>
+                  <Ionicons name="chevron-down" size={16} color={E.ink} />
+                </View>
+              </Pressable>
+            )}
+            {pending.length === 0 && (
+              <Empty icon="checkmark-done-circle-outline" title="Inbox zero" text="Every request has an answer. New ones land here the moment someone taps “I’m in”." />
+            )}
+          </>
+        )}
+
+        {tab === 'chats' &&
+          chats.map((c) => (
+            <View key={c.id} style={styles.chat}>
+              <Avatar name={c.name} size={46} />
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <View style={styles.inline}>
+                  <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold, flex: 1 }} numberOfLines={1}>
+                    {c.name}
+                  </Txt>
+                  <Txt variant="caption" color={E.inkFaint}>
+                    {c.ago}
+                  </Txt>
+                </View>
+                <Txt variant="caption" color={E.violetInk} numberOfLines={1} style={{ fontFamily: Font.bodyBold }}>
+                  {c.event}
+                </Txt>
+                <View style={styles.inline}>
+                  <Txt variant="caption" color={c.unread ? E.ink : E.inkMuted} numberOfLines={1} style={{ flex: 1 }}>
+                    {c.last}
+                  </Txt>
+                  {c.unread > 0 && (
+                    <View style={styles.unread}>
+                      <Txt variant="caption" color="#fff" style={styles.tabCountText}>
+                        {c.unread}
+                      </Txt>
+                    </View>
+                  )}
+                </View>
+              </View>
+            </View>
+          ))}
+
+        {tab === 'archive' &&
+          (passed.length ? (
+            passed.map((r) => (
+              <View key={r.id} style={styles.chat}>
+                <Avatar name={r.name} size={42} />
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                    {r.name}
+                  </Txt>
+                  <Txt variant="caption" color={E.inkMuted} numberOfLines={1}>
+                    Passed · {r.event}
+                  </Txt>
+                </View>
+                <Pressable onPress={() => decide(r.id, null)} style={styles.restore} hitSlop={6}>
+                  <Ionicons name="arrow-undo" size={13} color={E.ink} />
+                  <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+                    Restore
+                  </Txt>
+                </Pressable>
+              </View>
+            ))
+          ) : (
+            <Empty icon="archive-outline" title="Nothing archived" text="Requests you pass on are kept here, in case you change your mind." />
+          ))}
+      </View>
+    </ScrollView>
+
+    {/* Docked above the keyboard (or above the tab bar when it is closed), so it is never covered. */}
+    {tab === 'requests' && replyTo && (
+      <Composer
+        key={replyTo.id}
+        r={replyTo}
+        sent={messages[replyTo.id] ?? []}
+        onClose={() => setReplyId(null)}
+        style={{ marginBottom: keyboardOpen ? 8 : tabBarSpace + 10 }}
+      />
+    )}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** True while the on-screen keyboard is up. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
+}
+
+function Composer({
+  r,
+  sent,
+  onClose,
+  style,
+}: {
+  r: JoinRequest;
+  sent: string[];
+  onClose: () => void;
+  style: { marginBottom: number };
+}) {
+  const [draft, setDraft] = useState('');
+  const first = r.name.split(' ')[0];
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    sendMessage(r.id, text);
+    setDraft('');
+  };
+
+  return (
+    <View style={[styles.composer, style]}>
+      <View style={styles.composerHead}>
+        <Avatar name={r.name} size={26} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt variant="caption" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+            Message {first}
+          </Txt>
+          <Txt variant="caption" color={E.violetInk} numberOfLines={1} style={{ fontSize: 11 }}>
+            {r.event}
+          </Txt>
+        </View>
+        <Pressable onPress={onClose} hitSlop={8} style={styles.composerClose} accessibilityLabel="Close message">
+          <Ionicons name="close" size={16} color={E.ink} />
+        </Pressable>
+      </View>
+      {sent.slice(-2).map((m, i) => (
+        <View key={i} style={styles.bubble}>
+          <Txt variant="caption" color="#fff">
+            {m}
+          </Txt>
+        </View>
+      ))}
+      <View style={styles.reply}>
+        <TextInput
+          value={draft}
+          onChangeText={setDraft}
+          placeholder={`Message ${first}…`}
+          placeholderTextColor={E.inkFaint}
+          style={styles.replyInput}
+          onSubmitEditing={send}
+          submitBehavior="submit"
+          returnKeyType="send"
+          autoFocus
+        />
+        <Pressable onPress={send} disabled={!draft.trim()} style={[styles.send, !draft.trim() && { opacity: 0.4 }]} accessibilityLabel="Send">
+          <Ionicons name="arrow-up" size={16} color="#fff" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function RequestCard({
+  r,
+  sent,
+  replying,
+  onReply,
+}: {
+  r: JoinRequest;
+  sent: string[];
+  replying: boolean;
+  onReply: () => void;
+}) {
+  const first = r.name.split(' ')[0];
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.forRow}>
+        <View style={styles.forTag}>
+          <Ionicons name="calendar" size={11} color={E.violetInk} />
+          <Txt variant="caption" color={E.violetInk} style={styles.smallBold} numberOfLines={1}>
+            For: {r.event}
+          </Txt>
+        </View>
+        <View style={styles.spots}>
+          <View style={styles.spotsDot} />
+          <Txt variant="caption" color={E.limeInk} style={styles.smallBold}>
+            {r.spotsOpen} spots open
+          </Txt>
+        </View>
+      </View>
+
+      <View style={styles.person}>
+        <View>
+          <Avatar name={r.name} size={48} ring="#fff" />
+          <View style={styles.online} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Txt variant="md" style={{ fontFamily: Font.displayBold, fontSize: 17, lineHeight: 22 }} numberOfLines={1}>
+            {r.name}
+          </Txt>
+          <View style={styles.inline}>
+            <Ionicons name="star" size={12} color="#F5A524" />
+            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+              {r.rating.toFixed(1)}
+            </Txt>
+            <Txt variant="caption" color={E.inkFaint}>
+              ({r.attended} attended)
+            </Txt>
+          </View>
+          {r.frequentHost ? (
+            <View style={styles.inline}>
+              <Ionicons name="ribbon" size={12} color={E.coralFill} />
+              <Txt variant="caption" color={E.coralInk} style={{ fontFamily: Font.bodyBold }}>
+                Frequent Host
+              </Txt>
+            </View>
+          ) : r.mutual ? (
+            <View style={styles.inline}>
+              <Ionicons name="people" size={12} color={E.violet} />
+              <Txt variant="caption" color={E.violetInk} style={{ fontFamily: Font.bodyBold }}>
+                {r.mutual} mutual davai{r.mutual === 1 ? '' : 's'}
+              </Txt>
+            </View>
+          ) : null}
+        </View>
+        <Txt variant="caption" color={E.inkFaint}>
+          {r.ago}
+        </Txt>
+      </View>
+
+      <View style={styles.quote}>
+        <Ionicons name="chatbubble-ellipses" size={14} color={E.inkFaint} style={{ marginTop: 2 }} />
+        <Txt variant="bodySm" color={E.ink} style={{ flex: 1, lineHeight: 20 }}>
+          {r.message}
+        </Txt>
+      </View>
+
+      <View style={styles.tags}>
+        {r.tags.map((t) => (
+          <View
+            key={t.label}
+            style={[
+              styles.tag,
+              t.tone === 'lime' && { backgroundColor: E.limeSoft },
+              t.tone === 'violet' && { backgroundColor: E.violetSoft },
+            ]}>
+            <Ionicons name={t.icon} size={11} color={t.tone === 'lime' ? E.limeInk : t.tone === 'violet' ? E.violetInk : E.inkMuted} />
+            <Txt variant="caption" style={styles.smallBold}>
+              {t.label}
+            </Txt>
+          </View>
+        ))}
+      </View>
+
+      {sent.length > 0 && (
+        <View style={styles.inline}>
+          <Ionicons name="checkmark-done" size={13} color={E.violet} />
+          <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flex: 1 }}>
+            You: {sent[sent.length - 1]}
+          </Txt>
+        </View>
+      )}
+
+      <View style={styles.actions}>
+        <Pressable onPress={() => decide(r.id, 'passed')} style={styles.pass} accessibilityRole="button">
+          <Txt variant="caption" style={styles.actionText}>
+            Pass
+          </Txt>
+        </Pressable>
+        <Pressable
+          onPress={onReply}
+          style={[styles.chatBtn, replying && styles.chatBtnOn]}
+          accessibilityLabel={`Message ${first}`}>
+          <Ionicons name={replying ? 'chatbubble' : 'chatbubble-outline'} size={17} color={replying ? E.coralFill : E.ink} />
+        </Pressable>
+        <Pressable onPress={() => decide(r.id, 'accepted')} style={styles.accept} accessibilityRole="button" accessibilityLabel="Accept into Davai">
+          <View style={styles.acceptIcon}>
+            <Ionicons name="checkmark" size={13} color={E.coralFill} />
+          </View>
+          <Txt variant="caption" color="#fff" style={[styles.actionText, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            Accept into Davai
+          </Txt>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function Empty({ icon, title, text }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; text: string }) {
+  return (
+    <View style={styles.empty}>
+      <Ionicons name={icon} size={30} color={E.inkFaint} />
+      <Txt variant="md">{title}</Txt>
+      <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center' }}>
+        {text}
+      </Txt>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: LAVENDER_BG },
+  content: { paddingTop: 12, gap: 14 },
+  page: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, gap: 14 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, boxShadow: Glow.coral },
+  bannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
+  tabs: { flexDirection: 'row', padding: 5, borderRadius: 22, backgroundColor: LAVENDER, gap: 4 },
+  tab: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4, minHeight: 46, borderRadius: 18 },
+  tabLabel: { fontFamily: Font.bodyBold, textAlign: 'center', flexShrink: 1 },
+  tabOn: { backgroundColor: E.card, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.08)' },
+  tabCount: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: E.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  tabCountText: { fontFamily: Font.bodyBold, fontSize: 10, lineHeight: 13 },
+
+  card: { backgroundColor: E.card, borderRadius: 24, padding: 12, gap: 12, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card },
+  forRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  forTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, backgroundColor: E.violetSoft, flexShrink: 1 },
+  spots: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: E.limeSoft },
+  spotsDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.limeInk },
+  smallBold: { fontFamily: Font.bodyBold, fontSize: 11 },
+  person: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  online: { position: 'absolute', right: 0, bottom: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  quote: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: 16, backgroundColor: LAVENDER_BG, borderLeftWidth: 3, borderLeftColor: E.coral },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: Radius.full, backgroundColor: E.inkTint },
+  bubble: { alignSelf: 'flex-end', maxWidth: '85%', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderBottomRightRadius: 4, backgroundColor: E.violet },
+  reply: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, paddingRight: 5, height: 44, borderRadius: Radius.full, backgroundColor: LAVENDER_BG, borderWidth: 1, borderColor: E.line },
+  replyInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 14, color: E.ink, outlineStyle: 'none' } as object,
+  send: { width: 34, height: 34, borderRadius: 17, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  actionText: { fontFamily: Font.bodyBold, fontSize: 13 },
+  pass: { paddingHorizontal: 14, height: 42, borderRadius: 14, backgroundColor: LAVENDER_BG, borderWidth: 1, borderColor: E.line, alignItems: 'center', justifyContent: 'center' },
+  chatBtn: { width: 42, height: 42, borderRadius: 14, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
+  chatBtnOn: { backgroundColor: E.coralSoft, borderWidth: 1, borderColor: E.coral },
+  accept: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 42,
+    paddingHorizontal: 10,
+    borderRadius: Radius.full,
+    backgroundColor: E.coralFill,
+    boxShadow: '0px 6px 14px -4px rgba(219, 52, 23, 0.55)',
+  },
+  acceptIcon: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  composer: {
+    marginHorizontal: 12,
+    padding: 10,
+    gap: 8,
+    borderRadius: 24,
+    backgroundColor: E.card,
+    borderWidth: 1,
+    borderColor: E.line,
+    boxShadow: '0px 8px 28px rgba(13, 14, 21, 0.18)',
+  },
+  composerHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  composerClose: { width: 28, height: 28, borderRadius: 14, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
+
+  more: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
+  moreChevron: { width: 32, height: 32, borderRadius: 16, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
+
+  chat: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
+  unread: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center' },
+  restore: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, backgroundColor: LAVENDER },
+  empty: { alignItems: 'center', gap: 8, padding: 32, backgroundColor: E.card, borderRadius: 22 },
+});
