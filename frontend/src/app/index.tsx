@@ -10,8 +10,9 @@ import { Triad } from '@/components/landing/triad';
 import { VibeRadar } from '@/components/landing/vibe-radar';
 import { E } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
+import { PageTitle } from '@/components/page-title';
 
-export default function HomeScreen() {
+function HomeScreenPage() {
   // The phone app opens straight into the swipe feed; the marketing landing page is web-only.
   if (Platform.OS !== 'web') return <SwipeFeed />;
   return (
@@ -33,3 +34,12 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: E.canvas },
 });
+
+export default function HomeScreen() {
+  return (
+    <>
+      <PageTitle title="Davaiii" />
+      <HomeScreenPage />
+    </>
+  );
+}

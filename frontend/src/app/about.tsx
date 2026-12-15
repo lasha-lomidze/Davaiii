@@ -1,5 +1,15 @@
-import { ScreenPlaceholder } from '@/components/screen-placeholder';
+import { AboutPage } from '@/components/about/about-page';
+import { PageTitle } from '@/components/page-title';
+
+function AboutScreenPage() {
+  return <AboutPage />;
+}
 
 export default function AboutScreen() {
-  return <ScreenPlaceholder title="About" />;
+  return (
+    <>
+      <PageTitle title="About" />
+      <AboutScreenPage />
+    </>
+  );
 }

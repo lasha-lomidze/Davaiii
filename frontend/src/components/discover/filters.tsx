@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SQUADS, type Squad, VIBES, type VibeKey } from '@/components/discover/data';
@@ -200,7 +201,7 @@ export function Filters({
         <Txt variant="bodySm" color={E.inkMuted}>
           Start a Davai in 60 seconds and let the neighborhood fill the seats.
         </Txt>
-        <Button label="Launch Spontaneous" kind="ink" size="sm" icon="add" />
+        <Button label="Launch Spontaneous" kind="ink" size="sm" icon="add" onPress={() => router.push('/host')} />
       </View>
     </View>
   );

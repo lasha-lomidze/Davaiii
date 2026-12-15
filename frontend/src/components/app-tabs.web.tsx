@@ -6,6 +6,7 @@ import { Image, Pressable, type PressableProps, StyleSheet, useWindowDimensions,
 import { useInboxBadge } from '@/components/chat/data';
 import { cityInfo, neighborhoodOptions } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
+import { NotificationBell } from '@/components/notification-bell';
 import { QuickSearch } from '@/components/quick-search';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -130,9 +131,12 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   const showPill = width >= 1100;
   const showHostText = width >= 520;
 
-  useEffect(() => {
+  // Close the mobile menu after navigating or resizing (adjusting state during render, no effect needed).
+  const [menuKey, setMenuKey] = useState(`${pathname}|${compact}`);
+  if (menuKey !== `${pathname}|${compact}`) {
+    setMenuKey(`${pathname}|${compact}`);
     setOpen(false);
-  }, [pathname, compact]);
+  }
 
   // Ctrl/Cmd + K opens search from anywhere (web only).
   useEffect(() => {
@@ -184,7 +188,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
                 )}
               </Pressable>
             )}
-            {!compact && <Ionicons name="moon-outline" size={18} color={theme.text} />}
+            <NotificationBell />
             <Link href="/host" asChild>
               {showHostText ? (
                 <HostButton />
@@ -223,7 +227,6 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
           <View style={styles.menuFooter}>
             <NeighborhoodPill />
             <View style={styles.menuFooterRight}>
-              <Ionicons name="moon-outline" size={20} color={theme.text} />
               <MeAvatar />
             </View>
           </View>

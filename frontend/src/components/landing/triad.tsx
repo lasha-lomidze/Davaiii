@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { ArrowLink, Card, Chip, Container, Grid, type IconName, Txt, useBreakpoint } from '@/components/landing/ui';
@@ -10,6 +11,7 @@ type Pillar = {
   title: string;
   body: string;
   link: string;
+  to: '/discover' | '/about' | '/map';
   accent: string;
   iconColor: string;
   glow: string;
@@ -23,6 +25,7 @@ const PILLARS: Pillar[] = [
     title: 'Spontaneous Drop-ins',
     body: 'Everything starts within 24 hours. No calendars, no RSVPs three weeks out — just a pulse on what is good right now, a few streets away.',
     link: 'See what is live',
+    to: '/map',
     accent: E.coralFill,
     iconColor: '#fff',
     glow: Glow.coral,
@@ -34,6 +37,7 @@ const PILLARS: Pillar[] = [
     title: 'Vetted & Safe Circles',
     body: 'Every host is ID-verified and community-rated. Small capacity caps, women-only and queer-friendly circles, and a one-tap safety check-in.',
     link: 'How we keep it safe',
+    to: '/about',
     accent: E.lime,
     iconColor: E.ink,
     glow: Glow.lime,
@@ -45,6 +49,7 @@ const PILLARS: Pillar[] = [
     title: 'One-Click “I’m In”',
     body: 'Tap once and you are on the list. The host gets your vibe card, you get the exact address and a group thread that disappears after the night.',
     link: 'Try it tonight',
+    to: '/discover',
     accent: E.violet,
     iconColor: '#fff',
     glow: Glow.violet,
@@ -84,7 +89,7 @@ export function Triad() {
               {p.body}
             </Txt>
             <View style={{ marginTop: 'auto' }}>
-              <ArrowLink label={p.link} color={p.accent === E.lime ? E.limeInk : p.accent === E.violet ? E.violetInk : E.coralInk} />
+              <ArrowLink label={p.link} onPress={() => router.push(p.to)} color={p.accent === E.lime ? E.limeInk : p.accent === E.violet ? E.violetInk : E.coralInk} />
             </View>
           </Card>
         ))}

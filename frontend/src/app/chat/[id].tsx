@@ -6,13 +6,14 @@ import { ROOMS, useRooms } from '@/components/chat/data';
 import { WebInbox } from '@/components/inbox/web-inbox';
 import { Txt } from '@/components/landing/ui';
 import { E, Font } from '@/constants/electric';
+import { PageTitle } from '@/components/page-title';
 
 /** Pre-render a page per chat room for the static web export. */
 export function generateStaticParams() {
   return ROOMS.map((r) => ({ id: r.id }));
 }
 
-export default function ChatScreen() {
+function ChatScreenPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { width } = useWindowDimensions();
   const room = useRooms().find((r) => r.id === id);
@@ -37,3 +38,12 @@ const styles = StyleSheet.create({
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: E.canvas },
   btn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: E.coralFill },
 });
+
+export default function ChatScreen() {
+  return (
+    <>
+      <PageTitle title="Chat" />
+      <ChatScreenPage />
+    </>
+  );
+}

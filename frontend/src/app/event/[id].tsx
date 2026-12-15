@@ -31,6 +31,7 @@ import { BottomTabInset } from '@/constants/theme';
 import { setCity, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
 import { useJoin } from '@/hooks/use-social';
+import { PageTitle } from '@/components/page-title';
 
 /** Pre-render a page per event for the static web export. */
 export function generateStaticParams() {
@@ -48,7 +49,7 @@ function openCity(e: FeedEvent, hood?: string) {
   router.push({ pathname: '/discover', params: { q: '' } });
 }
 
-export default function EventScreen() {
+function EventScreenPage() {
   const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
   const event = EVENTS.find((e) => e.id === id);
   if (!event) return <NotFound />;
@@ -447,3 +448,12 @@ const styles = StyleSheet.create({
   barPrice: { alignItems: 'flex-end' },
   notFound: { alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
 });
+
+export default function EventScreen() {
+  return (
+    <>
+      <PageTitle title="Davai details" />
+      <EventScreenPage />
+    </>
+  );
+}

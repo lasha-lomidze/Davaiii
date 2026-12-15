@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
@@ -50,7 +50,7 @@ export function HostCta() {
             <Link href="/host" asChild>
               <Button label="Create Your Drop-in" icon="add" size="lg" />
             </Link>
-            <Button label="Read Host Guidelines" kind="glassDark" icon="book-outline" size="lg" />
+            <Button label="Read Host Guidelines" kind="glassDark" icon="book-outline" size="lg" onPress={() => router.push('/about')} />
           </View>
         </View>
       </View>

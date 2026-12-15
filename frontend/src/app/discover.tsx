@@ -13,6 +13,7 @@ import { Button, Card, Container, Grid, Txt, useBreakpoint } from '@/components/
 import { E, Font, Radius } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
+import { PageTitle } from '@/components/page-title';
 
 const PAGE_SIZE = 6;
 
@@ -41,7 +42,7 @@ const sorters: Record<Sort, (a: FeedEvent, b: FeedEvent) => number> = {
   'Top Rated Hosts': (a, b) => b.rating - a.rating || b.reviews - a.reviews,
 };
 
-export default function DiscoverScreen() {
+function DiscoverScreenPage() {
   const { isDesktop, isMobile } = useBreakpoint();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<ViewMode>('grid');
@@ -287,3 +288,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 });
+
+export default function DiscoverScreen() {
+  return (
+    <>
+      <PageTitle title="Discover" />
+      <DiscoverScreenPage />
+    </>
+  );
+}

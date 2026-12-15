@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -7,16 +8,43 @@ import { Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
 import { useCity } from '@/hooks/use-neighborhood';
 
-const COLUMNS = [
-  { title: 'Explore', links: ['Tonight', 'Live Map', 'Vibe Radar', 'Neighborhoods'] },
-  { title: 'Davai', links: ['About', 'Host Guidelines', 'Safety Center', 'Careers'] },
+type FooterLink = { label: string; href: Href };
+
+const COLUMNS: { title: string; links: FooterLink[] }[] = [
+  {
+    title: 'Explore',
+    links: [
+      { label: 'Tonight', href: { pathname: '/discover', params: { when: 'tonight' } } },
+      { label: 'Live Map', href: '/map' },
+      { label: 'Discover', href: '/discover' },
+      { label: 'Inbox', href: '/inbox' },
+    ],
+  },
+  {
+    title: 'Davaiii',
+    links: [
+      { label: 'About', href: '/about' },
+      { label: 'Host a Davai', href: '/host' },
+      { label: 'Safety & Kudos', href: '/about' },
+      { label: 'Your profile', href: '/you' },
+    ],
+  },
 ];
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function Footer() {
   const { isDesktop, isMobile, gutter } = useBreakpoint();
   const [email, setEmail] = useState('');
   const [focused, setFocused] = useState(false);
   const [city, setCity] = useCity();
+  const [subscribed, setSubscribed] = useState(false);
+  const [emailError, setEmailError] = useState(false);
+  const subscribe = () => {
+    if (!EMAIL_RE.test(email.trim())) return setEmailError(true);
+    setEmailError(false);
+    setSubscribed(true);
+  };
 
   return (
     <View style={styles.wrap}>
@@ -25,7 +53,7 @@ export function Footer() {
           <View style={styles.brandRow}>
             <Image source={require('../../../assets/images/logo.png')} style={styles.logo} />
             <Txt variant="lg" style={{ fontFamily: Font.display }}>
-              Davai
+              Davaiii
             </Txt>
             <Chip label="Beta" tone="live" />
           </View>
@@ -60,10 +88,15 @@ export function Footer() {
                 {col.title}
               </Txt>
               {col.links.map((l) => (
-                <Pressable key={l}>
-                  <Txt variant="bodySm" style={{ fontFamily: Font.bodySemi }}>
-                    {l}
-                  </Txt>
+                <Pressable key={l.label} onPress={() => router.push(l.href)} accessibilityRole="link">
+                  {(state) => (
+                    <Txt
+                      variant="bodySm"
+                      color={(state as { hovered?: boolean }).hovered ? E.coralInk : E.ink}
+                      style={{ fontFamily: Font.bodySemi }}>
+                      {l.label}
+                    </Txt>
+                  )}
                 </Pressable>
               ))}
             </View>
@@ -77,29 +110,51 @@ export function Footer() {
           <Txt variant="bodySm" color={E.inkMuted}>
             One email a week with the best spontaneous plans in your city.
           </Txt>
-          <View style={[styles.input, focused && styles.inputFocus]}>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              placeholder="you@city.com"
-              placeholderTextColor={E.inkFaint}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              style={styles.inputText}
-            />
-            <Pressable accessibilityLabel="Subscribe" style={styles.send}>
-              <Ionicons name="arrow-forward" size={16} color="#fff" />
-            </Pressable>
-          </View>
+          {subscribed ? (
+            <View style={styles.done}>
+              <View style={styles.doneIcon}>
+                <Ionicons name="checkmark" size={14} color={E.ink} />
+              </View>
+              <Txt variant="bodySm" style={{ flex: 1, fontFamily: Font.bodySemi }}>
+                You’re on the {city} list. See you Thursday!
+              </Txt>
+            </View>
+          ) : (
+            <>
+              <View style={[styles.input, focused && styles.inputFocus, emailError && styles.inputError]}>
+                <TextInput
+                  value={email}
+                  onChangeText={(v) => {
+                    setEmail(v);
+                    if (emailError) setEmailError(false);
+                  }}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  onSubmitEditing={subscribe}
+                  placeholder="you@city.com"
+                  placeholderTextColor={E.inkFaint}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  style={styles.inputText}
+                />
+                <Pressable accessibilityLabel="Subscribe" onPress={subscribe} style={styles.send}>
+                  <Ionicons name="arrow-forward" size={16} color="#fff" />
+                </Pressable>
+              </View>
+              {emailError && (
+                <Txt variant="caption" color={E.coralInk}>
+                  That doesn’t look like an email address.
+                </Txt>
+              )}
+            </>
+          )}
         </View>
       </Container>
 
       <View style={styles.bottomBorder}>
         <Container style={[styles.bottom, { paddingHorizontal: gutter }]}>
           <Txt variant="caption" color={E.inkFaint}>
-            © 2026 Davai · Made for the night owls
+            © 2026 Davaiii · Made for the night owls
           </Txt>
           <View style={styles.bottomLinks}>
             {['Privacy', 'Terms', 'Cookies'].map((l) => (
@@ -137,6 +192,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   inputFocus: { borderColor: E.coral, boxShadow: '0 0 0 3px rgba(255, 77, 46, 0.15)' },
+  inputError: { borderColor: E.coralFill },
+  done: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginTop: 4, borderRadius: 16, backgroundColor: E.limeSoft },
+  doneIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
   inputText: {
     flex: 1,
     fontFamily: Font.body,

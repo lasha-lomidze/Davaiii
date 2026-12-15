@@ -6,13 +6,14 @@ import { Button, Txt } from '@/components/landing/ui';
 import { hostProfile, hostSlugs } from '@/components/profile/data';
 import { ProfileScreen } from '@/components/profile/profile-screen';
 import { E } from '@/constants/electric';
+import { PageTitle } from '@/components/page-title';
 
 /** Pre-render a page per host for the static web export. */
 export function generateStaticParams() {
   return hostSlugs().map((id) => ({ id }));
 }
 
-export default function HostProfileScreen() {
+function HostProfileScreenPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const profile = id ? hostProfile(id) : null;
   if (!profile) {
@@ -36,3 +37,12 @@ export default function HostProfileScreen() {
 const styles = StyleSheet.create({
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, backgroundColor: E.canvas },
 });
+
+export default function HostProfileScreen() {
+  return (
+    <>
+      <PageTitle title="Profile" />
+      <HostProfileScreenPage />
+    </>
+  );
+}

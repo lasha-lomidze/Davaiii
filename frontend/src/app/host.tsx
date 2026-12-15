@@ -23,6 +23,7 @@ import { Footer } from '@/components/landing/footer';
 import { Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useCity } from '@/hooks/use-neighborhood';
+import { PageTitle } from '@/components/page-title';
 
 /** Current minute on the client (0 during server render, so static HTML stays deterministic). */
 const subscribeMinute = (cb: () => void) => {
@@ -39,7 +40,7 @@ function isPristine(d: Draft) {
   return JSON.stringify(d) === JSON.stringify(EMPTY_DRAFT);
 }
 
-export default function HostScreen() {
+function HostScreenPage() {
   const { isDesktop, gutter } = useBreakpoint();
   const [city] = useCity();
   const now = useNow();
@@ -352,3 +353,12 @@ const styles = StyleSheet.create({
     backgroundColor: E.canvas,
   },
 });
+
+export default function HostScreen() {
+  return (
+    <>
+      <PageTitle title="Host a Davai" />
+      <HostScreenPage />
+    </>
+  );
+}
