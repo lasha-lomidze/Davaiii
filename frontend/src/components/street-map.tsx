@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Linking, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { E, Font, Glow, Radius } from '@/constants/electric';
@@ -24,6 +24,8 @@ const MAX_ZOOM = 18;
 const TILE_URL = process.env.EXPO_PUBLIC_MAP_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const MAP_ATTRIBUTION = process.env.EXPO_PUBLIC_MAP_ATTRIBUTION ?? '© OpenStreetMap contributors';
 const SUBDOMAINS = 'abcd';
+/** Duration of the animated pan to a focused point. */
+const PAN_MS = 380;
 
 type LatLng = { lat: number; lng: number };
 
@@ -66,8 +68,17 @@ export function StreetMap({
   overlay,
   rounded = true,
   controlsTop = 12,
+  focus,
+  focusInsets,
 }: {
   center: LatLng;
+  /**
+   * Smoothly pans to `at` whenever `seq` changes (bump it to re-pan to the same point).
+   * The first value is ignored, so the map still opens on `center`.
+   */
+  focus?: { at: LatLng; seq: number };
+  /** Screen space covered by floating UI; focused points are centered in what's left. */
+  focusInsets?: { top: number; bottom: number };
   markers: MapMarker[];
   height?: number;
   initialZoom?: number;
@@ -83,16 +94,40 @@ export function StreetMap({
   // Pan offset in screen pixels from `center` at the current zoom.
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
-
-  // Created once. Drag deltas are applied with functional updates, so the handlers never need
-  // to read render-time values; `lastX/lastY` live in this closure, not in refs.
-  const [pan] = useState(() => {
+  // Created once. Drag deltas and pan animations are applied with functional updates, so the
+  // handlers never need to read render-time values; `lastX/lastY` and the pending animation
+  // frame live in this closure, not in refs.
+  const [{ pan, animateTo, stopAnim }] = useState(() => {
     let lastX = 0;
     let lastY = 0;
-    return PanResponder.create({
+    let frame: number | null = null;
+
+    const stop = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+    };
+    /** Eases the pan offset to `to` (ease-out cubic). Any drag, zoom or new pan cancels it. */
+    const animate = (to: { x: number; y: number }) => {
+      stop();
+      let from: { x: number; y: number } | null = null;
+      const start = Date.now();
+      const tick = () => {
+        const t = Math.min(1, (Date.now() - start) / PAN_MS);
+        const k = 1 - (1 - t) ** 3;
+        setOffset((o) => {
+          from ??= o;
+          return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+        });
+        frame = t < 1 ? requestAnimationFrame(tick) : null;
+      };
+      frame = requestAnimationFrame(tick);
+    };
+
+    const responder = PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 4,
       onPanResponderGrant: () => {
+        stop();
         lastX = 0;
         lastY = 0;
         setDragging(true);
@@ -109,16 +144,36 @@ export function StreetMap({
       // Keep the gesture while dragging the map instead of handing it to the page.
       onPanResponderTerminationRequest: () => false,
     });
+    return { pan: responder, animateTo: animate, stopAnim: stop };
   });
+  useEffect(() => stopAnim, [stopAnim]);
+
+  // Pan to the focused point when its seq changes. Only the seq matters: zoom, size and
+  // center are read as they are at that moment.
+  const focusSeq = focus?.seq;
+  const firstSeq = useRef(focusSeq);
+  useEffect(() => {
+    if (!focus || focusSeq === firstSeq.current || width === 0) return;
+    firstSeq.current = undefined; // from now on every change pans, including back to the first one
+    const p = project(focus.at, zoom);
+    const c = project(center, zoom);
+    const top = focusInsets?.top ?? 0;
+    const bottom = focusInsets?.bottom ?? 0;
+    const targetY = Math.max(top, Math.min(height - bottom, (top + height - bottom) / 2));
+    animateTo({ x: p.x - c.x, y: p.y - c.y + height / 2 - targetY });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSeq]);
 
   const changeZoom = (delta: number) => {
     const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom + delta));
     if (next === zoom) return;
+    stopAnim();
     const f = 2 ** (next - zoom);
     setOffset({ x: offset.x * f, y: offset.y * f });
     setZoom(next);
   };
   const recenter = () => {
+    stopAnim();
     setOffset({ x: 0, y: 0 });
     setZoom(initialZoom);
   };

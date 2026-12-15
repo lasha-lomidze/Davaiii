@@ -311,6 +311,8 @@ function MapMode({
   const { width: winW } = useWindowDimensions();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Bumped on every pick (pin tap or card swipe) so the map pans, even back to the same event.
+  const [focusSeq, setFocusSeq] = useState(0);
   const rail = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const cardW = Math.min(340, winW - 64);
@@ -321,10 +323,16 @@ function MapMode({
   // The floating tab bar covers the bottom of the screen; keep the cards above it.
   const barTop = Math.max(insets.bottom, 12) + 68;
 
-  const focus = (i: number) => {
+  const select = (i: number) => {
     setSelectedId(results[i].id);
+    setFocusSeq((s) => s + 1);
+  };
+  const focus = (i: number) => {
+    select(i);
     rail.current?.scrollTo({ x: i * step, animated: true });
   };
+  // Chips sit at the top and the List button + card rail at the bottom; center pins between them.
+  const focusInsets = { top: 64, bottom: barTop + 10 + 104 + 10 + 40 };
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: Math.floor(e.nativeEvent.layout.height) })}>
@@ -336,6 +344,8 @@ function MapMode({
           height={size.h}
           rounded={false}
           controlsTop={72}
+          focus={selected ? { at: eventGeo(selected.id, selected.city), seq: focusSeq } : undefined}
+          focusInsets={focusInsets}
           markers={results.map((e, i) => {
             const on = selected?.id === e.id;
             return {
@@ -391,10 +401,10 @@ function MapMode({
             contentContainerStyle={{ paddingHorizontal: (size.w - cardW) / 2, gap: CARD_GAP }}
             onMomentumScrollEnd={(e) => {
               const i = Math.round(e.nativeEvent.contentOffset.x / step);
-              if (results[i]) setSelectedId(results[i].id);
+              if (results[i] && results[i].id !== selected?.id) select(i);
             }}>
-            {results.map((e) => (
-              <MapCard key={e.id} e={e} width={cardW} active={selected?.id === e.id} />
+            {results.map((e, i) => (
+              <MapCard key={e.id} e={e} width={cardW} active={selected?.id === e.id} onSelect={() => focus(i)} />
             ))}
           </ScrollView>
         ) : (
@@ -411,7 +421,8 @@ function MapMode({
 
 const CARD_GAP = 10;
 
-function MapCard({ e, width, active }: { e: FeedEvent; width: number; active: boolean }) {
+/** First tap on a card selects it (and pans the map to it); a tap on the selected card opens it. */
+function MapCard({ e, width, active, onSelect }: { e: FeedEvent; width: number; active: boolean; onSelect: () => void }) {
   const [join, setJoin] = useJoin(e.id);
   const live = e.startsIn <= 0;
   const isMine = e.host === 'You';
@@ -423,7 +434,7 @@ function MapCard({ e, width, active }: { e: FeedEvent; width: number; active: bo
   };
 
   return (
-    <Pressable onPress={open} style={[styles.mapCard, { width }, active && styles.mapCardOn]} accessibilityRole="link" accessibilityLabel={e.title}>
+    <Pressable onPress={active ? open : onSelect} style={[styles.mapCard, { width }, active && styles.mapCardOn]} accessibilityRole="link" accessibilityLabel={e.title}>
       <Image source={e.image} style={styles.mapCardImg} contentFit="cover" transition={150} />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <View style={styles.inline}>
