@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/components/screen-placeholder';
+import { LiveMap } from '@/components/map/live-map';
 
 export default function LiveMapScreen() {
-  return <ScreenPlaceholder title="Live Map" />;
+  return <LiveMap />;
 }
