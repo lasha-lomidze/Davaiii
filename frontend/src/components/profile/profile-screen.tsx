@@ -1,12 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { EVENTS, type FeedEvent } from '@/components/discover/data';
 import { Footer } from '@/components/landing/footer';
-import { Avatar, Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
+import { Button, Card, Container, Txt, useBreakpoint } from '@/components/landing/ui';
 import { meProfile, type Profile } from '@/components/profile/data';
+import { MobileProfile, type ProfileTab } from '@/components/profile/mobile-profile';
 import {
   EditProfileModal,
   EmptyState,
@@ -22,14 +22,13 @@ import {
   TrustCard,
   TurfMap,
 } from '@/components/profile/parts';
-import { E, Font, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { E, Radius } from '@/constants/electric';
 import { updateMe, useMe } from '@/hooks/use-me';
 import { useCity } from '@/hooks/use-neighborhood';
 import { useSavedIds } from '@/hooks/use-saved';
 import { type JoinState, useFollowing, useFollowingCount, useJoins } from '@/hooks/use-social';
 
-type Tab = 'hosted' | 'joined' | 'saved' | 'past';
+type Tab = ProfileTab;
 
 async function shareProfile(p: Profile): Promise<string | null> {
   const url = typeof window !== 'undefined' ? window.location.href : `https://davai.app/profile/${p.id}`;
@@ -74,7 +73,7 @@ export function ProfileScreen({
   savedIds?: string[];
   followingCount?: number;
 }) {
-  const { isDesktop, isMobile, gutter } = useBreakpoint();
+  const { isDesktop, gutter } = useBreakpoint();
   const me = useMe();
   const [following, toggleFollow] = useFollowing(p.id);
   const [tab, setTab] = useState<Tab>('hosted');
@@ -204,127 +203,24 @@ export function ProfileScreen({
 
   /* ---------- Mobile / tablet ---------- */
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={{ paddingBottom: 32 + (Platform.OS === 'web' ? 0 : BottomTabInset) }}>
-      <View style={styles.cover}>
-        <View style={[styles.coverTop, { paddingHorizontal: gutter }]}>
-          {!p.isMe ? (
-            <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/discover'))}
-              style={styles.coverBtn}
-              accessibilityLabel="Back">
-              <Ionicons name="chevron-back" size={18} color="#fff" />
-            </Pressable>
-          ) : (
-            <View />
-          )}
-          <View style={styles.inline}>
-            {p.freeTonight && <Chip label="Free tonight" tone="live" dot />}
-            <Pressable onPress={onShare} style={styles.coverBtn} accessibilityLabel="Share profile">
-              <Ionicons name={shareNote ? 'checkmark' : 'share-outline'} size={16} color="#fff" />
-            </Pressable>
-          </View>
-        </View>
-      </View>
-
-      <View style={{ paddingHorizontal: gutter, gap: 18 }}>
-        <View style={styles.mHead}>
-          <View style={styles.mAvatar}>
-            <Avatar name={p.name} size={92} ring="#fff" />
-          </View>
-          <View style={[styles.inline, { marginLeft: 'auto', paddingTop: 12 }]}>
-            {p.isMe ? (
-              <Button label="Edit Profile" kind="ink" size="sm" icon="create-outline" onPress={onEdit} />
-            ) : (
-              <>
-                <Button
-                  label="Ping"
-                  kind="ghost"
-                  size="sm"
-                  icon="chatbubble-outline"
-                  onPress={() => router.push('/inbox')}
-                />
-                <Button
-                  label={following ? 'Following' : 'Follow'}
-                  kind={following ? 'ghost' : 'primary'}
-                  size="sm"
-                  icon={following ? 'checkmark' : 'add'}
-                  onPress={toggleFollow}
-                />
-              </>
-            )}
-          </View>
-        </View>
-
-        <View style={{ gap: 6 }}>
-          <View style={styles.inline}>
-            <Txt variant="xl" style={{ flexShrink: 1 }}>
-              {p.name}
-            </Txt>
-            {p.superhost && <Ionicons name="checkmark-circle" size={20} color={E.violet} />}
-            {p.pronouns ? (
-              <Txt variant="caption" color={E.inkMuted}>
-                {p.pronouns}
-              </Txt>
-            ) : null}
-          </View>
-          <Txt variant="bodySm" color={E.inkMuted}>
-            @{p.handle} · {p.hood ? `${p.hood}, ` : ''}
-            {p.city}
-          </Txt>
-        </View>
-
-        {p.bio ? (
-          <View style={styles.bio}>
-            <Txt variant="bodySm">{p.bio}</Txt>
-          </View>
-        ) : (
-          p.isMe && (
-            <Pressable onPress={onEdit} style={styles.bio}>
-              <Txt variant="bodySm" color={E.violetInk} style={{ fontFamily: Font.bodyBold }}>
-                + Add a short bio so hosts know your vibe
-              </Txt>
-            </Pressable>
-          )
-        )}
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {p.superhost && <Chip label={`Top host (${p.stats.hosted}+)`} tone="live" icon="trophy" />}
-          {p.stats.rating && <Chip label={`${p.stats.rating.toFixed(1)} trust score`} tone="vibe" icon="star" />}
-          {p.badges.map((b) => (
-            <Chip key={b.label} label={b.label} tone="soft" icon={b.icon} />
-          ))}
-        </ScrollView>
-
-        <View style={styles.mStats}>
-          {[
-            [String(p.stats.hosted), 'Hosted'],
-            [String(p.stats.joined), 'Joined'],
-            [formatCount(followers), 'Followers'],
-            [`${p.stats.showUp}%`, 'Show-up'],
-          ].map(([v, l]) => (
-            <View key={l} style={styles.mStat}>
-              <Txt variant="lg">{v}</Txt>
-              <Txt variant="label" color={E.inkFaint}>
-                {l}
-              </Txt>
-            </View>
-          ))}
-        </View>
-
-        {p.isMe && <PulseBanner p={p} onToggleFree={onToggleFree} />}
-
-        <Tabs value={tab} onChange={setTab} tabs={tabs} />
-        {list(isMobile)}
-
-        <Kudos p={p} columns={1} />
-        <GearCard p={p} />
-        <TrustCard p={p} />
-        <TurfMap p={p} onEdit={onEdit} height={180} />
-      </View>
-      {editModal}
-    </ScrollView>
+    <MobileProfile
+      p={p}
+      following={following}
+      onFollow={toggleFollow}
+      onEdit={onEdit}
+      onShare={onShare}
+      shareNote={shareNote}
+      onToggleFree={onToggleFree}
+      followers={followers}
+      tabs={tabs}
+      tab={tab}
+      onTab={setTab}
+      joins={joins}
+      joinedEvents={joinedEvents}
+      savedEvents={savedEvents}
+      gutter={gutter}
+      modal={editModal}
+    />
   );
 }
 
@@ -348,38 +244,6 @@ const styles = StyleSheet.create({
   main: { flex: 1, minWidth: 0, gap: 20 },
   socialRow: { flexDirection: 'row', gap: 8 },
   socialStat: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: 12,
-    borderRadius: Radius.lg,
-    backgroundColor: E.card,
-    borderWidth: 1,
-    borderColor: E.line,
-  },
-
-  cover: {
-    height: 150,
-    backgroundColor: E.coralFill,
-    ...(Platform.OS === 'web'
-      ? ({ backgroundImage: 'linear-gradient(120deg, #FF4D2E 0%, #DB3417 45%, #7B4DFF 100%)' } as object)
-      : null),
-  },
-  coverTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14 },
-  coverBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mHead: { flexDirection: 'row', alignItems: 'flex-start' },
-  mAvatar: { marginTop: -52, borderRadius: 50, backgroundColor: '#fff', padding: 2 },
-  bio: { padding: 14, borderRadius: Radius.lg, backgroundColor: E.violetSoft },
-  chipRow: { gap: 6 },
-  mStats: { flexDirection: 'row', gap: 8 },
-  mStat: {
     flex: 1,
     alignItems: 'center',
     gap: 2,

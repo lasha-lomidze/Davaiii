@@ -18,7 +18,16 @@ export type Kudo = {
   tags: string[];
   ago: string;
 };
-export type PastDavai = { id: string; title: string; image: string; when: string; joined: number; rating: number };
+export type PastDavai = {
+  id: string;
+  title: string;
+  image: string;
+  when: string;
+  joined: number;
+  rating: number;
+  /** A few of the people who came, for the avatar stack. */
+  going: string[];
+};
 export type Gear = { title: string; items: { label: string; value: string; note: string }[] };
 
 export type Profile = {
@@ -247,6 +256,7 @@ export function hostProfile(slug: string): Profile | null {
       when: i === 0 ? 'Last Fri' : '2 weeks ago',
       joined: 6 + ((seed + i) % 9),
       rating: i === 0 ? 5 : 4.9,
+      going: [0, 1, 2].map((j) => KUDO_AUTHORS[(seed + i + j) % KUDO_AUTHORS.length].name),
     })),
     kudos: kudosFor(first.host, seed),
     gear: GEAR[vibe],
