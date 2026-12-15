@@ -463,14 +463,23 @@ function MapCard({ e, width, active, onSelect }: { e: FeedEvent; width: number; 
   );
 }
 
-function MobileEventCard({ e }: { e: FeedEvent }) {
-  const [saved, toggleSaved] = useSaved(e.id);
-  const [join, setJoin] = useJoin(e.id);
+/** Phone event card. preview (Host screen) shows it exactly, but tapping, joining and saving stay local. */
+export function MobileEventCard({ e, preview }: { e: FeedEvent; preview?: boolean }) {
+  const [storedSaved, toggleStoredSaved] = useSaved(e.id);
+  const [storedJoin, setStoredJoin] = useJoin(e.id);
+  const [localSaved, setLocalSaved] = useState(false);
+  const [localJoin, setLocalJoin] = useState<'idle' | 'requested' | 'joined'>('idle');
+  const saved = preview ? localSaved : storedSaved;
+  const toggleSaved = preview ? () => setLocalSaved((v) => !v) : toggleStoredSaved;
+  const join = preview ? localJoin : storedJoin;
+  const setJoin = preview ? setLocalJoin : setStoredJoin;
   const live = e.startsIn <= 0;
   const soon = !live && e.startsIn <= 60;
   const urgent = e.spotsLeft <= 3;
-  const open = () => router.push({ pathname: '/event/[id]', params: { id: e.id } });
-  const isMine = e.host === 'You';
+  const open = () => {
+    if (!preview) router.push({ pathname: '/event/[id]', params: { id: e.id } });
+  };
+  const isMine = e.host === 'You' && !preview;
 
   const onJoin = (ev: GestureResponderEvent) => {
     ev.stopPropagation();

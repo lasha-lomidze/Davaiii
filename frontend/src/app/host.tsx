@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { cityInfo, publishEvent } from '@/components/discover/data';
 import { FeedCard } from '@/components/discover/feed-card';
@@ -18,6 +18,7 @@ import {
   validate,
 } from '@/components/host/draft';
 import { MobileHost } from '@/components/host/mobile-host';
+import { PreviewSheet } from '@/components/host/preview-sheet';
 import { Basics, Guestlist, WhenWhere } from '@/components/host/sections';
 import { Footer } from '@/components/landing/footer';
 import { Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
@@ -177,21 +178,14 @@ function HostScreenPage() {
         gutter={gutter}
       />
 
-      <Modal visible={previewOpen} transparent animationType="fade" onRequestClose={() => setPreviewOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setPreviewOpen(false)} accessibilityLabel="Close preview" />
-        <View pointerEvents="box-none" style={styles.sheetWrap}>
-          <View style={styles.sheet}>
-            <View style={styles.between}>
-              <Txt variant="md">How it looks in the feed</Txt>
-              <Pressable onPress={() => setPreviewOpen(false)} accessibilityLabel="Close">
-                <Ionicons name="close" size={22} color={E.ink} />
-              </Pressable>
-            </View>
-            <FeedCard item={preview} preview />
-            <Button label="Looks good, launch it" kind="primary" icon="flash" onPress={onPublish} />
-          </View>
-        </View>
-      </Modal>
+      <PreviewSheet
+        visible={previewOpen}
+        draft={draft}
+        event={preview}
+        now={now}
+        onClose={() => setPreviewOpen(false)}
+        onPublish={onPublish}
+      />
     </View>
   );
 }
@@ -342,16 +336,6 @@ const styles = StyleSheet.create({
     backgroundColor: E.coralSoft,
   },
 
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(13, 14, 21, 0.45)' },
-  sheetWrap: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
-  sheet: {
-    gap: 14,
-    padding: 18,
-    paddingBottom: 28,
-    borderTopLeftRadius: Radius.xl,
-    borderTopRightRadius: Radius.xl,
-    backgroundColor: E.canvas,
-  },
 });
 
 export default function HostScreen() {
