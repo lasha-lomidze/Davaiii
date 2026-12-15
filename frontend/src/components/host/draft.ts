@@ -13,6 +13,8 @@ export type Draft = {
   title: string;
   vibe: VibeKey | null;
   cover: string | null;
+  /** Up to two extra photos next to the cover ("Extra angle", "Atmosphere"). */
+  gallery: (string | null)[];
   rundown: string;
   when: Moment;
   /** Chosen day as local 'YYYY-MM-DD', used when `when` is 'date'. */
@@ -35,6 +37,7 @@ export const EMPTY_DRAFT: Draft = {
   title: '',
   vibe: null,
   cover: null,
+  gallery: [null, null],
   rundown: '',
   when: 'tonight',
   date: null,
@@ -266,7 +269,8 @@ function read(): string | null {
 
 export function saveDraft(d: Draft) {
   // Local file previews (blob: URLs) don't survive a reload, so don't store them.
-  const keep = d.cover?.startsWith('blob:') ? { ...d, cover: null } : d;
+  const local = (u: string | null) => (u?.startsWith('blob:') ? null : u);
+  const keep = { ...d, cover: local(d.cover), gallery: d.gallery.map(local) };
   try {
     globalThis.localStorage?.setItem(KEY, JSON.stringify(keep));
   } catch {

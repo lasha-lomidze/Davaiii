@@ -268,7 +268,7 @@ function ToggleRow({
 }
 
 /** Web: open the file picker and return a local preview URL. */
-function pickImageWeb(onPick: (url: string) => void) {
+export function pickImageWeb(onPick: (url: string) => void) {
   if (typeof document === 'undefined') return;
   const input = document.createElement('input');
   input.type = 'file';
@@ -307,7 +307,7 @@ function relativeDay(days: number) {
 }
 
 /** Month calendar: past days and days beyond MAX_DAYS_AHEAD are disabled. Weeks start Monday. */
-function DatePicker({ value, onChange }: { value: string | null; onChange: (key: string) => void }) {
+export function DatePicker({ value, onChange }: { value: string | null; onChange: (key: string) => void }) {
   const today = new Date();
   const todayKey = dateKey(today);
   const last = addDays(today, MAX_DAYS_AHEAD);

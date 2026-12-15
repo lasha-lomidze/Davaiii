@@ -17,11 +17,11 @@ import {
   useSavedDraft,
   validate,
 } from '@/components/host/draft';
+import { MobileHost } from '@/components/host/mobile-host';
 import { Basics, Guestlist, WhenWhere } from '@/components/host/sections';
 import { Footer } from '@/components/landing/footer';
-import { Avatar, Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
+import { Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
 import { useCity } from '@/hooks/use-neighborhood';
 
 /** Current minute on the client (0 during server render, so static HTML stays deterministic). */
@@ -161,55 +161,20 @@ export default function HostScreen() {
   /* ---------- Mobile / tablet ---------- */
   return (
     <View style={styles.root}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 110 + (Platform.OS === 'web' ? 0 : BottomTabInset) }}>
-        <View style={[styles.mHeader, { paddingHorizontal: gutter }]}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-            style={styles.roundBtn}
-            accessibilityLabel="Back">
-            <Ionicons name="chevron-back" size={20} color={E.ink} />
-          </Pressable>
-          <Txt variant="md">Create Invite</Txt>
-          <Avatar name="You" size={36} ring={E.lime} />
-        </View>
-
-        <View style={{ paddingHorizontal: gutter, gap: 28 }}>
-          <View style={styles.mIntro}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Txt variant="xl">
-                Set the <Txt variant="xl" color={E.coralFill}>vibe</Txt>
-              </Txt>
-              <Txt variant="caption" color={E.inkMuted}>
-                Hosting in {city} · invites expire in 48 h
-              </Txt>
-            </View>
-            <ProgressCard done={prog.done} total={prog.total} compact />
-          </View>
-
-          {restore}
-          {errorCount > 0 && <ErrorBanner count={errorCount} />}
-
-          <Basics {...sectionProps} compact />
-          <View style={styles.divider} />
-          <WhenWhere {...sectionProps} city={city} compact />
-          <View style={styles.divider} />
-          <Guestlist {...sectionProps} compact />
-
-          <Pressable onPress={onSaveDraft} style={styles.mSave}>
-            <Ionicons name={note ? 'checkmark-circle' : 'bookmark-outline'} size={16} color={E.inkMuted} />
-            <Txt variant="bodySm" color={E.inkMuted} style={{ fontFamily: Font.bodyBold }}>
-              {note ?? 'Save as draft'}
-            </Txt>
-          </Pressable>
-        </View>
-      </ScrollView>
-
-      <View style={[styles.bar, { bottom: Platform.OS === 'web' ? 0 : BottomTabInset, paddingHorizontal: gutter }]}>
-        <Button label="Preview" kind="ghost" icon="eye-outline" onPress={() => setPreviewOpen(true)} />
-        <Button label="Launch Davai" kind="primary" icon="flash" onPress={onPublish} style={{ flex: 1 }} />
-      </View>
+      <MobileHost
+        draft={draft}
+        set={set}
+        errors={errors}
+        errorCount={errorCount}
+        city={city}
+        now={now}
+        restore={restore}
+        note={note}
+        onSaveDraft={onSaveDraft}
+        onPreview={() => setPreviewOpen(true)}
+        onPublish={onPublish}
+        gutter={gutter}
+      />
 
       <Modal visible={previewOpen} transparent animationType="fade" onRequestClose={() => setPreviewOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setPreviewOpen(false)} accessibilityLabel="Close preview" />
@@ -376,33 +341,6 @@ const styles = StyleSheet.create({
     backgroundColor: E.coralSoft,
   },
 
-  mHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
-  roundBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: E.card,
-    borderWidth: 1,
-    borderColor: E.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mIntro: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  divider: { height: 1, backgroundColor: E.line },
-  mSave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8 },
-  bar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
-    backgroundColor: 'rgba(255,255,255,0.96)',
-    borderTopWidth: 1,
-    borderTopColor: E.line,
-    boxShadow: '0 -8px 24px rgba(13, 14, 21, 0.06)',
-  },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(13, 14, 21, 0.45)' },
   sheetWrap: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   sheet: {
