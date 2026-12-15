@@ -11,7 +11,7 @@ import { CategoryRow, RadarStrip, SearchRow, type ViewMode } from '@/components/
 import { Footer } from '@/components/landing/footer';
 import { Button, Card, Container, Grid, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { PageTitle } from '@/components/page-title';
 
@@ -43,6 +43,7 @@ const sorters: Record<Sort, (a: FeedEvent, b: FeedEvent) => number> = {
 };
 
 function DiscoverScreenPage() {
+  const tabBarSpace = useTabBarSpace();
   const { isDesktop, isMobile } = useBreakpoint();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<ViewMode>('grid');
@@ -131,7 +132,7 @@ function DiscoverScreenPage() {
   return (
     <ScrollView
       style={styles.root}
-      contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 0 : BottomTabInset }}>
+      contentContainerStyle={{ paddingBottom: tabBarSpace }}>
       <RadarStrip
         city={city}
         liveCount={events.filter((e) => e.startsIn <= 45).length}

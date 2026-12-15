@@ -3,14 +3,14 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { FeedEvent } from '@/components/discover/data';
 import { AvatarStack, Button, type IconName, Txt } from '@/components/landing/ui';
 import type { Kudo, PastDavai, Profile } from '@/components/profile/data';
 import { EmptyState, formatCount } from '@/components/profile/parts';
 import { E, Font, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import type { JoinState } from '@/hooks/use-social';
 
 export type ProfileTab = 'hosted' | 'joined' | 'saved' | 'past';
@@ -67,6 +67,7 @@ export function MobileProfile({
   gutter: number;
   modal?: ReactNode;
 }) {
+  const tabBarSpace = useTabBarSpace();
   const where = (p.hood ?? p.city).toUpperCase();
 
   const upcomingRows = (events: FeedEvent[]) => events.map((e) => <UpcomingCard key={e.id} e={e} join={joins[e.id]} />);
@@ -122,7 +123,7 @@ export function MobileProfile({
   return (
     <ScrollView
       style={styles.root}
-      contentContainerStyle={{ paddingBottom: 32 + (Platform.OS === 'web' ? 0 : BottomTabInset) }}
+      contentContainerStyle={{ paddingBottom: 32 + tabBarSpace }}
       showsVerticalScrollIndicator={false}>
       {/* App bar */}
       <View style={[styles.appBar, { paddingHorizontal: gutter }]}>

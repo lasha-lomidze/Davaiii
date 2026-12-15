@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/brand-header';
 import { type FeedEvent, type Sort, VIBES, type VibeKey, vibeLabel, type When } from '@/components/discover/data';
@@ -14,8 +13,9 @@ import { Avatar, type IconName, Txt } from '@/components/landing/ui';
 import { profileSlug } from '@/components/profile/data';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+
 import { useSaved } from '@/hooks/use-saved';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useJoin } from '@/hooks/use-social';
 
 type Tab = 'davais' | 'people' | 'categories';
@@ -59,6 +59,7 @@ export function MobileDiscover({
   onCycleSort: () => void;
 }) {
   const [tab, setTab] = useState<Tab>('davais');
+  const tabBarSpace = useTabBarSpace();
   const [mapView, setMapView] = useState(false);
   const showMap = tab === 'davais' && mapView;
   const [showFilters, setShowFilters] = useState(false);
@@ -195,7 +196,7 @@ export function MobileDiscover({
         />
       ) : (
       <ScrollView
-        contentContainerStyle={{ paddingBottom: BottomTabInset + 90 }}
+        contentContainerStyle={{ paddingBottom: tabBarSpace + 90 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         {topSection}
@@ -276,7 +277,7 @@ export function MobileDiscover({
       )}
 
       {tab === 'davais' && !showMap && (
-        <Pressable onPress={() => setMapView(true)} style={styles.mapBtn} accessibilityRole="button">
+        <Pressable onPress={() => setMapView(true)} style={[styles.mapBtn, { bottom: tabBarSpace + 16 }]} accessibilityRole="button">
           <Ionicons name="map" size={16} color={E.lime} />
           <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold }}>
             Map View
@@ -309,7 +310,6 @@ function MapMode({
   chips: QuickChip[];
   onList: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   const { width: winW } = useWindowDimensions();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -323,7 +323,7 @@ function MapMode({
   const selIndex = Math.max(0, results.findIndex((e) => e.id === selectedId));
   const selected = results[selIndex];
   // The floating tab bar covers the bottom of the screen; keep the cards above it.
-  const barTop = Math.max(insets.bottom, 12) + 68;
+  const barTop = useTabBarSpace();
 
   const select = (i: number) => {
     setSelectedId(results[i].id);
@@ -717,7 +717,6 @@ const styles = StyleSheet.create({
   mapBtn: {
     position: 'absolute',
     alignSelf: 'center',
-    bottom: BottomTabInset + 24,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

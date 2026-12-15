@@ -8,7 +8,7 @@ import { cityEvents, cityInfo, type FeedEvent, vibeLabel } from '@/components/di
 import { Footer } from '@/components/landing/footer';
 import { ArrowLink, Avatar, AvatarStack, Button, Card, Chip, Container, Grid, type IconName, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, isWeb, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useJoin } from '@/hooks/use-social';
 
@@ -87,6 +87,7 @@ function topHubs(events: FeedEvent[], hoods: string[]) {
 }
 
 export function AboutPage() {
+  const tabBarSpace = useTabBarSpace();
   const { isDesktop, isMobile } = useBreakpoint();
   const { city } = useLocation();
   const events = useMemo(() => cityEvents(city), [city]);
@@ -102,7 +103,7 @@ export function AboutPage() {
   }, [events]);
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: isWeb ? 0 : BottomTabInset }}>
+    <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: tabBarSpace }}>
       {/* ---------- Hero ---------- */}
       <Container style={[styles.hero, !isDesktop && { flexDirection: 'column' }]}>
         <View style={[styles.heroCopy, isDesktop && { flex: 1.1 }]}>

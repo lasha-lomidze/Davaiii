@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 
 import { type City, cityInfo, EVENTS, VIBES } from '@/components/discover/data';
@@ -33,7 +33,7 @@ import { DatePicker, pickImageWeb } from '@/components/host/sections';
 import type { IconName } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 
 const LAVENDER = '#F1EEFA';
 const FIELD = '#F6F4FB';
@@ -70,12 +70,24 @@ export function MobileHost({
   gutter: number;
 }) {
   const [bannerOpen, setBannerOpen] = useState(true);
-  const barBottom = Platform.OS === 'web' ? 0 : BottomTabInset;
+  const tabBarSpace = useTabBarSpace();
+  // In the app the bar floats just above the tab bar; on the web it is docked to the bottom.
+  const barBottom = Platform.OS === 'web' ? 0 : tabBarSpace + 10;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // When Launch finds problems, jump to the top so the error banner and first fields are in view.
+  const hasErrors = errorCount > 0;
+  useEffect(() => {
+    if (hasErrors) scroll.current?.scrollTo({ y: 0, animated: true });
+  }, [hasErrors]);
 
   return (
     <View style={styles.root}>
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        // iOS: scrolls the field you're typing in above the keyboard.
+        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: 120 + barBottom, gap: 26 }}>
         {/* Header */}
@@ -289,7 +301,7 @@ export function MobileHost({
       </ScrollView>
 
       {/* Sticky actions */}
-      <View style={[styles.bar, { bottom: barBottom, paddingHorizontal: gutter }]}>
+      <View style={[styles.bar, Platform.OS === 'web' ? { bottom: 0, paddingHorizontal: gutter } : [styles.barFloating, { bottom: barBottom }]]}>
         <Pressable onPress={onPreview} style={styles.previewBtn} accessibilityRole="button">
           <Ionicons name="eye-outline" size={17} color={E.ink} />
           <Text style={styles.previewText}>Preview</Text>
@@ -969,6 +981,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(248, 247, 244, 0.96)',
     borderTopWidth: 1,
     borderTopColor: E.line,
+  },
+  barFloating: {
+    left: 12,
+    right: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: E.line,
+    backgroundColor: '#fff',
+    boxShadow: '0px 8px 24px rgba(13, 14, 21, 0.12)',
   },
   previewBtn: {
     flexDirection: 'row',

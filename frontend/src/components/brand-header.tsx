@@ -26,5 +26,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 32, height: 32, borderRadius: 9 },
-  text: { fontFamily: Font.displayBold, fontSize: 22, letterSpacing: -0.5 },
+  // No negative letterSpacing: iOS under-measures the wide display font with it and clips the word.
+  text: { fontFamily: Font.displayBold, fontSize: 22, lineHeight: 28, paddingRight: 2, flexShrink: 0 },
 });

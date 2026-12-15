@@ -2,9 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { type Dispatch, memo, type SetStateAction, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Animated, PanResponder, type PanResponderGestureState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cityEvents, type FeedEvent, neighborhoodOptions, VIBES, type VibeKey, vibeLabel } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
@@ -14,14 +13,17 @@ import { openInMaps } from '@/components/event/parts';
 import { Avatar, Txt } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
-import { useJoin } from '@/hooks/use-social';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
+import { type JoinState, setJoinState, useJoin } from '@/hooks/use-social';
 
 type Category = VibeKey | null;
 
 const SWIPE_DISTANCE = 110;
+
+/** What one swipe did, so the feed can offer Undo. */
+type Swipe = { id: string; title: string; dir: 1 | -1; prev: JoinState; next: JoinState; key: number };
 
 function startsLabel(e: FeedEvent) {
   if (e.startsIn <= 0) return 'Live now';
@@ -39,11 +41,31 @@ function distance(e: FeedEvent) {
 }
 
 export function SwipeFeed() {
-  const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace();
   const { width } = useWindowDimensions();
   const { city, hood } = useLocation();
   const [category, setCategory] = useState<Category>(null);
   const [passed, setPassed] = useState<string[]>([]);
+  const [last, setLast] = useState<Swipe | null>(null);
+
+  // The Undo toast hides itself after a few seconds.
+  useEffect(() => {
+    if (!last) return;
+    const t = setTimeout(() => setLast(null), 4500);
+    return () => clearTimeout(t);
+  }, [last]);
+
+  const onSwiped = (s: Swipe) => {
+    setPassed((p) => [...p, s.id]);
+    setLast(s);
+  };
+
+  const undo = () => {
+    if (!last) return;
+    setPassed((p) => p.filter((x) => x !== last.id));
+    if (last.prev !== last.next) setJoinState(last.id, last.prev);
+    setLast(null);
+  };
 
   const deck = useMemo(
     () =>
@@ -59,100 +81,137 @@ export function SwipeFeed() {
   const [dragging, setDragging] = useState(false);
 
   return (
-    <ScrollView
-      scrollEnabled={!dragging}
-      directionalLockEnabled
-      style={styles.root}
-      contentContainerStyle={{ paddingTop: 8, paddingBottom: BottomTabInset + insets.bottom + 24 }}
-      showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>Davaiii</Text>
-          <Ionicons name="sparkles" size={18} color={E.coralFill} />
+    <View style={styles.root}>
+      <ScrollView
+        scrollEnabled={!dragging}
+        directionalLockEnabled
+        style={styles.root}
+        contentContainerStyle={{ paddingTop: 8, paddingBottom: tabBarSpace + 24 }}
+        showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.logo}>
+            <Text style={styles.logoText}>Davaiii</Text>
+            <Ionicons name="sparkles" size={18} color={E.coralFill} />
+          </View>
         </View>
-      </View>
 
-      {/* Filters */}
-      <View style={styles.filters}>
-        <Dropdown
-          title="Categories"
-          options={[{ value: null as Category, label: 'All categories' }, ...VIBES.map((v) => ({ value: v.key as Category, label: v.label }))]}
-          value={category}
-          onSelect={(v) => {
-            setCategory(v);
-            setPassed([]);
-          }}
-          width={240}>
-          {(open) => (
-            <View style={styles.pill}>
-              <View style={styles.pillIcon}>
-                <Ionicons name="flash" size={12} color={E.ink} />
-              </View>
-              <Txt variant="caption" style={styles.pillText} numberOfLines={1}>
-                {category ? vibeLabel(category) : 'Categories'}
-              </Txt>
-              <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={E.inkMuted} />
-            </View>
-          )}
-        </Dropdown>
-        <View style={{ flex: 1 }}>
-          <Dropdown title="Pick a neighborhood" options={neighborhoodOptions(city)} value={hood} onSelect={setNeighborhood}>
+        {/* Filters */}
+        <View style={styles.filters}>
+          <Dropdown
+            title="Categories"
+            options={[{ value: null as Category, label: 'All categories' }, ...VIBES.map((v) => ({ value: v.key as Category, label: v.label }))]}
+            value={category}
+            onSelect={(v) => {
+              setCategory(v);
+              setPassed([]);
+              setLast(null);
+            }}
+            width={240}>
             {(open) => (
               <View style={styles.pill}>
-                <Ionicons name="location-outline" size={15} color={E.coralFill} />
-                <Txt variant="caption" style={[styles.pillText, { flex: 1 }]} numberOfLines={1}>
-                  {hood ?? city}
+                <View style={styles.pillIcon}>
+                  <Ionicons name="flash" size={12} color={E.ink} />
+                </View>
+                <Txt variant="caption" style={styles.pillText} numberOfLines={1}>
+                  {category ? vibeLabel(category) : 'Categories'}
                 </Txt>
                 <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={E.inkMuted} />
               </View>
             )}
           </Dropdown>
-        </View>
-        <View style={styles.count}>
-          <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-            {deck.length}
-          </Txt>
-        </View>
-        <Pressable style={styles.iconBtn} onPress={() => router.push('/discover')} accessibilityLabel="More filters">
-          <Ionicons name="options-outline" size={18} color={E.ink} />
-        </Pressable>
-      </View>
-
-      {current ? (
-        <DeckItem key={current.id} e={current} height={cardHeight} width={width} onPassed={setPassed} onDrag={setDragging} />
-      ) : (
-        <View style={[styles.emptyCard, { height: cardHeight }]}>
-          <Ionicons name="moon-outline" size={34} color={E.inkFaint} />
-          <Txt variant="md" style={{ textAlign: 'center' }}>
-            You’ve seen every Davai here
-          </Txt>
-          <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center' }}>
-            Try another neighborhood or category, or start the stack over.
-          </Txt>
-          <Pressable style={styles.resetBtn} onPress={() => setPassed([])}>
-            <Ionicons name="refresh" size={16} color="#fff" />
-            <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold }}>
-              Start over
+          <View style={{ flex: 1 }}>
+            <Dropdown title="Pick a neighborhood" options={neighborhoodOptions(city)} value={hood} onSelect={setNeighborhood}>
+              {(open) => (
+                <View style={styles.pill}>
+                  <Ionicons name="location-outline" size={15} color={E.coralFill} />
+                  <Txt variant="caption" style={[styles.pillText, { flex: 1 }]} numberOfLines={1}>
+                    {hood ?? city}
+                  </Txt>
+                  <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={E.inkMuted} />
+                </View>
+              )}
+            </Dropdown>
+          </View>
+          <View style={styles.count}>
+            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+              {deck.length}
             </Txt>
+          </View>
+          <Pressable style={styles.iconBtn} onPress={() => router.push('/discover')} accessibilityLabel="More filters">
+            <Ionicons name="options-outline" size={18} color={E.ink} />
+          </Pressable>
+        </View>
+
+        {current ? (
+          <DeckItem key={current.id} e={current} height={cardHeight} width={width} onSwiped={onSwiped} onDrag={setDragging} />
+        ) : (
+          <View style={[styles.emptyCard, { height: cardHeight }]}>
+            <Ionicons name="moon-outline" size={34} color={E.inkFaint} />
+            <Txt variant="md" style={{ textAlign: 'center' }}>
+              You’ve seen every Davai here
+            </Txt>
+            <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center' }}>
+              Try another neighborhood or category, or start the stack over.
+            </Txt>
+            <Pressable
+              style={styles.resetBtn}
+              onPress={() => {
+                setPassed([]);
+                setLast(null);
+              }}>
+              <Ionicons name="refresh" size={16} color="#fff" />
+              <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold }}>
+                Start over
+              </Txt>
+            </Pressable>
+          </View>
+        )}
+      </ScrollView>
+      {last && (
+        <View style={[styles.toast, { bottom: tabBarSpace + 12 }]} accessibilityLiveRegion="polite">
+          <View style={[styles.toastIcon, { backgroundColor: last.dir === 1 ? E.lime : 'rgba(255,255,255,0.14)' }]}>
+            <Ionicons
+              name={last.dir === -1 ? 'close' : last.next === 'requested' ? 'hourglass-outline' : 'checkmark'}
+              size={15}
+              color={last.dir === 1 ? E.ink : '#fff'}
+            />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.toastTitle} numberOfLines={1}>
+              {toastLabel(last)}
+            </Text>
+            <Text style={styles.toastSub} numberOfLines={1}>
+              {last.title}
+            </Text>
+          </View>
+          <Pressable onPress={undo} hitSlop={10} style={styles.toastUndo} accessibilityRole="button" accessibilityLabel="Undo last swipe">
+            <Ionicons name="arrow-undo" size={14} color={E.ink} />
+            <Text style={styles.toastUndoText}>Undo</Text>
           </Pressable>
         </View>
       )}
-    </ScrollView>
+    </View>
   );
+}
+
+function toastLabel(s: Swipe) {
+  if (s.dir === -1) return 'Passed';
+  if (s.prev === s.next) return s.next === 'joined' ? 'Already going' : s.next === 'requested' ? 'Already requested' : 'Skipped';
+  return s.next === 'joined' ? 'You’re in!' : 'Request sent';
 }
 
 const DeckItem = memo(function DeckItem({
   e,
   height,
   width,
-  onPassed,
+  onSwiped,
   onDrag,
 }: {
   e: FeedEvent;
   height: number;
   width: number;
-  onPassed: Dispatch<SetStateAction<string[]>>;
+  onSwiped: (s: Swipe) => void;
   onDrag: (dragging: boolean) => void;
 }) {
   const [saved, toggleSaved] = useSaved(e.id);
@@ -165,9 +224,11 @@ const DeckItem = memo(function DeckItem({
   };
 
   const fling = (dir: 1 | -1) => {
+    const prev = join;
+    const next: JoinState = dir === 1 && join === 'idle' && e.host !== 'You' ? (e.instant ? 'joined' : 'requested') : join;
     if (dir === 1) doJoin();
     Animated.timing(pan, { toValue: { x: dir * width * 1.4, y: 0 }, duration: 220, useNativeDriver: false }).start(() =>
-      onPassed((p) => [...p, e.id]),
+      onSwiped({ id: e.id, title: e.title, dir, prev, next, key: Date.now() }),
     );
   };
 
@@ -536,5 +597,26 @@ const styles = StyleSheet.create({
   joinBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: Radius.full, backgroundColor: E.coralFill, marginTop: 4 },
 
   emptyCard: { marginHorizontal: 16, borderRadius: Radius.card, backgroundColor: E.card, borderWidth: 1, borderColor: E.line, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 32 },
+  toast: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingLeft: 12,
+    paddingRight: 10,
+    borderRadius: 20,
+    backgroundColor: E.ink,
+    ...shadow,
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+  },
+  toastIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  toastTitle: { fontFamily: Font.bodyBold, fontSize: 14, color: '#fff' },
+  toastSub: { fontFamily: Font.body, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
+  toastUndo: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: E.lime },
+  toastUndoText: { fontFamily: Font.bodyBold, fontSize: 13, color: E.ink },
   resetBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: Radius.full, backgroundColor: E.coralFill },
 });

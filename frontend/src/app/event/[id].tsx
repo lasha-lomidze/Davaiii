@@ -27,7 +27,7 @@ import {
 import { Footer } from '@/components/landing/footer';
 import { Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { setCity, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
 import { useJoin } from '@/hooks/use-social';
@@ -79,6 +79,7 @@ function CreatedBanner({ e, onShare, shareNote }: { e: FeedEvent; onShare: () =>
 
 function EventDetail({ e, justCreated }: { e: FeedEvent; justCreated: boolean }) {
   const { isDesktop, gutter } = useBreakpoint();
+  const tabBarSpace = useTabBarSpace();
   const details = useMemo(() => getEventDetails(e), [e]);
   const [join, setJoin] = useJoin(e.id);
   const [saved, toggleSaved] = useSaved(e.id);
@@ -147,7 +148,7 @@ function EventDetail({ e, justCreated }: { e: FeedEvent; justCreated: boolean })
   const taken = details.capacity - spots;
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 + (Platform.OS === 'web' ? 0 : BottomTabInset) }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 + tabBarSpace }}>
         <View style={[styles.mHeader, { paddingHorizontal: gutter }]}>
           <Pressable onPress={goBack} style={styles.roundBtn} accessibilityLabel="Back">
             <Ionicons name="chevron-back" size={20} color={E.ink} />
@@ -213,7 +214,8 @@ function EventDetail({ e, justCreated }: { e: FeedEvent; justCreated: boolean })
         </View>
       </ScrollView>
 
-      <View style={[styles.bar, { bottom: Platform.OS === 'web' ? 0 : BottomTabInset, paddingHorizontal: gutter }]}>
+      {/* In the app the bar floats just above the tab bar, matching its shape; on the web it is docked. */}
+      <View style={[styles.bar, Platform.OS === 'web' ? { bottom: 0, paddingHorizontal: gutter } : [styles.barFloating, { bottom: tabBarSpace + 10 }]]}>
         <Pressable onPress={toggleSaved} style={styles.barIcon} accessibilityLabel={saved ? 'Unsave' : 'Save'}>
           <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? E.coralFill : E.ink} />
         </Pressable>
@@ -445,7 +447,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  barPrice: { alignItems: 'flex-end' },
+  barFloating: { left: 12, right: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 26, borderWidth: 1, borderColor: E.line, backgroundColor: '#fff', boxShadow: '0 8px 24px rgba(13, 14, 21, 0.12)' },
+  barPrice: { alignItems: 'flex-end', paddingRight: 4 },
   notFound: { alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
 });
 

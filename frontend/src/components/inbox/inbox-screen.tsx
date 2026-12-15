@@ -3,14 +3,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/brand-header';
 import { lastTime, ME, preview, roomForRequest, useRooms } from '@/components/chat/data';
 import { decide, type JoinRequest, REQUESTS, sendMessage, useInbox } from '@/components/inbox/data';
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 
 type Tab = 'requests' | 'chats' | 'archive';
 
@@ -27,10 +26,9 @@ export function InboxScreen() {
   // Set right after Accept, to offer a shortcut into the group chat.
   const [joined, setJoined] = useState<{ name: string; roomId: string } | null>(null);
   const keyboardOpen = useKeyboardOpen();
-  const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
   // Height the floating tab bar takes at the bottom of the screen (app only).
-  const tabBarSpace = isWeb ? 0 : Math.max(insets.bottom, 12) + 68;
+  const tabBarSpace = useTabBarSpace();
 
   const pending = REQUESTS.filter((r) => !decisions[r.id]);
   const passed = REQUESTS.filter((r) => decisions[r.id] === 'passed');
@@ -65,7 +63,7 @@ export function InboxScreen() {
     <KeyboardAvoidingView style={styles.root} behavior={isWeb ? undefined : 'padding'}>
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={[styles.content, { paddingBottom: isWeb ? 40 : BottomTabInset + 40 }]}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace + 40 }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}>

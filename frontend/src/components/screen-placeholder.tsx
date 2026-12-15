@@ -2,11 +2,13 @@ import { StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 
 export function ScreenPlaceholder({ title }: { title: string }) {
+  const tabBarSpace = useTabBarSpace();
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { paddingBottom: Spacing.four + tabBarSpace }]}>
       <ThemedText type="subtitle">{title}</ThemedText>
     </ThemedView>
   );
@@ -18,6 +20,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
-    paddingBottom: BottomTabInset,
   },
 });

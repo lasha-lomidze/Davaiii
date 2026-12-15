@@ -20,7 +20,7 @@ import { Footer } from '@/components/landing/footer';
 import { Avatar, Container, type IconName, Txt } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useJoin } from '@/hooks/use-social';
 
@@ -77,6 +77,7 @@ const pinColor = (e: FeedEvent) => (e.startsIn <= 0 ? E.limeInk : E.coralFill);
 
 /** Live Map: filter bar, a list of nearby Davais and a map that follows the selection. */
 export function LiveMap() {
+  const tabBarSpace = useTabBarSpace();
   const { width, height } = useWindowDimensions();
   const wide = width >= 900;
   const { city, hood } = useLocation();
@@ -350,7 +351,7 @@ export function LiveMap() {
   return (
     <ScrollView
       style={styles.root}
-      contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 0 : BottomTabInset + 20 }}
+      contentContainerStyle={{ paddingBottom: tabBarSpace + 20 }}
       showsVerticalScrollIndicator={false}>
       <Container style={{ paddingTop: 16, paddingBottom: 24, gap: 16 }}>
         {filterBar}

@@ -7,6 +7,7 @@ import { useInboxBadge } from '@/components/chat/data';
 import { ThemedText } from '@/components/themed-text';
 import { E } from '@/constants/electric';
 import { Colors } from '@/constants/theme';
+import { TAB_BAR_HEIGHT, tabBarBottom } from '@/hooks/use-tab-bar-space';
 import { useTheme } from '@/hooks/use-theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -64,7 +65,7 @@ export default function AppTabs() {
       <View
         style={[
           styles.bar,
-          { backgroundColor: '#fff', bottom: Math.max(insets.bottom, 12), shadowColor: theme.text },
+          { backgroundColor: '#fff', bottom: tabBarBottom(insets.bottom), height: TAB_BAR_HEIGHT, shadowColor: theme.text },
         ]}>
         <Link href="/" asChild>
           <TabButton to="/" label="Feed" icon="flame-outline" activeIcon="flame" />

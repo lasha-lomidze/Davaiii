@@ -33,16 +33,20 @@ const joins = createPersistedStore<Joins>('davai.joins', {}, (raw) => {
 
 const useAllJoins = joins.use;
 
+/** Sets one event's join state outside a component (e.g. an Undo action). */
+export function setJoinState(eventId: string, next: JoinState) {
+  joins.set((cur) => {
+    const copy = { ...cur };
+    if (next === 'idle') delete copy[eventId];
+    else copy[eventId] = next;
+    return copy;
+  });
+}
+
 export function useJoin(eventId: string) {
   const all = useAllJoins();
   const state: JoinState = all[eventId] ?? 'idle';
-  const set = (next: JoinState) =>
-    joins.set((cur) => {
-      const copy = { ...cur };
-      if (next === 'idle') delete copy[eventId];
-      else copy[eventId] = next;
-      return copy;
-    });
+  const set = (next: JoinState) => setJoinState(eventId, next);
   return [state, set] as const;
 }
 

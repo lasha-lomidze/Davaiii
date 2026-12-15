@@ -14,11 +14,12 @@ import {
 } from 'react-native';
 
 import { E, Font } from '@/constants/electric';
-import { BottomTabInset } from '@/constants/theme';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 
 type AuthMode = 'sign-in' | 'sign-up';
 
 export function AuthScreen({ mode }: { mode: AuthMode }) {
+  const tabBarSpace = useTabBarSpace();
   const isSignUp = mode === 'sign-up';
   const { width } = useWindowDimensions();
   const compact = width < 760;
@@ -49,7 +50,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         contentContainerStyle={[
           styles.page,
           compact && styles.pageCompact,
-          Platform.OS !== 'web' && { paddingBottom: BottomTabInset + 24 },
+          Platform.OS !== 'web' && { paddingBottom: tabBarSpace + 24 },
         ]}>
         <View style={[styles.card, compact && styles.cardCompact]}>
           {!compact && (
