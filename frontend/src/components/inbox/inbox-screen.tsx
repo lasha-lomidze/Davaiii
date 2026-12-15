@@ -1,18 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/brand-header';
-import {
-  decide,
-  type JoinRequest,
-  REQUESTS,
-  SEED_CHATS,
-  sendMessage,
-  useInbox,
-} from '@/components/inbox/data';
+import { lastTime, ME, preview, useRooms } from '@/components/chat/data';
+import { decide, type JoinRequest, REQUESTS, sendMessage, useInbox } from '@/components/inbox/data';
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
@@ -36,27 +31,27 @@ export function InboxScreen() {
   const tabBarSpace = isWeb ? 0 : Math.max(insets.bottom, 12) + 68;
 
   const pending = REQUESTS.filter((r) => !decisions[r.id]);
-  const accepted = REQUESTS.filter((r) => decisions[r.id] === 'accepted');
   const passed = REQUESTS.filter((r) => decisions[r.id] === 'passed');
   const shown = expanded ? pending : pending.slice(0, FIRST_BATCH);
   const hidden = pending.slice(shown.length);
   // Close the composer if the person it was for got accepted / passed.
   const replyTo = pending.find((r) => r.id === replyId) ?? null;
 
-  const chats = [
-    ...accepted.map((r) => {
-      const mine = messages[r.id];
-      return {
-        id: r.id,
-        name: r.name,
-        event: r.event,
-        last: mine?.length ? `You: ${mine[mine.length - 1]}` : `You accepted ${r.name.split(' ')[0]} — say hi!`,
-        ago: 'now',
-        unread: 0,
-      };
-    }),
-    ...SEED_CHATS,
-  ];
+  // Group chat rooms; people you accept join the room for their Davai.
+  const rooms = useRooms();
+  const chats = rooms.map((room) => {
+    const others = room.allMembers.filter((m) => m !== ME);
+    return {
+      id: room.id,
+      name: others.length > 1 ? room.short : (others[0] ?? room.short),
+      faces: others.slice(0, 2),
+      event: room.title,
+      members: room.allMembers.length,
+      last: preview(room),
+      ago: lastTime(room),
+      unread: room.unread,
+    };
+  });
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: 'requests', label: 'Requests', count: pending.length },
@@ -146,13 +141,35 @@ export function InboxScreen() {
 
         {tab === 'chats' &&
           chats.map((c) => (
-            <View key={c.id} style={styles.chat}>
-              <Avatar name={c.name} size={46} />
+            <Pressable
+              key={c.id}
+              style={styles.chat}
+              onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.id } })}
+              accessibilityRole="link"
+              accessibilityLabel={`Open ${c.name} chat`}>
+              {c.faces.length > 1 ? (
+                <View style={styles.groupFaces}>
+                  <View style={{ position: 'absolute', top: 0, left: 0 }}>
+                    <Avatar name={c.faces[0]} size={32} ring="#fff" />
+                  </View>
+                  <View style={{ position: 'absolute', bottom: 0, right: 0 }}>
+                    <Avatar name={c.faces[1]} size={32} ring="#fff" />
+                  </View>
+                </View>
+              ) : (
+                <Avatar name={c.faces[0] ?? c.name} size={46} />
+              )}
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <View style={styles.inline}>
-                  <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold, flex: 1 }} numberOfLines={1}>
+                  <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
                     {c.name}
                   </Txt>
+                  {c.members > 2 && (
+                    <Txt variant="caption" color={E.inkFaint} style={{ flex: 1, fontSize: 11 }} numberOfLines={1}>
+                      · {c.members} members
+                    </Txt>
+                  )}
+                  {c.members <= 2 && <View style={{ flex: 1 }} />}
                   <Txt variant="caption" color={E.inkFaint}>
                     {c.ago}
                   </Txt>
@@ -173,7 +190,8 @@ export function InboxScreen() {
                   )}
                 </View>
               </View>
-            </View>
+              <Ionicons name="chevron-forward" size={16} color={E.inkFaint} />
+            </Pressable>
           ))}
 
         {tab === 'archive' &&
@@ -499,6 +517,7 @@ const styles = StyleSheet.create({
   moreChevron: { width: 32, height: 32, borderRadius: 16, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
 
   chat: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
+  groupFaces: { width: 46, height: 46 },
   unread: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center' },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, backgroundColor: LAVENDER },
   empty: { alignItems: 'center', gap: 8, padding: 32, backgroundColor: E.card, borderRadius: 22 },

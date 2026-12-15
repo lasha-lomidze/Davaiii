@@ -82,26 +82,6 @@ export const REQUESTS: JoinRequest[] = [
   },
 ];
 
-/** Chats that exist before any request is accepted. */
-export const SEED_CHATS: { id: string; name: string; event: string; last: string; ago: string; unread: number }[] = [
-  {
-    id: 'chat-rooftop',
-    name: 'Rooftop Vinyl Crew',
-    event: 'Golden Hour Sunset Session',
-    last: 'Mila: Doors open at 7:45, come straight up 🎶',
-    ago: '5m',
-    unread: 2,
-  },
-  {
-    id: 'chat-lena',
-    name: 'Lena Fischer',
-    event: 'Sunday Morning Canal Run',
-    last: 'See you at Urbanhafen! Easy pace, promise.',
-    ago: '3h',
-    unread: 0,
-  },
-];
-
 /* ---------- what you decided, and what you wrote ---------- */
 
 export type Decision = 'accepted' | 'passed';

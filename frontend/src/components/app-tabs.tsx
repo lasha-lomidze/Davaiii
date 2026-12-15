@@ -51,11 +51,14 @@ function HostButton(props: PressableProps) {
 export default function AppTabs() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  // A chat room has its own composer at the bottom, so the tab bar steps aside.
+  const hideBar = usePathname().startsWith('/chat/');
 
   return (
     // Keep every screen below the status bar / notch / Dynamic Island.
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <Slot />
+      {!hideBar && (
       <View
         style={[
           styles.bar,
@@ -77,6 +80,7 @@ export default function AppTabs() {
           <TabButton to="/you" label="You" icon="person-circle-outline" activeIcon="person-circle" />
         </Link>
       </View>
+      )}
     </View>
   );
 }

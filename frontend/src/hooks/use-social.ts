@@ -3,9 +3,11 @@ import { createPersistedStore, parseStringArray } from '@/hooks/create-store';
 /* ---------- following (profile ids) ---------- */
 
 const follows = createPersistedStore<string[]>('davai.follows', [], parseStringArray);
+// Hook-named aliases so the React Compiler never memoizes these calls away.
+const useFollows = follows.use;
 
 export function useFollowing(profileId: string) {
-  const ids = follows.use();
+  const ids = useFollows();
   const following = ids.includes(profileId);
   const toggle = () =>
     follows.set((cur) => (cur.includes(profileId) ? cur.filter((x) => x !== profileId) : [...cur, profileId]));
@@ -13,7 +15,7 @@ export function useFollowing(profileId: string) {
 }
 
 export function useFollowingCount() {
-  return follows.use().length;
+  return useFollows().length;
 }
 
 /* ---------- joins (event id -> state) ---------- */
@@ -29,8 +31,10 @@ const joins = createPersistedStore<Joins>('davai.joins', {}, (raw) => {
   return out;
 });
 
+const useAllJoins = joins.use;
+
 export function useJoin(eventId: string) {
-  const all = joins.use();
+  const all = useAllJoins();
   const state: JoinState = all[eventId] ?? 'idle';
   const set = (next: JoinState) =>
     joins.set((cur) => {
@@ -43,5 +47,5 @@ export function useJoin(eventId: string) {
 }
 
 export function useJoins() {
-  return joins.use();
+  return useAllJoins();
 }

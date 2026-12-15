@@ -1,0 +1,35 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { ChatRoom } from '@/components/chat/chat-room';
+import { ROOMS, useRooms } from '@/components/chat/data';
+import { Txt } from '@/components/landing/ui';
+import { E, Font } from '@/constants/electric';
+
+/** Pre-render a page per chat room for the static web export. */
+export function generateStaticParams() {
+  return ROOMS.map((r) => ({ id: r.id }));
+}
+
+export default function ChatScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const room = useRooms().find((r) => r.id === id);
+  if (!room) {
+    return (
+      <View style={styles.missing}>
+        <Txt variant="md">Chat not found</Txt>
+        <Pressable onPress={() => router.replace('/inbox')} style={styles.btn}>
+          <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold }}>
+            Back to Inbox
+          </Txt>
+        </Pressable>
+      </View>
+    );
+  }
+  return <ChatRoom key={room.id} room={room} />;
+}
+
+const styles = StyleSheet.create({
+  missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: E.canvas },
+  btn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: E.coralFill },
+});
