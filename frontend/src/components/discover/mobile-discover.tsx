@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type FeedEvent, type Sort, VIBES, type VibeKey, vibeLabel, type When } from '@/components/discover/data';
 import { eventGeo } from '@/components/discover/geo';
@@ -12,7 +14,6 @@ import { profileSlug } from '@/components/profile/data';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { BottomTabInset } from '@/constants/theme';
-import { useMe } from '@/hooks/use-me';
 import { useSaved } from '@/hooks/use-saved';
 import { useJoin } from '@/hooks/use-social';
 
@@ -56,10 +57,9 @@ export function MobileDiscover({
   sort: Sort;
   onCycleSort: () => void;
 }) {
-  const me = useMe();
-  const { height: winH } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('davais');
   const [mapView, setMapView] = useState(false);
+  const showMap = tab === 'davais' && mapView;
   const [showFilters, setShowFilters] = useState(false);
   const filterCount = activeFilterCount(filters);
 
@@ -100,123 +100,108 @@ export function MobileDiscover({
     { key: 'categories', label: 'Categories', count: VIBES.length },
   ];
 
-  return (
-    <View style={styles.root}>
-      {/* Top nav bar: stays fixed while the page scrolls under it. */}
-      <View style={styles.nav}>
-        <View style={styles.brand}>
-          <Image source={require('../../../assets/images/logo.png')} style={styles.logo} contentFit="cover" />
-          <Txt variant="md" style={styles.brandText}>
-            Davaiii
+  const topSection = (
+    <View style={styles.top}>
+      <View style={styles.search}>
+        <Ionicons name="search" size={22} color={E.ink} />
+        <TextInput
+          value={query}
+          onChangeText={onQuery}
+          placeholder={`Search ${city}…`}
+          placeholderTextColor={E.inkFaint}
+          style={styles.searchInput}
+          returnKeyType="search"
+        />
+        {query.length > 0 && (
+          <Pressable onPress={() => onQuery('')} accessibilityLabel="Clear search" hitSlop={8} style={styles.clearBtn}>
+            <Ionicons name="close" size={16} color={E.inkMuted} />
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.tabs}>
+        {tabs.map((t) => {
+          const on = tab === t.key;
+          return (
+            <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
+              <Txt variant="bodySm" color={on ? E.coralInk : E.inkMuted} style={{ fontFamily: Font.bodyBold }}>
+                {t.label}
+              </Txt>
+              {t.key !== 'categories' && (
+                <Txt variant="bodySm" color={E.inkFaint}>
+                  ({t.count})
+                </Txt>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+      {tab === 'davais' && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          {chips.map((c) => (
+            <Pressable key={c.key} onPress={c.toggle} style={[styles.chip, c.on && styles.chipOn]}>
+              {c.icon && <Ionicons name={c.icon} size={16} color={c.on ? '#fff' : E.coralInk} />}
+              <Txt variant="bodySm" color={c.on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
+                {c.label}
+              </Txt>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+
+  const resultsBar = (
+    <>
+      <View style={styles.resultsRow}>
+        <View style={styles.resultsLeft}>
+          <View style={styles.liveDot} />
+          <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
+            Showing{' '}
+            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+              {results.length} Davai{results.length === 1 ? '' : 's'}
+            </Txt>{' '}
+            in {city}
           </Txt>
-          <Ionicons name="sparkles-outline" size={20} color={E.coralInk} />
         </View>
-        <Pressable onPress={() => router.push('/you')} accessibilityLabel="Your profile">
-          <Avatar name={me.name} size={40} />
-          <View style={styles.avatarDot} />
+        <Pressable onPress={onCycleSort} style={styles.sort} hitSlop={6}>
+          <Ionicons name="flame" size={14} color={E.coralFill} />
+          <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+            {SORT_LABEL[sort]}
+          </Txt>
+          <Ionicons name="chevron-down" size={14} color={E.ink} />
+        </Pressable>
+        <Pressable
+          onPress={() => setShowFilters((s) => !s)}
+          style={[styles.filterBtn, showFilters && styles.filterBtnOn]}
+          accessibilityLabel="Filters">
+          <Ionicons name="options-outline" size={20} color={showFilters ? '#fff' : E.ink} />
+          {filterCount > 0 && !showFilters && <View style={styles.filterDot} />}
         </Pressable>
       </View>
+      {showFilters && <Filters value={filters} onChange={onFilters} />}
+    </>
+  );
 
+  return (
+    <View style={styles.root}>
+      {showMap ? (
+        <MapMode
+          results={results}
+          fallbackCity={events[0]?.city ?? 'Berlin'}
+          chips={chips}
+          onList={() => setMapView(false)}
+        />
+      ) : (
       <ScrollView
         contentContainerStyle={{ paddingBottom: BottomTabInset + 90 }}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        scrollEnabled={!(tab === 'davais' && mapView)}>
-        <View style={styles.top}>
-          <View style={styles.search}>
-            <Ionicons name="search" size={22} color={E.ink} />
-            <TextInput
-              value={query}
-              onChangeText={onQuery}
-              placeholder={`Search ${city}…`}
-              placeholderTextColor={E.inkFaint}
-              style={styles.searchInput}
-              returnKeyType="search"
-            />
-            {query.length > 0 && (
-              <Pressable onPress={() => onQuery('')} accessibilityLabel="Clear search" hitSlop={8} style={styles.clearBtn}>
-                <Ionicons name="close" size={16} color={E.inkMuted} />
-              </Pressable>
-            )}
-          </View>
-
-          <View style={styles.tabs}>
-            {tabs.map((t) => {
-              const on = tab === t.key;
-              return (
-                <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
-                  <Txt variant="bodySm" color={on ? E.coralInk : E.inkMuted} style={{ fontFamily: Font.bodyBold }}>
-                    {t.label}
-                  </Txt>
-                  {t.key !== 'categories' && (
-                    <Txt variant="bodySm" color={E.inkFaint}>
-                      ({t.count})
-                    </Txt>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {tab === 'davais' && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {chips.map((c) => (
-                <Pressable key={c.key} onPress={c.toggle} style={[styles.chip, c.on && styles.chipOn]}>
-                  {c.icon && <Ionicons name={c.icon} size={16} color={c.on ? '#fff' : E.coralInk} />}
-                  <Txt variant="bodySm" color={c.on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
-                    {c.label}
-                  </Txt>
-                </Pressable>
-              ))}
-            </ScrollView>
-          )}
-        </View>
+        showsVerticalScrollIndicator={false}>
+        {topSection}
 
         {tab === 'davais' && (
           <View style={styles.body}>
-            <View style={styles.resultsRow}>
-              <View style={styles.resultsLeft}>
-                <View style={styles.liveDot} />
-                <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
-                  Showing{' '}
-                  <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-                    {results.length} Davai{results.length === 1 ? '' : 's'}
-                  </Txt>{' '}
-                  in {city}
-                </Txt>
-              </View>
-              <Pressable onPress={onCycleSort} style={styles.sort} hitSlop={6}>
-                <Ionicons name="flame" size={14} color={E.coralFill} />
-                <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-                  {SORT_LABEL[sort]}
-                </Txt>
-                <Ionicons name="chevron-down" size={14} color={E.ink} />
-              </Pressable>
-              <Pressable
-                onPress={() => setShowFilters((s) => !s)}
-                style={[styles.filterBtn, showFilters && styles.filterBtnOn]}
-                accessibilityLabel="Filters">
-                <Ionicons name="options-outline" size={20} color={showFilters ? '#fff' : E.ink} />
-                {filterCount > 0 && !showFilters && <View style={styles.filterDot} />}
-              </Pressable>
-            </View>
-            {showFilters && <Filters value={filters} onChange={onFilters} />}
-
-            {mapView ? (
-              <StreetMap
-                key={city}
-                center={results.length ? eventGeo(results[0].id, results[0].city) : eventGeo('', events[0]?.city ?? 'Berlin')}
-                initialZoom={13}
-                height={Math.max(320, winH - 330)}
-                markers={results.map((e) => ({
-                  kind: 'drop' as const,
-                  at: eventGeo(e.id, e.city),
-                  label: e.title,
-                  color: e.startsIn <= 0 ? E.limeInk : E.coralFill,
-                  onPress: () => router.push({ pathname: '/event/[id]', params: { id: e.id } }),
-                }))}
-              />
-            ) : results.length > 0 ? (
+            {resultsBar}
+            {results.length > 0 ? (
               results.map((e) => <MobileEventCard key={e.id} e={e} />)
             ) : (
               <View style={styles.empty}>
@@ -229,7 +214,6 @@ export function MobileDiscover({
             )}
           </View>
         )}
-
         {tab === 'people' && (
           <View style={styles.body}>
             {people.map((p) => (
@@ -287,23 +271,182 @@ export function MobileDiscover({
           </View>
         )}
       </ScrollView>
+      )}
 
-      {tab === 'davais' && (
-        <Pressable onPress={() => setMapView((m) => !m)} style={styles.mapBtn} accessibilityRole="button">
-          <Ionicons name={mapView ? 'list' : 'map'} size={16} color={E.lime} />
+      {tab === 'davais' && !showMap && (
+        <Pressable onPress={() => setMapView(true)} style={styles.mapBtn} accessibilityRole="button">
+          <Ionicons name="map" size={16} color={E.lime} />
           <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold }}>
-            {mapView ? 'List View' : 'Map View'}
+            Map View
           </Txt>
-          {!mapView && (
-            <View style={styles.mapCount}>
-              <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
-                {results.length}
-              </Txt>
-            </View>
-          )}
+          <View style={styles.mapCount}>
+            <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
+              {results.length}
+            </Txt>
+          </View>
         </Pressable>
       )}
     </View>
+  );
+}
+
+type QuickChip = { key: string; label: string; icon?: IconName; on: boolean; toggle: () => void };
+
+/**
+ * Full-screen map: chips float on top, a swipeable card row sits at the bottom.
+ * Tapping a pin jumps to its card; swiping the cards highlights the matching pin.
+ */
+function MapMode({
+  results,
+  fallbackCity,
+  chips,
+  onList,
+}: {
+  results: FeedEvent[];
+  fallbackCity: FeedEvent['city'];
+  chips: QuickChip[];
+  onList: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width: winW } = useWindowDimensions();
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const rail = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const cardW = Math.min(340, winW - 64);
+  const step = cardW + CARD_GAP;
+  // Keep the selection valid when filters change the results.
+  const selIndex = Math.max(0, results.findIndex((e) => e.id === selectedId));
+  const selected = results[selIndex];
+  // The floating tab bar covers the bottom of the screen; keep the cards above it.
+  const barTop = Math.max(insets.bottom, 12) + 68;
+
+  const focus = (i: number) => {
+    setSelectedId(results[i].id);
+    rail.current?.scrollTo({ x: i * step, animated: true });
+  };
+
+  return (
+    <View style={{ flex: 1 }} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: Math.floor(e.nativeEvent.layout.height) })}>
+      {size.h > 0 && (
+        <StreetMap
+          key={fallbackCity}
+          center={results.length ? eventGeo(results[0].id, results[0].city) : eventGeo('', fallbackCity)}
+          initialZoom={13}
+          height={size.h}
+          rounded={false}
+          controlsTop={72}
+          markers={results.map((e, i) => {
+            const on = selected?.id === e.id;
+            return {
+              kind: 'drop' as const,
+              at: eventGeo(e.id, e.city),
+              // Only the selected pin carries a label, so names never pile up on each other.
+              label: on ? e.title : undefined,
+              color: on ? E.ink : e.startsIn <= 0 ? E.limeInk : E.coralFill,
+              onPress: () => focus(i),
+            };
+          })}
+        />
+      )}
+
+      {/* Soft fade from the page colour into the map, behind the chips. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[LAVENDER_BG, 'rgba(247,246,251,0.85)', 'rgba(247,246,251,0)']}
+        locations={[0, 0.45, 1]}
+        style={styles.mapFade}
+      />
+      {/* Floating filter chips, full width; the zoom buttons sit below them. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.mapChips}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+        {chips.map((c) => (
+          <Pressable key={c.key} onPress={c.toggle} style={[styles.chip, styles.mapChip, c.on && styles.chipOn]}>
+            {c.icon && <Ionicons name={c.icon} size={14} color={c.on ? '#fff' : E.coralInk} />}
+            <Txt variant="caption" color={c.on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
+              {c.label}
+            </Txt>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      <View style={[styles.mapBottom, { bottom: barTop + 10 }]} pointerEvents="box-none">
+        <Pressable onPress={onList} style={styles.listBtn} accessibilityRole="button">
+          <Ionicons name="list" size={16} color={E.lime} />
+          <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold }}>
+            List View
+          </Txt>
+        </Pressable>
+
+        {results.length > 0 ? (
+          <ScrollView
+            ref={rail}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={step}
+            decelerationRate="fast"
+            contentContainerStyle={{ paddingHorizontal: (size.w - cardW) / 2, gap: CARD_GAP }}
+            onMomentumScrollEnd={(e) => {
+              const i = Math.round(e.nativeEvent.contentOffset.x / step);
+              if (results[i]) setSelectedId(results[i].id);
+            }}>
+            {results.map((e) => (
+              <MapCard key={e.id} e={e} width={cardW} active={selected?.id === e.id} />
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={[styles.mapCard, { width: cardW, alignSelf: 'center', justifyContent: 'center' }]}>
+            <Txt variant="bodySm" color={E.inkMuted}>
+              No Davais match these filters.
+            </Txt>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const CARD_GAP = 10;
+
+function MapCard({ e, width, active }: { e: FeedEvent; width: number; active: boolean }) {
+  const [join, setJoin] = useJoin(e.id);
+  const live = e.startsIn <= 0;
+  const isMine = e.host === 'You';
+  const open = () => router.push({ pathname: '/event/[id]', params: { id: e.id } });
+  const onJoin = (ev: GestureResponderEvent) => {
+    ev.stopPropagation();
+    if (isMine) return open();
+    setJoin(join === 'idle' ? (e.instant ? 'joined' : 'requested') : 'idle');
+  };
+
+  return (
+    <Pressable onPress={open} style={[styles.mapCard, { width }, active && styles.mapCardOn]} accessibilityRole="link" accessibilityLabel={e.title}>
+      <Image source={e.image} style={styles.mapCardImg} contentFit="cover" transition={150} />
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <View style={styles.inline}>
+          <Ionicons name="time-outline" size={12} color={live ? E.limeInk : E.coralInk} />
+          <Txt variant="caption" color={live ? E.limeInk : E.coralInk} style={{ fontFamily: Font.bodyBold, fontSize: 11 }} numberOfLines={1}>
+            {e.time}
+          </Txt>
+        </View>
+        <Txt variant="bodySm" numberOfLines={2} style={{ fontFamily: Font.bodyBold, lineHeight: 18 }}>
+          {e.title}
+        </Txt>
+        <View style={[styles.inline, { justifyContent: 'space-between', marginTop: 'auto' }]}>
+          <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1, fontSize: 11 }}>
+            {e.free ? 'Free' : (e.price ?? 'Paid')} · {e.spotsLeft} left
+          </Txt>
+          <Pressable onPress={onJoin} style={[styles.miniJoin, join !== 'idle' && styles.joinBtnDone]} hitSlop={6}>
+            <Txt variant="caption" color={join === 'idle' ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
+              {isMine ? 'Manage' : join === 'joined' ? 'You’re in' : join === 'requested' ? 'Requested' : 'I’m in'}
+            </Txt>
+          </Pressable>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -413,31 +556,7 @@ function MobileEventCard({ e }: { e: FeedEvent }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: LAVENDER_BG },
-  nav: {
-    zIndex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#fff',
-    boxShadow: '0px 6px 16px rgba(13, 14, 21, 0.06)',
-  },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: { width: 44, height: 44, borderRadius: 4 },
-  brandText: { fontFamily: Font.bodyBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, color: '#1F1A1C' },
-  avatarDot: {
-    position: 'absolute',
-    top: -1,
-    right: -1,
-    width: 13,
-    height: 13,
-    borderRadius: 7,
-    backgroundColor: '#C9200E',
-    borderWidth: 2,
-    borderColor: '#fff',
-  },
-  top: { paddingTop: 18, paddingBottom: 4, gap: 14 },
+  top: { paddingTop: 12, paddingBottom: 4, gap: 14 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -469,6 +588,35 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: E.coralFill, boxShadow: '0px 6px 14px -4px rgba(219, 52, 23, 0.55)' },
 
   body: { paddingHorizontal: 16, paddingTop: 16, gap: 16 },
+  mapFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 96 },
+  mapChips: { position: 'absolute', top: 12, left: 0, right: 0, flexGrow: 0 },
+  mapChip: { paddingHorizontal: 14, paddingVertical: 9, boxShadow: '0px 3px 10px rgba(13, 14, 21, 0.1)' },
+  mapBottom: { position: 'absolute', left: 0, right: 0, gap: 10 },
+  listBtn: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: Radius.full,
+    backgroundColor: E.ink,
+    boxShadow: '0px 6px 16px rgba(13, 14, 21, 0.25)',
+  },
+  mapCard: {
+    height: 104,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 10,
+    borderRadius: 20,
+    backgroundColor: E.card,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    boxShadow: '0px 8px 24px rgba(13, 14, 21, 0.18)',
+  },
+  mapCardOn: { borderColor: E.ink },
+  mapCardImg: { width: 84, height: '100%', borderRadius: 14, backgroundColor: '#2A1F3D' },
+  miniJoin: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.coralFill },
   filterBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
   filterBtnOn: { backgroundColor: E.ink },
   filterDot: { position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },

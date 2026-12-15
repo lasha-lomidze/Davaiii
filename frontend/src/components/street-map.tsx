@@ -64,6 +64,8 @@ export function StreetMap({
   height = 300,
   initialZoom = 15,
   overlay,
+  rounded = true,
+  controlsTop = 12,
 }: {
   center: LatLng;
   markers: MapMarker[];
@@ -71,6 +73,10 @@ export function StreetMap({
   initialZoom?: number;
   /** Extra UI drawn on top of the map (cards, buttons). */
   overlay?: ReactNode;
+  /** Rounded card corners; turn off for an edge-to-edge map. */
+  rounded?: boolean;
+  /** Distance of the zoom / recenter buttons from the top, to clear UI floating over the map. */
+  controlsTop?: number;
 }) {
   const [width, setWidth] = useState(0);
   const [zoom, setZoom] = useState(initialZoom);
@@ -148,6 +154,7 @@ export function StreetMap({
       style={[
         styles.wrap,
         { height },
+        !rounded && { borderRadius: 0 },
         Platform.OS === 'web' &&
           ({
             cursor: dragging ? 'grabbing' : 'grab',
@@ -230,13 +237,13 @@ export function StreetMap({
 
       {overlay}
 
-      <View style={styles.controls}>
+      <View style={[styles.controls, { top: controlsTop }]}>
         <MapButton icon="add" label="Zoom in" onPress={() => changeZoom(1)} disabled={zoom >= MAX_ZOOM} />
         <View style={styles.controlDivider} />
         <MapButton icon="remove" label="Zoom out" onPress={() => changeZoom(-1)} disabled={zoom <= MIN_ZOOM} />
       </View>
       {moved && (
-        <Pressable onPress={recenter} style={styles.recenter} accessibilityLabel="Recenter map">
+        <Pressable onPress={recenter} style={[styles.recenter, { top: controlsTop + 80 }]} accessibilityLabel="Recenter map">
           <Ionicons name="locate" size={16} color={E.ink} />
         </Pressable>
       )}
