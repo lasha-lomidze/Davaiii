@@ -66,11 +66,13 @@ function NeighborhoodPill() {
       {(open) => (
         <View style={[styles.pill, { borderColor: open ? theme.primary : theme.backgroundSelected }]}>
           <View style={[styles.dot, { backgroundColor: theme.accent }]} />
-          <View>
-            <ThemedText style={styles.pillCaption} themeColor="textSecondary">
+          <View style={styles.pillText}>
+            <ThemedText style={styles.pillCaption} themeColor="textSecondary" numberOfLines={1}>
               {`${city}, ${cityInfo(city).country}`.toUpperCase()}
             </ThemedText>
-            <ThemedText style={styles.pillValue}>{hood ?? 'All Neighborhoods'}</ThemedText>
+            <ThemedText style={styles.pillValue} numberOfLines={1}>
+              {hood ?? 'All Neighborhoods'}
+            </ThemedText>
           </View>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={theme.textSecondary} />
         </View>
@@ -129,8 +131,8 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const compact = width < 900;
-  const showSearchText = width >= 1280;
-  const showPill = width >= 1100;
+  const showSearchText = width >= 1400;
+  const showPill = width >= 1180;
   const showHostText = width >= 520;
 
   // Close the mobile menu after navigating or resizing (adjusting state during render, no effect needed).
@@ -261,15 +263,16 @@ const styles = StyleSheet.create({
   },
   inner: {
     width: '100%',
-    maxWidth: MaxContentWidth,
+    // A little wider than page content: the bar holds logo, city pill, links, search and the theme toggle.
+    maxWidth: MaxContentWidth + 120,
     paddingHorizontal: Spacing.three,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.three,
   },
-  left: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flexShrink: 1 },
-  logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  left: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flexShrink: 1, minWidth: 0 },
+  logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
   logo: { width: 40, height: 40, borderRadius: 10 },
   linksStacked: { gap: 2 },
   linkStacked: { paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 },
@@ -290,11 +293,16 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 12,
     backgroundColor: E.card,
+    flexShrink: 1,
+    minWidth: 0,
+    maxWidth: 190,
   },
+  pillText: { flexShrink: 1, minWidth: 0 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   pillCaption: { fontSize: 9, fontWeight: '700', lineHeight: 11 },
   pillValue: { fontSize: 11, fontWeight: '600', lineHeight: 13 },
   links: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 999,
