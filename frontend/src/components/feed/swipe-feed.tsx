@@ -172,24 +172,35 @@ export function SwipeFeed() {
       </ScrollView>
       {last && (
         <View style={[styles.toast, { bottom: tabBarSpace + 12 }]} accessibilityLiveRegion="polite">
-          <View style={[styles.toastIcon, { backgroundColor: last.dir === 1 ? E.lime : 'rgba(255,255,255,0.14)' }]}>
-            <Ionicons
-              name={last.dir === -1 ? 'close' : last.next === 'requested' ? 'hourglass-outline' : 'checkmark'}
-              size={15}
-              color={last.dir === 1 ? E.onLime : '#fff'}
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.toastTitle} numberOfLines={1}>
-              {toastLabel(last)}
-            </Text>
-            <Text style={styles.toastSub} numberOfLines={1}>
-              {last.title}
-            </Text>
-          </View>
-          <Pressable onPress={undo} hitSlop={10} style={styles.toastUndo} accessibilityRole="button" accessibilityLabel="Undo last swipe">
+          {/* Tapping the message itself closes the toast too. */}
+          <Pressable onPress={() => setLast(null)} style={styles.toastBody} accessibilityLabel="Dismiss">
+            <View style={[styles.toastIcon, { backgroundColor: last.dir === 1 ? E.lime : 'rgba(255,255,255,0.14)' }]}>
+              <Ionicons
+                name={last.dir === -1 ? 'arrow-back' : last.next === 'requested' ? 'hourglass-outline' : 'checkmark'}
+                size={15}
+                color={last.dir === 1 ? E.onLime : '#fff'}
+              />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.toastTitle} numberOfLines={1}>
+                {toastLabel(last)}
+              </Text>
+              <Text style={styles.toastSub} numberOfLines={1}>
+                {last.title}
+              </Text>
+            </View>
+          </Pressable>
+          <Pressable onPress={undo} hitSlop={8} style={styles.toastUndo} accessibilityRole="button" accessibilityLabel="Undo last swipe">
             <Ionicons name="arrow-undo" size={14} color={E.onLime} />
             <Text style={styles.toastUndoText}>Undo</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setLast(null)}
+            hitSlop={{ top: 10, bottom: 10, left: 4, right: 10 }}
+            style={({ pressed }) => [styles.toastClose, pressed && { backgroundColor: 'rgba(255,255,255,0.22)' }]}
+            accessibilityRole="button"
+            accessibilityLabel="Close">
+            <Ionicons name="close" size={18} color="#fff" />
           </Pressable>
         </View>
       )}
@@ -605,16 +616,18 @@ const styles = StyleSheet.create({
     right: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
+    gap: 8,
+    paddingVertical: 8,
     paddingLeft: 12,
-    paddingRight: 10,
+    paddingRight: 8,
     borderRadius: 20,
     backgroundColor: E.night,
     ...shadow,
     shadowOpacity: 0.25,
     shadowRadius: 16,
   },
+  toastBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
+  toastClose: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
   toastIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   toastTitle: { fontFamily: Font.bodyBold, fontSize: 14, color: '#fff' },
   toastSub: { fontFamily: Font.body, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
