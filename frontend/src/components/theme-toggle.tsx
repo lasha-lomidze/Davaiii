@@ -1,17 +1,36 @@
+// @refresh reset
+// (Fast Refresh remounts this switch on every edit instead of reusing old hook state.)
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { E } from '@/constants/electric';
+import { E, nativeMode } from '@/constants/electric';
 import { toggleColorMode, useColorMode } from '@/hooks/use-color-mode';
 
 type PressState = { pressed: boolean; hovered?: boolean };
+
+// Native: one shared knob position for every switch on screen (they always show the same mode).
+// Web glides via CSS transitions instead.
+const slide = Platform.OS === 'web' ? null : new Animated.Value(nativeMode === 'dark' ? 1 : 0);
+const nativeKnob = slide && {
+  transform: [
+    { translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 26] }) },
+    { rotate: slide.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-20deg'] }) },
+  ],
+};
+
+function onToggle() {
+  const next = toggleColorMode();
+  if (slide) {
+    Animated.spring(slide, { toValue: next === 'dark' ? 1 : 0, friction: 6, tension: 90, useNativeDriver: true }).start();
+  }
+}
 
 /** Sliding sun / moon switch. Light by default; the knob glides to a glowing moon in dark mode. */
 export function ThemeToggle() {
   const { isDark } = useColorMode();
   return (
     <Pressable
-      onPress={toggleColorMode}
+      onPress={onToggle}
       accessibilityRole="switch"
       accessibilityState={{ checked: isDark }}
       accessibilityLabel={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -23,9 +42,9 @@ export function ThemeToggle() {
         <Ionicons name="sunny" size={12} color={isDark ? 'rgba(255,255,255,0.35)' : 'transparent'} />
         <Ionicons name="moon" size={11} color={isDark ? 'transparent' : E.inkFaint} />
       </View>
-      <View style={[styles.knob, isDark ? styles.knobDark : styles.knobLight]} pointerEvents="none">
+      <Animated.View style={[styles.knob, isDark ? styles.knobDark : styles.knobLight, nativeKnob]} pointerEvents="none">
         <Ionicons name={isDark ? 'moon' : 'sunny'} size={13} color={isDark ? '#0D0E15' : '#F59E0B'} />
-      </View>
+      </Animated.View>
     </Pressable>
   );
 }

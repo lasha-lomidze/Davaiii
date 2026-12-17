@@ -9,6 +9,7 @@ import type { FeedEvent } from '@/components/discover/data';
 import { AvatarStack, Button, type IconName, Txt } from '@/components/landing/ui';
 import type { Kudo, PastDavai, Profile } from '@/components/profile/data';
 import { EmptyState, formatCount } from '@/components/profile/parts';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { E, Font, Radius } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import type { JoinState } from '@/hooks/use-social';
@@ -129,6 +130,11 @@ export function MobileProfile({
       <View style={[styles.appBar, { paddingHorizontal: gutter }]}>
         <Text style={styles.logoText}>Davaiii</Text>
         <Ionicons name="sparkles" size={16} color={E.coralFill} />
+        {p.isMe && (
+          <View style={styles.appBarRight}>
+            <ThemeToggle />
+          </View>
+        )}
       </View>
 
       {/* Cover */}
@@ -502,6 +508,7 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   appBar: { flexDirection: 'row', alignItems: 'flex-start', gap: 2, paddingVertical: 10 },
+  appBarRight: { marginLeft: 'auto', alignSelf: 'center' },
   logoText: { fontFamily: Font.display, fontSize: 24, lineHeight: 30, color: E.ink, paddingRight: 2 },
 
   cover: { height: 130 },

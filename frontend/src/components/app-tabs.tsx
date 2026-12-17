@@ -5,8 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useInboxBadge } from '@/components/chat/data';
 import { ThemedText } from '@/components/themed-text';
-import { E } from '@/constants/electric';
-import { Colors } from '@/constants/theme';
+import { E, nativeMode } from '@/constants/electric';
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/hooks/use-tab-bar-space';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -51,7 +50,6 @@ function HostButton(props: PressableProps) {
 }
 
 export default function AppTabs() {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   // A chat room has its own composer at the bottom, so the tab bar steps aside.
   const hideBar = usePathname().startsWith('/chat/');
@@ -65,7 +63,7 @@ export default function AppTabs() {
       <View
         style={[
           styles.bar,
-          { backgroundColor: '#fff', bottom: tabBarBottom(insets.bottom), height: TAB_BAR_HEIGHT, shadowColor: theme.text },
+          { backgroundColor: E.card, bottom: tabBarBottom(insets.bottom), height: TAB_BAR_HEIGHT },
         ]}>
         <Link href="/" asChild>
           <TabButton to="/" label="Feed" icon="flame-outline" activeIcon="flame" />
@@ -100,7 +98,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingHorizontal: 8,
-    shadowOpacity: 0.1,
+    borderWidth: 1,
+    borderColor: E.line,
+    shadowColor: '#000',
+    shadowOpacity: nativeMode === 'dark' ? 0.5 : 0.1,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
     elevation: 8,
@@ -127,6 +128,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
-    borderColor: Colors.light.background,
+    borderColor: E.canvas,
   },
 });

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Linking, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { E, Font, Glow, Radius } from '@/constants/electric';
+import { E, Font, Glow, isWeb, nativeMode, Radius } from '@/constants/electric';
 
 /**
  * Lightweight slippy map built from raster tiles. No native module needed, so it works
@@ -230,6 +230,8 @@ export function StreetMap({
               transition={120}
             />
           ))}
+          {/* Native night mode: raster tiles can't be re-tinted, so lay a deep veil over them. */}
+          {!isWeb && nativeMode === 'dark' && <View style={[StyleSheet.absoluteFill, styles.nightVeil]} />}
         </View>
 
         {width > 0 &&
@@ -348,6 +350,7 @@ function MapButton({
 const styles = StyleSheet.create({
   wrap: { borderRadius: 20, overflow: 'hidden', backgroundColor: E.ground },
   tile: { position: 'absolute', width: TILE, height: TILE },
+  nightVeil: { backgroundColor: 'rgba(9, 8, 15, 0.58)' },
 
   area: {
     position: 'absolute',

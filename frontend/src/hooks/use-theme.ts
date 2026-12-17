@@ -5,6 +5,7 @@
 
 import { Platform } from 'react-native';
 
+import { Raw } from '@/constants/electric';
 import { cssVar } from '@/constants/palette';
 import { Colors } from '@/constants/theme';
 
@@ -21,6 +22,17 @@ const webTheme: Theme = {
   accent: cssVar('tAccent'),
 };
 
+/** Native: built from the palette chosen at startup (light or dark). */
+const nativeTheme: Theme = {
+  text: Raw.tText,
+  background: Raw.tBackground,
+  backgroundElement: Raw.tBackgroundElement,
+  backgroundSelected: Raw.tBackgroundSelected,
+  textSecondary: Raw.tTextSecondary,
+  primary: Raw.tPrimary,
+  accent: Raw.tAccent,
+};
+
 export function useTheme(): Theme {
-  return Platform.OS === 'web' ? webTheme : Colors.light;
+  return Platform.OS === 'web' ? webTheme : nativeTheme;
 }

@@ -12,6 +12,7 @@ import { getEventDetails } from '@/components/event/details';
 import { openInMaps } from '@/components/event/parts';
 import { Avatar, Txt } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { E, Font, Radius } from '@/constants/electric';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
@@ -94,6 +95,7 @@ export function SwipeFeed() {
             <Text style={styles.logoText}>Davaiii</Text>
             <Ionicons name="sparkles" size={18} color={E.coralFill} />
           </View>
+          <ThemeToggle />
         </View>
 
         {/* Filters */}
@@ -517,7 +519,7 @@ function Badge({ label, tone }: { label: string; tone: 'lime' | 'coral' }) {
   );
 }
 
-const shadow = { shadowColor: E.ink, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 };
+const shadow = { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 };
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: E.canvas },

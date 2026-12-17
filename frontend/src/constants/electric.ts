@@ -8,11 +8,28 @@
  */
 import { Platform } from 'react-native';
 
-import { cssVar, lightPalette, type PaletteKey } from '@/constants/palette';
+import { cssVar, darkPalette, lightPalette, type PaletteKey } from '@/constants/palette';
+import { readStoredTheme } from '@/constants/theme-storage';
 
 export const isWeb = Platform.OS === 'web';
 
-const token = (k: PaletteKey): string => (isWeb ? cssVar(k) : lightPalette[k]);
+/**
+ * Native: the theme is fixed for the life of the JS bundle (chosen at startup from the saved
+ * preference). Web: always 'light' here; the live theme is the CSS variables.
+ */
+export const nativeMode: 'light' | 'dark' = isWeb ? 'light' : readStoredTheme().mode;
+
+/** Raw values of the palette in use (native) or the light palette (web, for parseable colors). */
+export const Raw: Record<PaletteKey, string> = nativeMode === 'dark' ? darkPalette : lightPalette;
+
+const token = (k: PaletteKey): string => (isWeb ? cssVar(k) : Raw[k]);
+
+/** `#RRGGBB` + alpha → `rgba()`; passes other formats through. For gradients on native. */
+export function withAlpha(hex: string, alpha: number) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return hex;
+  return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
+}
 
 export const E = {
   coral: token('coral'),
@@ -52,9 +69,6 @@ export const E = {
   navBg: token('navBg'),
   navActive: token('navActive'),
 };
-
-/** Fixed brand colors for APIs that need a parseable color (gradients, native props). */
-export const Raw = lightPalette;
 
 export const Glow = {
   coral: '0px 10px 24px -4px rgba(255, 77, 46, 0.36), 0px 4px 10px -2px rgba(255, 77, 46, 0.2)',

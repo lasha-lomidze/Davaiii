@@ -12,7 +12,7 @@ import { activeFilterCount, Filters, type FilterState } from '@/components/disco
 import { Avatar, type IconName, Txt } from '@/components/landing/ui';
 import { profileSlug } from '@/components/profile/data';
 import { StreetMap } from '@/components/street-map';
-import { E, Font, Glow, isWeb, Radius, Raw } from '@/constants/electric';
+import { E, Font, Glow, isWeb, Radius, Raw, withAlpha } from '@/constants/electric';
 
 import { useSaved } from '@/hooks/use-saved';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
@@ -372,7 +372,7 @@ function MapMode({
       ) : (
         <LinearGradient
           pointerEvents="none"
-          colors={[Raw.lavenderBg, 'rgba(247,246,251,0.85)', 'rgba(247,246,251,0)']}
+          colors={[Raw.lavenderBg, withAlpha(Raw.lavenderBg, 0.85), withAlpha(Raw.lavenderBg, 0)]}
           locations={[0, 0.45, 1]}
           style={styles.mapFade}
         />
