@@ -39,7 +39,7 @@ const PILLARS: Pillar[] = [
     link: 'How we keep it safe',
     to: '/about',
     accent: E.lime,
-    iconColor: E.ink,
+    iconColor: E.onLime,
     glow: Glow.lime,
     tint: E.limeSoft,
   },

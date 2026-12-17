@@ -36,7 +36,7 @@ export function HostCta() {
               {PERKS.map((p) => (
                 <View key={p} style={styles.perk}>
                   <View style={styles.check}>
-                    <Ionicons name="checkmark" size={12} color={E.ink} />
+                    <Ionicons name="checkmark" size={12} color={E.onLime} />
                   </View>
                   <Txt variant="caption" color="rgba(255,255,255,0.85)">
                     {p}
@@ -60,7 +60,9 @@ export function HostCta() {
 
 const styles = StyleSheet.create({
   panel: {
-    backgroundColor: E.ink,
+    backgroundColor: E.night,
+    borderWidth: 1,
+    borderColor: E.line,
     borderRadius: Radius.xl,
     overflow: 'hidden',
     position: 'relative',

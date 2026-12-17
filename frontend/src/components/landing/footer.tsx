@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 1.5,
     borderColor: E.lineStrong,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    backgroundColor: E.field,
     paddingLeft: 18,
     padding: 4,
     marginTop: 4,

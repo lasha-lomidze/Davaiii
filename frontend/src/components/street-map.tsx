@@ -219,15 +219,18 @@ export function StreetMap({
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       {...pan.panHandlers}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {tiles.map((t) => (
-          <Image
-            key={t.key}
-            source={t.url}
-            style={[styles.tile, { left: t.left, top: t.top }]}
-            cachePolicy="memory-disk"
-            transition={120}
-          />
-        ))}
+        {/* Tagged so the web dark theme can re-tint the raster tiles (see constants/palette.ts). */}
+        <View style={StyleSheet.absoluteFill} {...({ dataSet: { maptiles: 'true' } } as object)}>
+          {tiles.map((t) => (
+            <Image
+              key={t.key}
+              source={t.url}
+              style={[styles.tile, { left: t.left, top: t.top }]}
+              cachePolicy="memory-disk"
+              transition={120}
+            />
+          ))}
+        </View>
 
         {width > 0 &&
           markers.map((m, i) => {
@@ -343,7 +346,7 @@ function MapButton({
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: 20, overflow: 'hidden', backgroundColor: '#F2EFE9' },
+  wrap: { borderRadius: 20, overflow: 'hidden', backgroundColor: E.ground },
   tile: { position: 'absolute', width: TILE, height: TILE },
 
   area: {
@@ -383,7 +386,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: Radius.full,
-    backgroundColor: '#fff',
+    backgroundColor: E.card,
     boxShadow: Glow.card,
   },
   dropLabelText: { fontFamily: Font.bodyBold, fontSize: 12, color: E.ink },
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
     top: 12,
     right: 12,
     borderRadius: 12,
-    backgroundColor: '#fff',
+    backgroundColor: E.card,
     boxShadow: Glow.card,
     overflow: 'hidden',
   },
@@ -420,7 +423,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: '#fff',
+    backgroundColor: E.card,
     boxShadow: Glow.card,
     alignItems: 'center',
     justifyContent: 'center',
@@ -431,7 +434,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    backgroundColor: 'rgba(255,255,255,0.75)',
+    backgroundColor: E.glass,
     borderTopLeftRadius: Radius.sm,
   },
   attributionText: { fontFamily: Font.body, fontSize: 9, color: E.inkMuted },

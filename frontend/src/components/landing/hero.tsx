@@ -82,8 +82,8 @@ export function Hero() {
                   key={w}
                   onPress={() => setWhen(w)}
                   style={[styles.when, active && styles.whenActive]}>
-                  {active && <Ionicons name="flash" size={12} color={E.ink} />}
-                  <Text style={[styles.whenText, { color: active ? E.ink : E.inkMuted }]}>{w}</Text>
+                  {active && <Ionicons name="flash" size={12} color={E.onLime} />}
+                  <Text style={[styles.whenText, { color: active ? E.onLime : E.inkMuted }]}>{w}</Text>
                 </Pressable>
               );
             })}
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     padding: 8,
     paddingLeft: 12,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    backgroundColor: E.glass,
     borderWidth: 1.5,
     borderColor: E.lineStrong,
     boxShadow: Glow.card,

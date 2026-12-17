@@ -9,6 +9,8 @@ import { Dropdown } from '@/components/dropdown';
 import { NotificationBell } from '@/components/notification-bell';
 import { QuickSearch } from '@/components/quick-search';
 import { ThemedText } from '@/components/themed-text';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { E } from '@/constants/electric';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLocation, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useMe } from '@/hooks/use-me';
@@ -152,7 +154,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   }, []);
 
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: theme.backgroundSelected, backgroundColor: '#fff', zIndex: 10 }}>
+    <View style={{ borderBottomWidth: 1, borderBottomColor: E.line, backgroundColor: E.navBg, backdropFilter: 'saturate(180%) blur(16px)', zIndex: 10 } as object}>
       <View style={styles.header}>
         <View style={styles.inner}>
           <View style={styles.left}>
@@ -188,6 +190,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
                 )}
               </Pressable>
             )}
+            {!compact && <ThemeToggle />}
             <NotificationBell />
             <Link href="/host" asChild>
               {showHostText ? (
@@ -227,6 +230,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
           <View style={styles.menuFooter}>
             <NeighborhoodPill />
             <View style={styles.menuFooterRight}>
+              <ThemeToggle />
               <MeAvatar />
             </View>
           </View>
@@ -269,7 +273,7 @@ const styles = StyleSheet.create({
   logo: { width: 40, height: 40, borderRadius: 10 },
   linksStacked: { gap: 2 },
   linkStacked: { paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 },
-  linkActiveStacked: { backgroundColor: '#F2EEF9' },
+  linkActiveStacked: { backgroundColor: E.navActive },
   menuBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   menu: { borderTopWidth: 1, padding: Spacing.three, gap: Spacing.three },
   menuSearch: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: 12, padding: 12 },
@@ -285,7 +289,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingVertical: 4,
     paddingHorizontal: 12,
-    backgroundColor: '#fff',
+    backgroundColor: E.card,
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
   pillCaption: { fontSize: 9, fontWeight: '700', lineHeight: 11 },
@@ -306,7 +310,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   linkActive: {
-    backgroundColor: '#fff',
+    backgroundColor: E.navActive,
     boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
   },
   linkText: { fontWeight: '600' },

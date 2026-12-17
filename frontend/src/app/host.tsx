@@ -195,7 +195,7 @@ function ProgressCard({ done, total, compact }: { done: number; total: number; c
   return (
     <View style={[styles.progress, compact && { padding: 10 }]}>
       <View style={[styles.progressIcon, ready && { backgroundColor: E.lime }]}>
-        <Ionicons name={ready ? 'rocket' : 'flag-outline'} size={compact ? 14 : 16} color={E.ink} />
+        <Ionicons name={ready ? 'rocket' : 'flag-outline'} size={compact ? 14 : 16} color={ready ? E.onLime : E.ink} />
       </View>
       <View style={{ gap: 6, minWidth: compact ? 70 : 120 }}>
         <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>

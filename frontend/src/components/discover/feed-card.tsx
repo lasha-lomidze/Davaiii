@@ -45,7 +45,7 @@ export function FeedCard({
           horizontal && styles.cardRow,
           hovered && {
             transform: [{ translateY: -4 }],
-            borderColor: 'rgba(13, 14, 21, 0.15)',
+            borderColor: E.lineStrong,
             boxShadow: Glow.cardHover,
           },
         ];
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   cardRow: { flexDirection: 'row' },
-  media: { height: 210, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A1F3D' },
+  media: { height: 210, borderRadius: 20, overflow: 'hidden', backgroundColor: E.media },
   mediaRow: { width: '40%', height: undefined, minHeight: 220 },
   mediaShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(13, 14, 21, 0.12)' },
   mediaTop: {
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  saveOn: { backgroundColor: '#fff', boxShadow: Glow.coral },
+  saveOn: { backgroundColor: E.card, boxShadow: Glow.coral },
   save: {
     position: 'absolute',
     right: 12,
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    backgroundColor: E.glass,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -7,3 +7,146 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/*
+ * Davaiii light / dark theme (web). Components read these through E.* tokens
+ * (constants/electric.ts). Light is the default; <html data-theme="dark"> switches to night mode.
+ * Keep names in step with lightPalette in constants/palette.ts (native uses those values).
+ */
+:root {
+  --e-coral: #FF4D2E;
+  --e-coralFill: #DB3417;
+  --e-coralInk: #B61B00;
+  --e-coralSoft: rgba(255, 77, 46, 0.1);
+  --e-lime: #D2FF3A;
+  --e-limeInk: #516600;
+  --e-limeSoft: rgba(210, 255, 58, 0.35);
+  --e-violet: #7B4DFF;
+  --e-violetInk: #6430E8;
+  --e-violetSoft: rgba(123, 77, 255, 0.1);
+  --e-ink: #0D0E15;
+  --e-inkMuted: #5B5D6B;
+  --e-inkFaint: #8A8C99;
+  --e-canvas: #F8F7F4;
+  --e-card: #FFFFFF;
+  --e-line: rgba(13, 14, 21, 0.07);
+  --e-lineStrong: rgba(13, 14, 21, 0.12);
+  --e-inkTint: rgba(13, 14, 21, 0.04);
+  --e-onLime: #0D0E15;
+  --e-inkFill: #0D0E15;
+  --e-night: #0D0E15;
+  --e-glass: rgba(255, 255, 255, 0.9);
+  --e-lavender: #ECEBF4;
+  --e-lavenderBg: #F7F6FB;
+  --e-field: #FBFAF8;
+  --e-hover: #FCFBFF;
+  --e-selected: #FFF8F6;
+  --e-media: #2A1F3D;
+  --e-ground: #EEECE7;
+  --e-peach: #FFE7DD;
+  --e-gold: #FFF1B8;
+  --e-goldInk: #7A5A00;
+  --e-glowCard: 0px 2px 4px rgba(13, 14, 21, 0.03), 0px 12px 32px rgba(13, 14, 21, 0.06);
+  --e-glowCardHover: 0px 4px 8px rgba(13, 14, 21, 0.05), 0px 20px 40px rgba(13, 14, 21, 0.1);
+  --e-glowFloat: 0px 18px 40px rgba(13, 14, 21, 0.16);
+  --e-tText: #000000;
+  --e-tBackground: #FBF9FF;
+  --e-tBackgroundElement: #F2EEF9;
+  --e-tBackgroundSelected: #E8E3F3;
+  --e-tTextSecondary: #60646C;
+  --e-tPrimary: #C0200F;
+  --e-tAccent: #C6F432;
+  --e-navBg: rgba(255, 255, 255, 0.86);
+  --e-navActive: #FFFFFF;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  --e-coral: #FF5A3D;
+  --e-coralFill: #E8401F;
+  --e-coralInk: #FF8C73;
+  --e-coralSoft: rgba(255, 90, 61, 0.15);
+  --e-lime: #D2FF3A;
+  --e-limeInk: #C6F135;
+  --e-limeSoft: rgba(210, 255, 58, 0.13);
+  --e-violet: #8B63FF;
+  --e-violetInk: #B9A2FF;
+  --e-violetSoft: rgba(139, 99, 255, 0.18);
+  --e-ink: #F2F0F8;
+  --e-inkMuted: #A9A6BA;
+  --e-inkFaint: #75728A;
+  --e-canvas: #09080F;
+  --e-card: #14121C;
+  --e-line: rgba(255, 255, 255, 0.07);
+  --e-lineStrong: rgba(255, 255, 255, 0.13);
+  --e-inkTint: rgba(255, 255, 255, 0.05);
+  --e-onLime: #0D0E15;
+  --e-inkFill: #7B4DFF;
+  --e-night: #1A1628;
+  --e-glass: rgba(22, 20, 32, 0.82);
+  --e-lavender: #221F2E;
+  --e-lavenderBg: #0E0C16;
+  --e-field: #1A1824;
+  --e-hover: #1A1726;
+  --e-selected: #221521;
+  --e-media: #231B35;
+  --e-ground: #1D1B27;
+  --e-peach: #211219;
+  --e-gold: rgba(245, 165, 36, 0.16);
+  --e-goldInk: #FFCE6B;
+  --e-glowCard: 0px 1px 0px rgba(255, 255, 255, 0.04) inset, 0px 12px 32px rgba(0, 0, 0, 0.45);
+  --e-glowCardHover: 0px 1px 0px rgba(255, 255, 255, 0.06) inset, 0px 20px 44px rgba(0, 0, 0, 0.55), 0px 0px 0px 1px rgba(139, 99, 255, 0.22);
+  --e-glowFloat: 0px 24px 56px rgba(0, 0, 0, 0.6), 0px 0px 0px 1px rgba(255, 255, 255, 0.06);
+  --e-tText: #F2F0F8;
+  --e-tBackground: #09080F;
+  --e-tBackgroundElement: #1C1A27;
+  --e-tBackgroundSelected: #2A2738;
+  --e-tTextSecondary: #A9A6BA;
+  --e-tPrimary: #E8401F;
+  --e-tAccent: #D2FF3A;
+  --e-navBg: rgba(12, 11, 19, 0.78);
+  --e-navActive: #2A2738;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: var(--e-canvas);
+}
+
+/* Cross-fade colours only while switching theme, so normal hovers stay snappy. */
+html.theme-anim,
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition:
+    background-color 0.45s ease,
+    border-color 0.45s ease,
+    color 0.3s ease,
+    box-shadow 0.45s ease !important;
+}
+
+/* Raster map tiles re-tinted for night mode. */
+html[data-theme='dark'] [data-maptiles] {
+  filter: invert(1) hue-rotate(200deg) brightness(0.82) contrast(0.92) saturate(0.55);
+}
+
+html[data-theme='dark'] ::selection {
+  background: rgba(139, 99, 255, 0.45);
+  color: #fff;
+}
+html[data-theme='dark'] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-theme='dark'] ::-webkit-scrollbar-track {
+  background: #09080f;
+}
+html[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #2a2738;
+  border-radius: 10px;
+  border: 2px solid #09080f;
+}
+html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #3a3550;
+}

@@ -15,7 +15,7 @@ import type { JoinState } from '@/hooks/use-social';
 
 export type ProfileTab = 'hosted' | 'joined' | 'saved' | 'past';
 
-const LAVENDER = '#F1EEFA';
+const LAVENDER = E.lavender;
 const ONLINE = '#22C55E';
 const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 
@@ -144,7 +144,7 @@ export function MobileProfile({
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/discover'))}
               style={styles.coverBtn}
               accessibilityLabel="Back">
-              <Ionicons name="chevron-back" size={18} color={E.ink} />
+              <Ionicons name="chevron-back" size={18} color={E.onLime} />
             </Pressable>
           ) : (
             <View />
@@ -152,7 +152,7 @@ export function MobileProfile({
           <View style={styles.inline}>
             {statusPill}
             <Pressable onPress={onShare} style={styles.coverBtn} accessibilityLabel="Share profile">
-              <Ionicons name={shareNote ? 'checkmark' : 'share-social'} size={16} color={E.ink} />
+              <Ionicons name={shareNote ? 'checkmark' : 'share-social'} size={16} color={E.onLime} />
             </Pressable>
           </View>
         </View>
@@ -220,7 +220,7 @@ export function MobileProfile({
         {/* Badges */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {p.superhost && (
-            <Badge icon="trophy" label={`Top host (${p.stats.hosted}+)`} bg={E.lime} fg={E.ink} caps />
+            <Badge icon="trophy" label={`Top host (${p.stats.hosted}+)`} bg={E.lime} fg={E.onLime} caps />
           )}
           {p.stats.rating ? (
             <Badge icon="star" label={`${p.stats.rating.toFixed(1)} Trust Score`} bg={LAVENDER} fg={E.violetInk} />
@@ -228,7 +228,7 @@ export function MobileProfile({
           {p.badges
             .filter((b) => b.label !== 'Top Host')
             .map((b) => (
-              <Badge key={b.label} icon={b.icon} label={b.label} bg="#F7FFE0" fg={E.limeInk} border="rgba(81, 102, 0, 0.25)" />
+              <Badge key={b.label} icon={b.icon} label={b.label} bg={E.limeSoft} fg={E.limeInk} border={E.line} />
             ))}
         </ScrollView>
 
@@ -345,8 +345,8 @@ function Pill({ label, bg, fg, dot, icon }: { label: string; bg: string; fg: str
 
 function statusOf(e: FeedEvent, join?: JoinState) {
   if (join === 'requested') return { label: 'Requested', bg: LAVENDER, fg: E.violetInk };
-  if (join === 'joined') return { label: 'You’re going', bg: E.lime, fg: E.ink };
-  if (e.startsIn <= 0) return { label: 'Live now', bg: E.lime, fg: E.ink };
+  if (join === 'joined') return { label: 'You’re going', bg: E.lime, fg: E.onLime };
+  if (e.startsIn <= 0) return { label: 'Live now', bg: E.lime, fg: E.onLime };
   return { label: 'Upcoming', bg: E.coralSoft, fg: E.coralFill };
 }
 
@@ -365,8 +365,8 @@ function UpcomingCard({ e, join }: { e: FeedEvent; join?: JoinState }) {
             <Pill label={status.label} bg={status.bg} fg={status.fg} dot />
             <Pill
               label={e.spotsLeft <= 0 ? `Full (${total}/${total} spots)` : `${e.spotsLeft} spots left`}
-              bg="#FFF1B8"
-              fg="#7A5A00"
+              bg={E.gold}
+              fg={E.goldInk}
             />
           </View>
           <Text style={styles.cardTitle} numberOfLines={2}>
@@ -399,8 +399,8 @@ function PastCard({ d }: { d: PastDavai }) {
       <View style={styles.cardRow}>
         <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
           <View style={styles.pills}>
-            <Pill label="Completed" bg="#EDEDF1" fg={E.inkMuted} />
-            <Pill label={d.rating.toFixed(1)} bg={E.lime} fg={E.ink} icon="star" />
+            <Pill label="Completed" bg={E.lavender} fg={E.inkMuted} />
+            <Pill label={d.rating.toFixed(1)} bg={E.lime} fg={E.onLime} icon="star" />
           </View>
           <Text style={styles.cardTitle} numberOfLines={2}>
             {d.title}
@@ -524,11 +524,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.92)',
   },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
-  statusText: { fontFamily: Font.bodyHeavy, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: E.ink },
+  statusText: { fontFamily: Font.bodyHeavy, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: E.onLime },
 
   head: { flexDirection: 'row', alignItems: 'flex-start' },
   avatarWrap: { marginTop: -40, padding: 3, borderRadius: 26, backgroundColor: E.lime },
-  square: { backgroundColor: '#FFE3D6', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
+  square: { backgroundColor: E.peach, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: E.card },
   onlineDot: {
     position: 'absolute',
     right: -2,
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     backgroundColor: ONLINE,
     borderWidth: 3,
-    borderColor: '#fff',
+    borderColor: E.card,
   },
   pillBtn: {
     flexDirection: 'row',

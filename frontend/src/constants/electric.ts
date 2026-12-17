@@ -1,41 +1,70 @@
 /**
  * "Electric Social" design tokens.
- * High-voltage social palette: Sunset Coral, Electric Lime, Party Ultraviolet on warm eggshell.
+ * High-voltage social palette: Sunset Coral, Electric Lime, Party Ultraviolet on warm eggshell
+ * (light) or midnight violet (dark, web only).
+ *
+ * On web each token is a CSS variable (see constants/palette.ts), so the light / dark switch is
+ * instant and global. Native uses the light values directly.
  */
 import { Platform } from 'react-native';
 
-export const E = {
-  // Brand
-  coral: '#FF4D2E', // glows, accents
-  coralFill: '#DB3417', // button / badge fills (AA with white text)
-  coralInk: '#B61B00', // coral text on light surfaces
-  coralSoft: 'rgba(255, 77, 46, 0.1)',
-  lime: '#D2FF3A',
-  limeInk: '#516600',
-  limeSoft: 'rgba(210, 255, 58, 0.35)',
-  violet: '#7B4DFF',
-  violetInk: '#6430E8',
-  violetSoft: 'rgba(123, 77, 255, 0.1)',
-  ink: '#0D0E15',
-  inkMuted: '#5B5D6B',
-  inkFaint: '#8A8C99',
+import { cssVar, lightPalette, type PaletteKey } from '@/constants/palette';
 
-  // Surfaces
-  canvas: '#F8F7F4',
-  card: '#FFFFFF',
-  line: 'rgba(13, 14, 21, 0.07)',
-  lineStrong: 'rgba(13, 14, 21, 0.12)',
-  inkTint: 'rgba(13, 14, 21, 0.04)',
-} as const;
+export const isWeb = Platform.OS === 'web';
+
+const token = (k: PaletteKey): string => (isWeb ? cssVar(k) : lightPalette[k]);
+
+export const E = {
+  coral: token('coral'),
+  coralFill: token('coralFill'),
+  coralInk: token('coralInk'),
+  coralSoft: token('coralSoft'),
+  lime: token('lime'),
+  limeInk: token('limeInk'),
+  limeSoft: token('limeSoft'),
+  violet: token('violet'),
+  violetInk: token('violetInk'),
+  violetSoft: token('violetSoft'),
+  ink: token('ink'),
+  inkMuted: token('inkMuted'),
+  inkFaint: token('inkFaint'),
+
+  canvas: token('canvas'),
+  card: token('card'),
+  line: token('line'),
+  lineStrong: token('lineStrong'),
+  inkTint: token('inkTint'),
+
+  onLime: token('onLime'),
+  inkFill: token('inkFill'),
+  night: token('night'),
+  glass: token('glass'),
+  lavender: token('lavender'),
+  lavenderBg: token('lavenderBg'),
+  field: token('field'),
+  hover: token('hover'),
+  selected: token('selected'),
+  media: token('media'),
+  ground: token('ground'),
+  peach: token('peach'),
+  gold: token('gold'),
+  goldInk: token('goldInk'),
+  navBg: token('navBg'),
+  navActive: token('navActive'),
+};
+
+/** Fixed brand colors for APIs that need a parseable color (gradients, native props). */
+export const Raw = lightPalette;
 
 export const Glow = {
   coral: '0px 10px 24px -4px rgba(255, 77, 46, 0.36), 0px 4px 10px -2px rgba(255, 77, 46, 0.2)',
   coralHover: '0px 14px 30px -4px rgba(255, 77, 46, 0.5), 0px 6px 14px -2px rgba(255, 77, 46, 0.3)',
   lime: '0px 0px 18px 2px rgba(210, 255, 58, 0.45)',
   violet: '0px 8px 20px -3px rgba(123, 77, 255, 0.35)',
-  card: '0px 2px 4px rgba(13, 14, 21, 0.03), 0px 12px 32px rgba(13, 14, 21, 0.06)',
-  cardHover: '0px 4px 8px rgba(13, 14, 21, 0.05), 0px 20px 40px rgba(13, 14, 21, 0.1)',
-} as const;
+  card: token('glowCard'),
+  cardHover: token('glowCardHover'),
+  float: token('glowFloat'),
+};
 
 export const Radius = { sm: 8, md: 16, lg: 24, card: 28, xl: 32, full: 9999 } as const;
 
@@ -48,5 +77,3 @@ export const Font = {
   bodyBold: 'PlusJakartaSans_700Bold',
   bodyHeavy: 'PlusJakartaSans_800ExtraBold',
 } as const;
-
-export const isWeb = Platform.OS === 'web';

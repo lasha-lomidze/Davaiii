@@ -8,13 +8,13 @@ import { BrandHeader } from '@/components/brand-header';
 import { lastTime, ME, preview, roomForRequest, useRooms } from '@/components/chat/data';
 import { decide, type JoinRequest, REQUESTS, sendMessage, useInbox } from '@/components/inbox/data';
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
-import { E, Font, Glow, Radius } from '@/constants/electric';
+import { E, Font, Glow, Radius, Raw } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 
 type Tab = 'requests' | 'chats' | 'archive';
 
-const LAVENDER = '#ECEBF4';
-const LAVENDER_BG = '#F7F6FB';
+const LAVENDER = E.lavender;
+const LAVENDER_BG = E.lavenderBg;
 /** Requests shown before the "more pending" row. */
 const FIRST_BATCH = 2;
 
@@ -70,9 +70,9 @@ export function InboxScreen() {
       <BrandHeader />
 
       <View style={styles.page}>
-        <LinearGradient colors={[E.coral, E.coralFill]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
+        <LinearGradient colors={[Raw.coral, Raw.coralFill]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
           <View style={styles.bannerIcon}>
-            <Ionicons name="flash" size={20} color={E.ink} />
+            <Ionicons name="flash" size={20} color={E.onLime} />
           </View>
           <View style={{ flex: 1 }}>
             <Txt variant="md" color="#fff" style={{ fontFamily: Font.displayBold }}>
@@ -111,7 +111,7 @@ export function InboxScreen() {
             {joined && (
               <View style={styles.joinedBar}>
                 <View style={styles.joinedIcon}>
-                  <Ionicons name="checkmark" size={16} color={E.ink} />
+                  <Ionicons name="checkmark" size={16} color={E.onLime} />
                 </View>
                 <Txt variant="caption" style={{ flex: 1, fontFamily: Font.bodyBold }} numberOfLines={2}>
                   {joined.name} is in! They’ve joined the group chat.
@@ -177,10 +177,10 @@ export function InboxScreen() {
               {c.faces.length > 1 ? (
                 <View style={styles.groupFaces}>
                   <View style={{ position: 'absolute', top: 0, left: 0 }}>
-                    <Avatar name={c.faces[0]} size={32} ring="#fff" />
+                    <Avatar name={c.faces[0]} size={32} ring={E.card} />
                   </View>
                   <View style={{ position: 'absolute', bottom: 0, right: 0 }}>
-                    <Avatar name={c.faces[1]} size={32} ring="#fff" />
+                    <Avatar name={c.faces[1]} size={32} ring={E.card} />
                   </View>
                 </View>
               ) : (
@@ -375,7 +375,7 @@ export function RequestCard({
 
       <View style={styles.person}>
         <View>
-          <Avatar name={r.name} size={48} ring="#fff" />
+          <Avatar name={r.name} size={48} ring={E.card} />
           <View style={styles.online} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
   spotsDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.limeInk },
   smallBold: { fontFamily: Font.bodyBold, fontSize: 11 },
   person: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  online: { position: 'absolute', right: 0, bottom: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff' },
+  online: { position: 'absolute', right: 0, bottom: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: E.card },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   quote: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: 16, backgroundColor: LAVENDER_BG, borderLeftWidth: 3, borderLeftColor: E.coral },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
   groupFaces: { width: 46, height: 46 },
   joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 18, backgroundColor: E.limeSoft, borderWidth: 1, borderColor: 'rgba(81, 102, 0, 0.2)' },
   joinedIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
-  joinedBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: E.ink },
+  joinedBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: E.inkFill },
   unread: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center' },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, backgroundColor: LAVENDER },
   empty: { alignItems: 'center', gap: 8, padding: 32, backgroundColor: E.card, borderRadius: 22 },

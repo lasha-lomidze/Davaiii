@@ -126,11 +126,11 @@ const AXIS = new Set(['16', '19', '21', '23']);
 
 function barColor(v: number) {
   const t = v / MAX;
-  if (t > 0.9) return '#B61B00';
+  if (t > 0.9) return E.coral;
   if (t > 0.7) return E.coralFill;
-  if (t > 0.6) return '#FFD5CC';
+  if (t > 0.6) return E.coralSoft;
   if (t > 0.45) return E.lime;
-  return '#EEECE7';
+  return E.ground;
 }
 
 function PeakHours() {
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: E.glass,
     borderWidth: 1,
     borderColor: E.line,
     boxShadow: Glow.card,
@@ -285,8 +285,8 @@ const styles = StyleSheet.create({
     marginLeft: -10,
     borderRadius: 15,
     borderWidth: 2,
-    borderColor: '#fff',
-    backgroundColor: E.coralInk,
+    borderColor: E.card,
+    backgroundColor: E.coralFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

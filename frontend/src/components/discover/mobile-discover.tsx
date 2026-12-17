@@ -12,7 +12,7 @@ import { activeFilterCount, Filters, type FilterState } from '@/components/disco
 import { Avatar, type IconName, Txt } from '@/components/landing/ui';
 import { profileSlug } from '@/components/profile/data';
 import { StreetMap } from '@/components/street-map';
-import { E, Font, Glow, Radius } from '@/constants/electric';
+import { E, Font, Glow, isWeb, Radius, Raw } from '@/constants/electric';
 
 import { useSaved } from '@/hooks/use-saved';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
@@ -21,8 +21,8 @@ import { useJoin } from '@/hooks/use-social';
 type Tab = 'davais' | 'people' | 'categories';
 
 /** Soft lavender tones of the mobile Discover design. */
-const LAVENDER = '#ECEBF4';
-const LAVENDER_BG = '#F7F6FB';
+const LAVENDER = E.lavender;
+const LAVENDER_BG = E.lavenderBg;
 
 const SORT_LABEL: Record<Sort, string> = {
   'Starting Soonest': 'Soonest first',
@@ -355,7 +355,7 @@ function MapMode({
               at: eventGeo(e.id, e.city),
               // Only the selected pin carries a label, so names never pile up on each other.
               label: on ? e.title : undefined,
-              color: on ? E.ink : e.startsIn <= 0 ? E.limeInk : E.coralFill,
+              color: on ? E.inkFill : e.startsIn <= 0 ? E.limeInk : E.coralFill,
               onPress: () => focus(i),
             };
           })}
@@ -363,12 +363,20 @@ function MapMode({
       )}
 
       {/* Soft fade from the page colour into the map, behind the chips. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[LAVENDER_BG, 'rgba(247,246,251,0.85)', 'rgba(247,246,251,0)']}
-        locations={[0, 0.45, 1]}
-        style={styles.mapFade}
-      />
+      {isWeb ? (
+        // CSS gradient so the fade follows the light / dark theme variables.
+        <View
+          pointerEvents="none"
+          style={[styles.mapFade, { backgroundImage: `linear-gradient(180deg, ${LAVENDER_BG} 0%, color-mix(in srgb, ${LAVENDER_BG} 85%, transparent) 45%, transparent 100%)` } as object]}
+        />
+      ) : (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[Raw.lavenderBg, 'rgba(247,246,251,0.85)', 'rgba(247,246,251,0)']}
+          locations={[0, 0.45, 1]}
+          style={styles.mapFade}
+        />
+      )}
       {/* Floating filter chips, full width; the zoom buttons sit below them. */}
       <ScrollView
         horizontal
@@ -453,7 +461,7 @@ function MapCard({ e, width, active, onSelect }: { e: FeedEvent; width: number; 
             {e.free ? 'Free' : (e.price ?? 'Paid')} · {e.spotsLeft} left
           </Txt>
           <Pressable onPress={onJoin} style={[styles.miniJoin, join !== 'idle' && styles.joinBtnDone]} hitSlop={6}>
-            <Txt variant="caption" color={join === 'idle' ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
+            <Txt variant="caption" color={join === 'idle' ? '#fff' : E.onLime} style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
               {isMine ? 'Manage' : join === 'joined' ? 'You’re in' : join === 'requested' ? 'Requested' : 'I’m in'}
             </Txt>
           </Pressable>
@@ -493,14 +501,14 @@ export function MobileEventCard({ e, preview }: { e: FeedEvent; preview?: boolea
 
   // One status badge, most pressing first: live, last spots, instant join, starting soon, else the vibe.
   const tag = live
-    ? { label: 'ACTIVE NOW', bg: E.lime, fg: E.ink, icon: 'radio-button-on' as IconName }
+    ? { label: 'ACTIVE NOW', bg: E.lime, fg: E.onLime, icon: 'radio-button-on' as IconName }
     : urgent
       ? { label: `${e.spotsLeft} spot${e.spotsLeft === 1 ? '' : 's'} left!`, bg: E.coralFill, fg: '#fff', icon: 'flame' as IconName }
       : e.instant
         ? { label: 'INSTANT JOIN', bg: E.violet, fg: '#fff', icon: 'flash' as IconName }
         : soon
-          ? { label: 'STARTING SOON', bg: E.lime, fg: E.ink, icon: 'flash' as IconName }
-          : { label: vibeLabel(e.vibe), bg: 'rgba(255,255,255,0.92)', fg: E.ink, icon: undefined };
+          ? { label: 'STARTING SOON', bg: E.lime, fg: E.onLime, icon: 'flash' as IconName }
+          : { label: vibeLabel(e.vibe), bg: 'rgba(255,255,255,0.92)', fg: E.onLime, icon: undefined };
   const capacity = e.goingCount + e.spotsLeft;
 
   return (
@@ -529,7 +537,7 @@ export function MobileEventCard({ e, preview }: { e: FeedEvent; preview?: boolea
             </Txt>
           </View>
           <View style={[styles.tag, { backgroundColor: e.free ? E.lime : '#fff' }]}>
-            <Txt variant="caption" color={E.ink} style={styles.tagText}>
+            <Txt variant="caption" color={E.onLime} style={styles.tagText}>
               {e.free ? 'FREE' : `${e.price ?? 'Paid'} contribution`}
             </Txt>
           </View>
@@ -542,7 +550,7 @@ export function MobileEventCard({ e, preview }: { e: FeedEvent; preview?: boolea
             {e.title}
           </Txt>
           <Pressable onPress={onSave} hitSlop={8} accessibilityLabel={saved ? 'Remove from saved' : 'Save'} style={[styles.saveBtn, saved && { backgroundColor: E.lime }]}>
-            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={15} color={E.ink} />
+            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={15} color={saved ? E.onLime : E.ink} />
           </Pressable>
         </View>
         <View style={styles.inline}>
@@ -575,8 +583,8 @@ export function MobileEventCard({ e, preview }: { e: FeedEvent; preview?: boolea
             </View>
           </View>
           <Pressable onPress={onJoin} style={[styles.joinBtn, join !== 'idle' && styles.joinBtnDone]} accessibilityRole="button">
-            {join !== 'idle' && <Ionicons name={join === 'joined' ? 'checkmark' : 'hourglass-outline'} size={13} color={E.ink} />}
-            <Txt variant="caption" color={join === 'idle' ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
+            {join !== 'idle' && <Ionicons name={join === 'joined' ? 'checkmark' : 'hourglass-outline'} size={13} color={E.onLime} />}
+            <Txt variant="caption" color={join === 'idle' ? '#fff' : E.onLime} style={{ fontFamily: Font.bodyBold }}>
               {isMine ? 'Manage' : join === 'joined' ? 'You’re in' : join === 'requested' ? 'Requested' : 'I’m in'}
             </Txt>
           </Pressable>
@@ -601,7 +609,7 @@ const styles = StyleSheet.create({
     backgroundColor: E.card,
     boxShadow: '0px 4px 16px rgba(13, 14, 21, 0.06)',
   },
-  searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 17, color: '#1F1A1C', outlineStyle: 'none' } as object,
+  searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 17, color: E.ink, outlineStyle: 'none' } as object,
   clearBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', marginHorizontal: 16, padding: 6, borderRadius: 24, backgroundColor: LAVENDER, gap: 4 },
   tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 11, borderRadius: 20 },
@@ -632,7 +640,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: Radius.full,
-    backgroundColor: E.ink,
+    backgroundColor: E.inkFill,
     boxShadow: '0px 6px 16px rgba(13, 14, 21, 0.25)',
   },
   mapCard: {
@@ -646,11 +654,11 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     boxShadow: '0px 8px 24px rgba(13, 14, 21, 0.18)',
   },
-  mapCardOn: { borderColor: E.ink },
-  mapCardImg: { width: 84, height: '100%', borderRadius: 14, backgroundColor: '#2A1F3D' },
+  mapCardOn: { borderColor: E.inkFill },
+  mapCardImg: { width: 84, height: '100%', borderRadius: 14, backgroundColor: E.media },
   miniJoin: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.coralFill },
   filterBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
-  filterBtnOn: { backgroundColor: E.ink },
+  filterBtnOn: { backgroundColor: E.inkFill },
   filterDot: { position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
   resultsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   resultsLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -667,7 +675,7 @@ const styles = StyleSheet.create({
   },
 
   card: { backgroundColor: E.card, borderRadius: 22, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card, overflow: 'hidden' },
-  media: { height: 170, backgroundColor: '#2A1F3D' },
+  media: { height: 170, backgroundColor: E.media },
   mediaTop: { position: 'absolute', top: 10, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   mediaBottom: { position: 'absolute', bottom: 10, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.full },
@@ -723,7 +731,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 11,
     borderRadius: Radius.full,
-    backgroundColor: E.ink,
+    backgroundColor: E.inkFill,
     boxShadow: Glow.card,
   },
   mapCount: { minWidth: 20, paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center' },

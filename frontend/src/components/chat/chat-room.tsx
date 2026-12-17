@@ -12,8 +12,8 @@ import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
 import { useJoin } from '@/hooks/use-social';
 
-const LAVENDER = '#ECEBF4';
-const LAVENDER_BG = '#F7F6FB';
+const LAVENDER = E.lavender;
+const LAVENDER_BG = E.lavenderBg;
 const QUICK = ['On my way 🏃', 'Running 5 min late', 'See you there! 🙌', 'Who’s bringing what?'];
 
 const firstName = (n: string) => n.split(' ')[0];
@@ -64,7 +64,7 @@ export function ChatRoom({ room }: { room: LiveRoom }) {
           </View>
           <Pressable
             onPress={() => setShowDetails((s) => !s)}
-            style={[styles.roundBtn, showDetails && { backgroundColor: E.ink }]}
+            style={[styles.roundBtn, showDetails && { backgroundColor: E.inkFill }]}
             accessibilityLabel="Chat info">
             <Ionicons name="information" size={17} color={showDetails ? '#fff' : E.ink} />
           </Pressable>
@@ -73,7 +73,7 @@ export function ChatRoom({ room }: { room: LiveRoom }) {
         {/* Pinned meetup bar */}
         <View style={styles.pinned}>
           <View style={styles.countdown}>
-            <Ionicons name="time" size={13} color={E.ink} />
+            <Ionicons name="time" size={13} color={E.onLime} />
             <Txt variant="caption" style={styles.countdownText}>
               {room.countdown}
             </Txt>
@@ -146,7 +146,7 @@ export function ChatRoom({ room }: { room: LiveRoom }) {
       <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <Pressable
           onPress={() => setShowQuick((s) => !s)}
-          style={[styles.plus, showQuick && { backgroundColor: E.ink }]}
+          style={[styles.plus, showQuick && { backgroundColor: E.inkFill }]}
           accessibilityLabel="Quick replies">
           <Ionicons name={showQuick ? 'close' : 'add'} size={20} color={showQuick ? '#fff' : E.ink} />
         </Pressable>
@@ -177,7 +177,7 @@ export function ChatRoom({ room }: { room: LiveRoom }) {
 function HostBadge() {
   return (
     <View style={styles.hostBadge}>
-      <Txt variant="caption" style={{ fontFamily: Font.bodyBold, fontSize: 9, lineHeight: 12 }}>
+      <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyBold, fontSize: 9, lineHeight: 12 }}>
         HOST
       </Txt>
     </View>
@@ -316,9 +316,9 @@ function SharedEvent({ from, eventId }: { from: string; eventId: string }) {
             <Ionicons
               name={join === 'joined' ? 'checkmark' : join === 'requested' ? 'hourglass-outline' : 'flash'}
               size={12}
-              color={join === 'idle' ? '#fff' : E.ink}
+              color={join === 'idle' ? '#fff' : E.onLime}
             />
-            <Txt variant="caption" color={join === 'idle' ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
+            <Txt variant="caption" color={join === 'idle' ? '#fff' : E.onLime} style={{ fontFamily: Font.bodyBold }}>
               {join === 'joined' ? 'You’re in' : join === 'requested' ? 'Requested' : 'I’m in'}
             </Txt>
           </Pressable>
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pinned: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 18, backgroundColor: LAVENDER_BG, borderWidth: 1, borderColor: E.line },
   countdown: { alignItems: 'center', gap: 1, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, backgroundColor: E.lime },
-  countdownText: { fontFamily: Font.bodyHeavy, fontSize: 9, lineHeight: 11 },
+  countdownText: { fontFamily: Font.bodyHeavy, fontSize: 9, lineHeight: 11, color: E.onLime },
   detailsBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: E.coralFill },
   details: { gap: 8, padding: 10, borderRadius: 18, backgroundColor: LAVENDER_BG },
   member: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -362,14 +362,14 @@ const styles = StyleSheet.create({
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20 },
   bubbleTheirs: { backgroundColor: E.card, borderBottomLeftRadius: 6, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.05)' },
   bubbleMine: { backgroundColor: E.coralFill, borderBottomRightRadius: 6, boxShadow: '0px 6px 14px -4px rgba(219, 52, 23, 0.5)' },
-  photo: { width: '100%', aspectRatio: 4 / 3, minWidth: 220, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A1F3D' },
+  photo: { width: '100%', aspectRatio: 4 / 3, minWidth: 220, borderRadius: 20, overflow: 'hidden', backgroundColor: E.media },
   overlayTag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: 'rgba(255,255,255,0.92)' },
-  tagText: { fontFamily: Font.bodyBold, fontSize: 10, color: E.ink },
-  spotDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.limeInk },
+  tagText: { fontFamily: Font.bodyBold, fontSize: 10, color: E.onLime },
+  spotDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.onLime },
 
   sharedLabel: { alignSelf: 'center', fontFamily: Font.bodyBold, fontSize: 10, letterSpacing: 0.6 },
   eventCard: { borderRadius: 22, overflow: 'hidden', backgroundColor: E.card, borderWidth: 1, borderColor: E.line, boxShadow: '0px 8px 22px rgba(13, 14, 21, 0.08)' },
-  eventMedia: { height: 150, backgroundColor: '#2A1F3D' },
+  eventMedia: { height: 150, backgroundColor: E.media },
   eventTop: { position: 'absolute', top: 10, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between' },
   eventBottom: { position: 'absolute', left: 12, right: 12, bottom: 10, gap: 3 },
   eventFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10 },

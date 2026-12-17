@@ -13,8 +13,8 @@ import { E, Font, Glow, Radius } from '@/constants/electric';
 type Filter = 'all' | 'groups' | 'direct' | 'requests';
 type Selection = { kind: 'room' | 'request'; id: string } | null;
 
-const LAVENDER = '#ECEBF4';
-const LAVENDER_BG = '#F7F6FB';
+const LAVENDER = E.lavender;
+const LAVENDER_BG = E.lavenderBg;
 const QUICK = ['On my way 🏃', 'Running 5 min late', 'See you there! 🙌', 'Who’s bringing what?'];
 
 const isGroup = (r: LiveRoom) => r.allMembers.filter((m) => m !== ME).length > 1;
@@ -78,7 +78,7 @@ export function WebInbox({ initialRoom }: { initialRoom?: string }) {
               {unreadTotal > 0 && (
                 <View style={styles.inline}>
                   <View style={styles.unreadPill}>
-                    <Txt variant="caption" style={styles.bold11}>
+                    <Txt variant="caption" color={E.onLime} style={styles.bold11}>
                       {unreadTotal} unread
                     </Txt>
                   </View>
@@ -246,8 +246,8 @@ function DetailsPanel({ room }: { room: LiveRoom }) {
           {roomName(room)}
         </Txt>
         <View style={[styles.live, { backgroundColor: room.countdown === 'TONIGHT' ? E.lime : LAVENDER }]}>
-          <Ionicons name="time" size={10} color={E.ink} />
-          <Txt variant="caption" style={{ fontFamily: Font.bodyHeavy, fontSize: 9, lineHeight: 12 }}>
+          <Ionicons name="time" size={10} color={room.countdown === 'TONIGHT' ? E.onLime : E.ink} />
+          <Txt variant="caption" color={room.countdown === 'TONIGHT' ? E.onLime : E.ink} style={{ fontFamily: Font.bodyHeavy, fontSize: 9, lineHeight: 12 }}>
             {room.countdown}
           </Txt>
         </View>
@@ -290,7 +290,7 @@ function DetailsPanel({ room }: { room: LiveRoom }) {
             </Txt>
             {m === room.host && (
               <View style={[styles.live, { backgroundColor: E.lime }]}>
-                <Txt variant="caption" style={{ fontFamily: Font.bodyHeavy, fontSize: 9, lineHeight: 12 }}>
+                <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyHeavy, fontSize: 9, lineHeight: 12 }}>
                   HOST
                 </Txt>
               </View>
@@ -353,7 +353,7 @@ function RoomPane({ room, hasDetails }: { room: LiveRoom; hasDetails: boolean })
             {room.countdown === 'TONIGHT' && (
               <View style={styles.live}>
                 <View style={styles.liveDot} />
-                <Txt variant="caption" style={{ fontFamily: Font.bodyHeavy, fontSize: 9, lineHeight: 12 }}>
+                <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyHeavy, fontSize: 9, lineHeight: 12 }}>
                   LIVE
                 </Txt>
               </View>
@@ -365,7 +365,7 @@ function RoomPane({ room, hasDetails }: { room: LiveRoom; hasDetails: boolean })
           </Txt>
         </View>
         {!hasDetails && (
-          <Pressable onPress={() => setShowMembers((s) => !s)} style={[styles.ghostBtn, showMembers && { backgroundColor: E.ink }]}>
+          <Pressable onPress={() => setShowMembers((s) => !s)} style={[styles.ghostBtn, showMembers && { backgroundColor: E.inkFill }]}>
             <Ionicons name="people-outline" size={14} color={showMembers ? '#fff' : E.ink} />
             <Txt variant="caption" color={showMembers ? '#fff' : E.ink} style={styles.bold11}>
               Members
@@ -447,7 +447,7 @@ function RoomPane({ room, hasDetails }: { room: LiveRoom; hasDetails: boolean })
       <View style={styles.composer}>
         <Pressable
           onPress={() => setShowQuick((s) => !s)}
-          style={[styles.iconBtn, showQuick && { backgroundColor: E.ink }]}
+          style={[styles.iconBtn, showQuick && { backgroundColor: E.inkFill }]}
           accessibilityLabel="Quick replies">
           <Ionicons name="happy-outline" size={18} color={showQuick ? '#fff' : E.ink} />
         </Pressable>
@@ -507,8 +507,8 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 13, color: E.ink, outlineStyle: 'none' } as object,
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16 },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: LAVENDER },
-  filterOn: { backgroundColor: E.ink },
-  count: { minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  filterOn: { backgroundColor: E.inkFill },
+  count: { minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: E.card, alignItems: 'center', justifyContent: 'center' },
   countText: { fontFamily: Font.bodyBold, fontSize: 10, lineHeight: 13 },
   row: {
     flexDirection: 'row',
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
     borderBottomColor: E.line,
   },
   live: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: Radius.full, backgroundColor: E.lime },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.limeInk },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.onLime },
   ghostBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, backgroundColor: LAVENDER },
   members: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: E.card, borderBottomWidth: 1, borderBottomColor: E.line },
   memberChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 3, paddingRight: 10, paddingVertical: 3, borderRadius: Radius.full, backgroundColor: LAVENDER_BG },

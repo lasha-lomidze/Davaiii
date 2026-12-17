@@ -250,7 +250,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
                         <Image source={r.image} style={styles.thumb} contentFit="cover" />
                       ) : (
                         <View style={[styles.iconBox, r.kind === 'all' && { backgroundColor: E.lime }]}>
-                          <Ionicons name={ICONS[r.kind]} size={16} color={E.ink} />
+                          <Ionicons name={ICONS[r.kind]} size={16} color={r.kind === 'all' ? E.onLime : E.ink} />
                         </View>
                       )}
                       <View style={{ flex: 1, minWidth: 0 }}>

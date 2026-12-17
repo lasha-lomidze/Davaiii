@@ -132,7 +132,7 @@ function Pill({
   activeTone?: 'ink' | 'coral';
   onPress: () => void;
 }) {
-  const bg = active ? (activeTone === 'coral' ? E.coralFill : E.ink) : E.card;
+  const bg = active ? (activeTone === 'coral' ? E.coralFill : E.inkFill) : E.card;
   const fg = active ? '#fff' : E.ink;
   return (
     <Pressable onPress={onPress} style={[styles.pill, { backgroundColor: bg }, !active && styles.pillIdle]}>
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: Radius.full,
   },
-  toggleOn: { backgroundColor: E.ink },
+  toggleOn: { backgroundColor: E.inkFill },
 
   cats: { gap: 8, alignItems: 'center', paddingVertical: 2 },
   pill: {

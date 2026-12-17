@@ -35,8 +35,8 @@ import { StreetMap } from '@/components/street-map';
 import { E, Font, Radius } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 
-const LAVENDER = '#F1EEFA';
-const FIELD = '#F6F4FB';
+const LAVENDER = E.lavender;
+const FIELD = E.field;
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const canUpload = Platform.OS === 'web';
@@ -99,7 +99,7 @@ export function MobileHost({
             <Ionicons name="arrow-back" size={22} color={E.ink} />
           </Pressable>
           <View style={styles.headerIcon}>
-            <Ionicons name="people" size={16} color={E.ink} />
+            <Ionicons name="people" size={16} color={E.onLime} />
           </View>
           <Text style={styles.headerTitle}>Create Invite</Text>
         </View>
@@ -107,7 +107,7 @@ export function MobileHost({
         {bannerOpen && (
           <View style={styles.banner}>
             <View style={styles.bannerIcon}>
-              <Ionicons name="flash" size={16} color={E.ink} />
+              <Ionicons name="flash" size={16} color={E.onLime} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.bannerTitle}>Davai goes live instantly</Text>
@@ -266,7 +266,7 @@ export function MobileHost({
               accessibilityState={{ checked: draft.instant }}
               style={styles.admissionRow}>
               <View style={styles.admissionIcon}>
-                <Ionicons name="flash" size={16} color={E.ink} />
+                <Ionicons name="flash" size={16} color={E.onLime} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.admissionTitle}>Auto-Accept First-Come</Text>
@@ -708,7 +708,7 @@ function RoundBtn({
         lime && !disabled && styles.roundLime,
         disabled && { opacity: 0.4 },
       ]}>
-      <Ionicons name={icon} size={small ? 16 : 20} color={E.ink} />
+      <Ionicons name={icon} size={small ? 16 : 20} color={lime && !disabled ? E.onLime : E.ink} />
     </Pressable>
   );
 }
@@ -735,7 +735,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     borderRadius: 20,
-    backgroundColor: E.ink,
+    backgroundColor: E.night,
     boxShadow: '0px 10px 24px rgba(13, 14, 21, 0.22)',
   },
   bannerIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
@@ -808,7 +808,7 @@ const styles = StyleSheet.create({
     gap: 6,
     overflow: 'hidden',
   },
-  plus: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  plus: { width: 28, height: 28, borderRadius: 14, backgroundColor: E.card, alignItems: 'center', justifyContent: 'center' },
   extraText: { fontFamily: Font.bodyBold, fontSize: 11, color: E.inkMuted },
 
   field: {
@@ -824,7 +824,7 @@ const styles = StyleSheet.create({
     outlineStyle: 'none',
   } as object,
   textarea: { minHeight: 110, textAlignVertical: 'top', lineHeight: 22 },
-  fieldFocus: { borderColor: E.coral, backgroundColor: '#fff' },
+  fieldFocus: { borderColor: E.coral, backgroundColor: E.card },
   fieldError: { borderColor: 'rgba(219, 52, 23, 0.5)' },
   counter: { alignSelf: 'flex-end', fontFamily: Font.bodyBold, fontSize: 10, color: E.inkFaint, marginTop: -4 },
 
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Radius.full,
-    backgroundColor: '#fff',
+    backgroundColor: E.card,
     boxShadow: '0px 4px 12px rgba(13, 14, 21, 0.15)',
   },
   mapTagText: { fontFamily: Font.bodyBold, fontSize: 12, color: E.ink, flexShrink: 1 },
@@ -936,7 +936,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     backgroundColor: FIELD,
   },
-  chipOn: { backgroundColor: E.ink },
+  chipOn: { backgroundColor: E.inkFill },
   chipText: { fontFamily: Font.bodyBold, fontSize: 12, color: E.ink },
 
   costs: { flexDirection: 'row', gap: 8 },
@@ -978,7 +978,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingVertical: 12,
-    backgroundColor: 'rgba(248, 247, 244, 0.96)',
+    backgroundColor: E.navBg,
+    backdropFilter: 'saturate(180%) blur(16px)',
     borderTopWidth: 1,
     borderTopColor: E.line,
   },
@@ -990,7 +991,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     borderWidth: 1,
     borderColor: E.line,
-    backgroundColor: '#fff',
+    backgroundColor: E.card,
     boxShadow: '0px 8px 24px rgba(13, 14, 21, 0.12)',
   },
   previewBtn: {

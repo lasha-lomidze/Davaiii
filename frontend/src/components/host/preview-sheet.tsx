@@ -85,7 +85,7 @@ export function PreviewSheet({
                 return (
                   <View key={c.key} style={styles.check}>
                     <View style={[styles.checkIcon, msg ? styles.checkTodo : styles.checkDone]}>
-                      <Ionicons name={msg ? 'ellipse-outline' : 'checkmark'} size={11} color={msg ? E.coralInk : E.ink} />
+                      <Ionicons name={msg ? 'ellipse-outline' : 'checkmark'} size={11} color={msg ? E.coralInk : E.onLime} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Txt variant="caption" style={{ fontFamily: Font.bodyBold }} color={msg ? E.ink : E.inkMuted}>
@@ -122,14 +122,14 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(13, 14, 21, 0.5)' },
   sheet: {
-    backgroundColor: '#F7F6FB',
+    backgroundColor: E.lavenderBg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingTop: 8,
   },
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: E.lineStrong, marginBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 10 },
-  close: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#ECEBF4', alignItems: 'center', justifyContent: 'center' },
+  close: { width: 34, height: 34, borderRadius: 17, backgroundColor: E.lavender, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 16, paddingBottom: 12, gap: 14 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checklist: { gap: 10, padding: 14, borderRadius: 20, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
@@ -161,6 +161,6 @@ const styles = StyleSheet.create({
     backgroundColor: E.coralFill,
     boxShadow: '0px 8px 18px -6px rgba(219, 52, 23, 0.6)',
   },
-  launchTodo: { backgroundColor: E.ink, boxShadow: 'none' },
+  launchTodo: { backgroundColor: E.inkFill, boxShadow: 'none' },
   launchText: { fontFamily: Font.bodyBold, fontSize: 15, color: '#fff' },
 });

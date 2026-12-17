@@ -61,7 +61,7 @@ function CreatedBanner({ e, onShare, shareNote }: { e: FeedEvent; onShare: () =>
   return (
     <View style={styles.created}>
       <View style={styles.createdIcon}>
-        <Ionicons name="rocket" size={18} color={E.ink} />
+        <Ionicons name="rocket" size={18} color={E.onLime} />
       </View>
       <View style={{ flex: 1, minWidth: 180, gap: 2 }}>
         <Txt variant="md">Your Davai is live!</Txt>
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   },
   crumb: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
 
-  hero: { borderRadius: Radius.card, overflow: 'hidden', backgroundColor: '#2A1F3D' },
+  hero: { borderRadius: Radius.card, overflow: 'hidden', backgroundColor: E.media },
   heroShade: {
     ...StyleSheet.absoluteFill,
     // Darken the bottom so the meeting-point text stays readable on any photo.
@@ -433,7 +433,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingVertical: 12,
-    backgroundColor: 'rgba(255,255,255,0.96)',
+    backgroundColor: E.navBg,
+    backdropFilter: 'saturate(180%) blur(16px)',
     borderTopWidth: 1,
     borderTopColor: E.line,
     boxShadow: '0 -8px 24px rgba(13, 14, 21, 0.06)',
@@ -447,7 +448,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  barFloating: { left: 12, right: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 26, borderWidth: 1, borderColor: E.line, backgroundColor: '#fff', boxShadow: '0 8px 24px rgba(13, 14, 21, 0.12)' },
+  barFloating: { left: 12, right: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 26, borderWidth: 1, borderColor: E.line, backgroundColor: E.card, boxShadow: '0 8px 24px rgba(13, 14, 21, 0.12)' },
   barPrice: { alignItems: 'flex-end', paddingRight: 4 },
   notFound: { alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
 });

@@ -111,7 +111,7 @@ export function SwipeFeed() {
             {(open) => (
               <View style={styles.pill}>
                 <View style={styles.pillIcon}>
-                  <Ionicons name="flash" size={12} color={E.ink} />
+                  <Ionicons name="flash" size={12} color={E.onLime} />
                 </View>
                 <Txt variant="caption" style={styles.pillText} numberOfLines={1}>
                   {category ? vibeLabel(category) : 'Categories'}
@@ -174,7 +174,7 @@ export function SwipeFeed() {
             <Ionicons
               name={last.dir === -1 ? 'close' : last.next === 'requested' ? 'hourglass-outline' : 'checkmark'}
               size={15}
-              color={last.dir === 1 ? E.ink : '#fff'}
+              color={last.dir === 1 ? E.onLime : '#fff'}
             />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -186,7 +186,7 @@ export function SwipeFeed() {
             </Text>
           </View>
           <Pressable onPress={undo} hitSlop={10} style={styles.toastUndo} accessibilityRole="button" accessibilityLabel="Undo last swipe">
-            <Ionicons name="arrow-undo" size={14} color={E.ink} />
+            <Ionicons name="arrow-undo" size={14} color={E.onLime} />
             <Text style={styles.toastUndoText}>Undo</Text>
           </Pressable>
         </View>
@@ -340,7 +340,7 @@ const DeckItem = memo(function DeckItem({
                 </View>
               ))}
               <View style={styles.limeTag}>
-                <Txt variant="caption" color={E.ink} style={{ fontFamily: Font.bodyBold }}>
+                <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyBold }}>
                   {details.tagline}
                 </Txt>
               </View>
@@ -362,7 +362,7 @@ const DeckItem = memo(function DeckItem({
           style={[styles.actionXs, saved && { backgroundColor: E.lime }]}
           onPress={toggleSaved}
           accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
-          <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={E.ink} />
+          <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={saved ? E.onLime : E.ink} />
         </Pressable>
       </View>
       <View style={styles.hints}>
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   count: { minWidth: 28, height: 28, borderRadius: 14, backgroundColor: E.inkTint, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: E.card, borderWidth: 1, borderColor: E.line, alignItems: 'center', justifyContent: 'center', ...shadow },
 
-  card: { marginHorizontal: 16, borderRadius: Radius.card, overflow: 'hidden', backgroundColor: '#2A1F3D', ...shadow, shadowOpacity: 0.18, shadowRadius: 20 },
+  card: { marginHorizontal: 16, borderRadius: Radius.card, overflow: 'hidden', backgroundColor: E.media, ...shadow, shadowOpacity: 0.18, shadowRadius: 20 },
   shadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 140 },
   shadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '65%' },
   cardTop: { position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
@@ -565,11 +565,11 @@ const styles = StyleSheet.create({
   cardBottom: { position: 'absolute', left: 14, right: 14, bottom: 46, gap: 10 },
   metaRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   hostBadge: { backgroundColor: E.lime, borderRadius: Radius.full, paddingHorizontal: 6, paddingVertical: 1 },
-  hostBadgeText: { fontFamily: Font.bodyBold, fontSize: 10, color: E.ink },
+  hostBadgeText: { fontFamily: Font.bodyBold, fontSize: 10, color: E.onLime },
   title: { fontFamily: Font.display, fontSize: 30, lineHeight: 33, color: '#fff', letterSpacing: -0.4 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   limeTag: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.lime },
-  stamp: { position: 'absolute', top: 70, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, borderWidth: 3, backgroundColor: 'rgba(255,255,255,0.85)' },
+  stamp: { position: 'absolute', top: 70, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, borderWidth: 3, backgroundColor: E.glass },
   stampJoin: { left: 20, borderColor: E.lime, transform: [{ rotate: '-12deg' }] },
   stampPass: { right: 20, borderColor: E.coral, transform: [{ rotate: '12deg' }] },
   stampText: { fontFamily: Font.display, fontSize: 26, letterSpacing: 2 },
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
   capTrack: { height: 6, borderRadius: 3, backgroundColor: E.inkTint, overflow: 'hidden' },
   capFill: { height: '100%', borderRadius: 3, backgroundColor: E.coralFill },
   spotChip: { position: 'absolute', left: 12, bottom: 22, maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: E.card, paddingHorizontal: 14, paddingVertical: 9, borderRadius: Radius.full, ...shadow },
-  mapOpen: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: E.ink },
+  mapOpen: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: E.inkFill },
   lockRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.lime, marginTop: 7 },
@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
     paddingLeft: 12,
     paddingRight: 10,
     borderRadius: 20,
-    backgroundColor: E.ink,
+    backgroundColor: E.night,
     ...shadow,
     shadowOpacity: 0.25,
     shadowRadius: 16,
@@ -617,6 +617,6 @@ const styles = StyleSheet.create({
   toastTitle: { fontFamily: Font.bodyBold, fontSize: 14, color: '#fff' },
   toastSub: { fontFamily: Font.body, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
   toastUndo: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: E.lime },
-  toastUndoText: { fontFamily: Font.bodyBold, fontSize: 13, color: E.ink },
+  toastUndoText: { fontFamily: Font.bodyBold, fontSize: 13, color: E.onLime },
   resetBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: Radius.full, backgroundColor: E.coralFill },
 });

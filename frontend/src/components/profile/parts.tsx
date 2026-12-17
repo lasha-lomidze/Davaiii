@@ -526,7 +526,7 @@ export function Kudos({ p, columns }: { p: Profile; columns: number }) {
 export function GearCard({ p }: { p: Profile }) {
   if (!p.gear) return null;
   return (
-    <Card style={[styles.pad, { backgroundColor: E.ink, borderColor: E.ink }]}>
+    <Card style={[styles.pad, { backgroundColor: E.night, borderColor: E.line }]}>
       <View style={{ gap: 4 }}>
         <Txt variant="label" color={E.lime}>
           Sound & setup spec
@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
     borderColor: E.line,
     boxShadow: Glow.card,
   },
-  pulseOn: { borderColor: 'rgba(81, 102, 0, 0.3)', backgroundColor: '#FBFFEC' },
+  pulseOn: { borderColor: 'rgba(81, 102, 0, 0.3)', backgroundColor: E.limeSoft },
   track: { width: 40, height: 22, borderRadius: 11, backgroundColor: E.lineStrong, padding: 2 },
   trackOn: { backgroundColor: E.limeInk },
   thumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' },
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     backgroundColor: E.lime,
     borderWidth: 3,
-    borderColor: '#fff',
+    borderColor: E.card,
   },
   stats: {
     flexDirection: 'row',
@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: E.line,
-    backgroundColor: '#FFFDFB',
+    backgroundColor: E.card,
     height: '100%',
   },
   quote: { fontStyle: 'italic', fontFamily: Font.bodySemi },
@@ -858,7 +858,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1.5,
     borderColor: E.line,
-    backgroundColor: '#fff',
+    backgroundColor: E.field,
     outlineStyle: 'none',
   } as object,
   inputBare: { fontFamily: Font.bodySemi, fontSize: 15, color: E.ink, outlineStyle: 'none' } as object,

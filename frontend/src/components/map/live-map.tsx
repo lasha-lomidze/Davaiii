@@ -27,8 +27,8 @@ import { useJoin } from '@/hooks/use-social';
 type TimeFilter = 'now' | 'next2h' | 'tonight';
 type SortKey = 'nearest' | 'soonest' | 'spots';
 
-const LAVENDER = '#ECEBF4';
-const LAVENDER_BG = '#F7F6FB';
+const LAVENDER = E.lavender;
+const LAVENDER_BG = E.lavenderBg;
 const RADII = [1, 2, 5, null] as const;
 type RadiusKm = (typeof RADII)[number];
 
@@ -229,7 +229,7 @@ export function LiveMap() {
           </View>
           <View style={styles.radar}>
             <View style={styles.radarDot} />
-            <Txt variant="caption" style={{ fontFamily: Font.bodyHeavy, fontSize: 10 }}>
+            <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyHeavy, fontSize: 10 }}>
               {liveCount} LIVE
             </Txt>
           </View>
@@ -399,9 +399,9 @@ function DropInButton({ e, strong, wide }: { e: FeedEvent; strong: boolean; wide
       <Ionicons
         name={done ? (join === 'joined' ? 'checkmark' : 'hourglass-outline') : e.instant ? 'flash' : 'hand-left-outline'}
         size={12}
-        color={strong && !done ? '#fff' : E.ink}
+        color={strong && !done ? '#fff' : done ? E.onLime : E.ink}
       />
-      <Txt variant="caption" color={strong && !done ? '#fff' : E.ink} style={styles.bold}>
+      <Txt variant="caption" color={strong && !done ? '#fff' : done ? E.onLime : E.ink} style={styles.bold}>
         {isMine ? 'Manage' : join === 'joined' ? 'You’re in' : join === 'requested' ? 'Requested' : e.instant ? 'Drop In' : 'Ask to join'}
       </Txt>
     </Pressable>
@@ -512,8 +512,8 @@ function MapPreview({
         <View style={styles.previewMedia}>
           <Image source={e.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
           <View style={[styles.mediaTag, start.live && { backgroundColor: E.lime }]}>
-            {start.live && <View style={styles.liveDot} />}
-            <Txt variant="caption" style={{ fontFamily: Font.bodyBold, fontSize: 10 }}>
+            {start.live && <View style={[styles.liveDot, { backgroundColor: E.onLime }]} />}
+            <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyBold, fontSize: 10 }}>
               {start.text}
             </Txt>
           </View>
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: E.lineStrong,
   },
-  chipDark: { backgroundColor: E.ink, borderColor: E.ink },
+  chipDark: { backgroundColor: E.inkFill, borderColor: E.inkFill },
   chipCoral: { backgroundColor: E.coralFill, borderColor: E.coralFill },
   divider: { width: 1, height: 22, backgroundColor: E.lineStrong, marginHorizontal: 4 },
   radius: { backgroundColor: LAVENDER_BG },
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   listHead: { gap: 12, padding: 18, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: E.line, marginBottom: 10 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   radar: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, backgroundColor: E.lime },
-  radarDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: E.limeInk },
+  radarDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: E.onLime },
   hoodPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -633,8 +633,8 @@ const styles = StyleSheet.create({
   sortOn: { backgroundColor: E.card, boxShadow: '0px 1px 4px rgba(13, 14, 21, 0.1)' },
 
   card: { gap: 8, padding: 14, borderRadius: 22, backgroundColor: E.card, borderWidth: 1.5, borderColor: E.line, cursor: 'pointer' } as object,
-  cardHover: { borderColor: 'rgba(123, 77, 255, 0.35)', backgroundColor: '#FCFBFF' },
-  cardOn: { borderColor: E.coral, backgroundColor: '#FFF8F6', boxShadow: '0px 10px 24px -8px rgba(255, 77, 46, 0.35)' },
+  cardHover: { borderColor: 'rgba(123, 77, 255, 0.35)', backgroundColor: E.hover },
+  cardOn: { borderColor: E.coral, backgroundColor: E.selected, boxShadow: '0px 10px 24px -8px rgba(255, 77, 46, 0.35)' },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cardTitle: { fontSize: 17, lineHeight: 22 },
   cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
@@ -656,7 +656,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.94)',
+    backgroundColor: E.glass,
     boxShadow: '0px 4px 12px rgba(13, 14, 21, 0.1)',
   },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
     backgroundColor: E.card,
     boxShadow: '0px 12px 32px rgba(13, 14, 21, 0.22)',
   },
-  previewMedia: { width: 110, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2A1F3D' },
+  previewMedia: { width: 110, borderRadius: 16, overflow: 'hidden', backgroundColor: E.media },
   mediaTag: {
     position: 'absolute',
     left: 6,

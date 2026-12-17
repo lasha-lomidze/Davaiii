@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import AppTabs from '@/components/app-tabs';
+import { syncColorModeToDocument, useColorMode } from '@/hooks/use-color-mode';
 
 // On the phone, keep the splash screen up until the brand fonts are ready. Text laid out in the
 // fallback font isn't re-measured when the wider display font swaps in, which clipped the
@@ -33,6 +34,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready && Platform.OS !== 'web') SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
+
+  // Web: light by default, dark when chosen in the navbar (remembered across visits).
+  const { mode } = useColorMode();
+  useEffect(() => {
+    syncColorModeToDocument();
+  }, [mode]);
 
   // The web build renders immediately (static pages); text swaps to the brand fonts once they load.
   if (!ready && Platform.OS !== 'web') return null;

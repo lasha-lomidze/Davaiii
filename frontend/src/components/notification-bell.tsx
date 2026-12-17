@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { lastTime, markAllRead, preview, useRooms } from '@/components/chat/data';
 import { REQUESTS, useInbox } from '@/components/inbox/data';
 import { Avatar, Txt } from '@/components/landing/ui';
-import { E, Font, Radius } from '@/constants/electric';
+import { E, Font, Glow, Radius } from '@/constants/electric';
 
 /** Navbar bell: pending join requests and unread chats, one click from each. */
 export function NotificationBell() {
@@ -27,7 +27,7 @@ export function NotificationBell() {
       <Pressable
         onPress={() => setOpen((o) => !o)}
         accessibilityLabel={`Notifications${count ? `, ${count} new` : ''}`}
-        style={({ hovered }) => [styles.bell, (hovered || open) && { backgroundColor: '#F2EEF9' }]}>
+        style={({ hovered }) => [styles.bell, (hovered || open) && { backgroundColor: E.lavender }]}>
         <Ionicons name={open ? 'notifications' : 'notifications-outline'} size={18} color={E.ink} />
         {count > 0 && (
           <View style={styles.badge}>
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: E.coralFill,
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: E.navActive,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -152,12 +152,12 @@ const styles = StyleSheet.create({
     backgroundColor: E.card,
     borderWidth: 1,
     borderColor: E.line,
-    boxShadow: '0px 18px 40px rgba(13, 14, 21, 0.16)',
+    boxShadow: Glow.float,
   },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10 },
   empty: { alignItems: 'center', gap: 6, padding: 20 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
-  itemHover: { backgroundColor: '#F7F6FB' },
+  itemHover: { backgroundColor: E.inkTint },
   chatIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: E.violetSoft, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   footer: {
@@ -169,6 +169,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
     paddingVertical: 10,
     borderRadius: Radius.full,
-    backgroundColor: '#F7F6FB',
+    backgroundColor: E.lavender,
   },
 });

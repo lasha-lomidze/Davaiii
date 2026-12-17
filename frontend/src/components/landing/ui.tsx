@@ -100,12 +100,12 @@ export function Grid({
 type ChipTone = 'live' | 'coral' | 'vibe' | 'ink' | 'soft' | 'glass';
 
 const chipTones: Record<ChipTone, { bg: string; fg: string; border?: string }> = {
-  live: { bg: E.lime, fg: E.ink },
+  live: { bg: E.lime, fg: E.onLime },
   coral: { bg: E.coralSoft, fg: E.coralInk },
   vibe: { bg: E.violetSoft, fg: E.violetInk },
-  ink: { bg: E.ink, fg: '#fff' },
+  ink: { bg: E.inkFill, fg: '#fff' },
   soft: { bg: E.inkTint, fg: E.inkMuted },
-  glass: { bg: 'rgba(255,255,255,0.88)', fg: E.ink },
+  glass: { bg: E.glass, fg: E.ink },
 };
 
 export function Chip({
@@ -124,7 +124,7 @@ export function Chip({
   const t = chipTones[tone];
   return (
     <View style={[styles.chip, { backgroundColor: t.bg }, style]}>
-      {dot && <PulseDot color={tone === 'live' ? E.ink : tone === 'ink' ? E.lime : t.fg} />}
+      {dot && <PulseDot color={tone === 'live' ? E.onLime : tone === 'ink' ? E.lime : t.fg} />}
       {icon && <Ionicons name={icon} size={11} color={t.fg} />}
       <Text style={[styles.ticket, { color: t.fg }]}>{label}</Text>
     </View>
@@ -171,7 +171,7 @@ export function Button({
   size?: 'sm' | 'md' | 'lg';
   style?: StyleProp<ViewStyle>;
 }) {
-  const fg = kind === 'primary' || kind === 'ink' || kind === 'glassDark' ? '#fff' : E.ink;
+  const fg = kind === 'primary' || kind === 'ink' || kind === 'glassDark' ? '#fff' : kind === 'live' ? E.onLime : E.ink;
   const pad = size === 'sm' ? styles.btnSm : size === 'lg' ? styles.btnLg : styles.btnMd;
   return (
     <Pressable
@@ -199,8 +199,8 @@ export function Button({
 const buttonKinds: Record<ButtonKind, ViewStyle> = {
   primary: { backgroundColor: E.coralFill },
   live: { backgroundColor: E.lime },
-  ghost: { backgroundColor: 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: E.lineStrong },
-  ink: { backgroundColor: E.ink },
+  ghost: { backgroundColor: E.inkTint, borderWidth: 1, borderColor: E.lineStrong },
+  ink: { backgroundColor: E.inkFill },
   glassDark: { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
 };
 
@@ -245,12 +245,12 @@ export function Avatar({ name, size = 32, ring }: { name: string; size?: number;
         borderWidth: ring ? 2 : 0,
         borderColor: ring,
       }}>
-      <Text style={{ fontFamily: Font.bodyHeavy, fontSize: size * 0.36, color: E.ink }}>{initials}</Text>
+      <Text style={{ fontFamily: Font.bodyHeavy, fontSize: size * 0.36, color: E.onLime }}>{initials}</Text>
     </View>
   );
 }
 
-export function AvatarStack({ names, size = 28, ring = '#fff' }: { names: string[]; size?: number; ring?: string }) {
+export function AvatarStack({ names, size = 28, ring = E.card }: { names: string[]; size?: number; ring?: string }) {
   return (
     <View style={{ flexDirection: 'row' }}>
       {names.map((n, i) => (

@@ -75,7 +75,7 @@ function DropInCard({ item }: { item: DropIn }) {
           styles.card,
           hovered && {
             transform: [{ translateY: -4 }, { rotate: '-0.4deg' }],
-            borderColor: 'rgba(13, 14, 21, 0.15)',
+            borderColor: E.lineStrong,
             boxShadow: Glow.cardHover,
           },
         ];
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     gap: 16,
     height: '100%',
   },
-  media: { height: 200, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A1F3D' },
+  media: { height: 200, borderRadius: 20, overflow: 'hidden', backgroundColor: E.media },
   mediaShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(13, 14, 21, 0.12)' },
   mediaTop: {
     position: 'absolute',
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.88)',
+    backgroundColor: E.glass,
     alignItems: 'center',
     justifyContent: 'center',
   },

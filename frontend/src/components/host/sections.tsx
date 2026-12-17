@@ -224,7 +224,7 @@ function Stepper({
         disabled={plusDisabled}
         style={[styles.stepBtn, !plusDisabled && styles.stepPlus]}
         accessibilityLabel="Increase">
-        <Ionicons name="add" size={18} color={plusDisabled ? E.inkFaint : E.ink} />
+        <Ionicons name="add" size={18} color={plusDisabled ? E.inkFaint : E.onLime} />
       </Pressable>
     </View>
   );
@@ -250,7 +250,7 @@ function ToggleRow({
       accessibilityState={{ checked: value }}
       style={[styles.toggleRow, value && styles.toggleRowOn]}>
       <View style={[styles.toggleIcon, value && { backgroundColor: E.lime }]}>
-        <Ionicons name={icon} size={16} color={E.ink} />
+        <Ionicons name={icon} size={16} color={value ? E.onLime : E.ink} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
@@ -512,7 +512,7 @@ export function Basics({ draft, set, errors, compact }: SectionProps) {
                   <Image source={url} style={StyleSheet.absoluteFill} contentFit="cover" />
                   {on && (
                     <View style={styles.presetCheck}>
-                      <Ionicons name="checkmark" size={12} color={E.ink} />
+                      <Ionicons name="checkmark" size={12} color={E.onLime} />
                     </View>
                   )}
                 </Pressable>
@@ -828,11 +828,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1.5,
     borderColor: E.line,
-    backgroundColor: '#FBFAF8',
+    backgroundColor: E.field,
     outlineStyle: 'none',
   } as object,
   textarea: { minHeight: 110, textAlignVertical: 'top', lineHeight: 22 },
-  inputFocus: { borderColor: E.coral, backgroundColor: '#fff', boxShadow: '0 0 0 3px rgba(255, 77, 46, 0.15)' },
+  inputFocus: { borderColor: E.coral, backgroundColor: E.card, boxShadow: '0 0 0 3px rgba(255, 77, 46, 0.15)' },
   inputError: { borderColor: 'rgba(219, 52, 23, 0.5)' },
   select: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 
@@ -856,7 +856,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: 'rgba(219, 52, 23, 0.35)',
-    backgroundColor: '#FFF6F3',
+    backgroundColor: E.coralSoft,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
@@ -866,7 +866,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#fff',
+    backgroundColor: E.card,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: Glow.card,
@@ -921,7 +921,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1.5,
     borderColor: E.line,
-    backgroundColor: '#FBFAF8',
+    backgroundColor: E.field,
   },
   segmentOn: { borderColor: E.limeInk, backgroundColor: E.limeSoft },
 
@@ -931,7 +931,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1.5,
     borderColor: E.line,
-    backgroundColor: '#FBFAF8',
+    backgroundColor: E.field,
   },
   quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   quickChip: {
@@ -942,7 +942,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: E.line,
   },
-  quickChipOn: { backgroundColor: E.ink, borderColor: E.ink },
+  quickChipOn: { backgroundColor: E.inkFill, borderColor: E.inkFill },
   calHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   calNav: {
     width: 32,
@@ -969,7 +969,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1.5,
     borderColor: E.line,
-    backgroundColor: '#FBFAF8',
+    backgroundColor: E.field,
   },
   stepBtn: {
     width: 40,
@@ -990,7 +990,7 @@ const styles = StyleSheet.create({
     minWidth: 48,
     alignItems: 'center',
   },
-  durOn: { backgroundColor: E.ink },
+  durOn: { backgroundColor: E.inkFill },
 
   mapNote: {
     position: 'absolute',
@@ -1002,7 +1002,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: E.glass,
     boxShadow: Glow.card,
   },
 
@@ -1038,7 +1038,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1.5,
     borderColor: E.line,
-    backgroundColor: '#FBFAF8',
+    backgroundColor: E.field,
   },
   costOn: { backgroundColor: E.coralFill, borderColor: E.coralFill, boxShadow: Glow.coral },
 });

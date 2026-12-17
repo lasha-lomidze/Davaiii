@@ -247,8 +247,8 @@ export function AboutPage() {
                 <View style={styles.hubMedia}>
                   <Image source={h.list[0].image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
                   <View style={[styles.hubBadge, h.live > 0 && { backgroundColor: E.lime }]}>
-                    {h.live > 0 && <View style={styles.liveDot} />}
-                    <Txt variant="caption" style={{ fontFamily: Font.bodyHeavy, fontSize: 10 }}>
+                    {h.live > 0 && <View style={[styles.liveDot, { backgroundColor: E.onLime }]} />}
+                    <Txt variant="caption" color={h.live > 0 ? E.onLime : E.ink} style={{ fontFamily: Font.bodyHeavy, fontSize: 10 }}>
                       {h.live > 0 ? `${h.live} LIVE NOW` : 'UPCOMING'}
                     </Txt>
                   </View>
@@ -336,7 +336,7 @@ function HeroEventCard({ e }: { e: FeedEvent }) {
     <Pressable onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })} style={styles.heroCard} accessibilityRole="link">
       <View style={[styles.inline, { gap: 6 }]}>
         <View style={[styles.miniTag, { backgroundColor: live ? E.lime : E.coralSoft }]}>
-          <Txt variant="caption" color={live ? E.ink : E.coralInk} style={{ fontFamily: Font.bodyHeavy, fontSize: 9 }}>
+          <Txt variant="caption" color={live ? E.onLime : E.coralInk} style={{ fontFamily: Font.bodyHeavy, fontSize: 9 }}>
             {live ? 'LIVE NOW' : e.startsIn < 60 ? `IN ${e.startsIn} MIN` : e.time.toUpperCase()}
           </Txt>
         </View>
@@ -358,7 +358,7 @@ function HeroEventCard({ e }: { e: FeedEvent }) {
             setJoin(join === 'idle' ? (e.instant ? 'joined' : 'requested') : 'idle');
           }}
           style={[styles.miniJoin, join !== 'idle' && { backgroundColor: E.lime }]}>
-          <Txt variant="caption" color={join === 'idle' ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
+          <Txt variant="caption" color={join === 'idle' ? '#fff' : E.onLime} style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
             {join === 'joined' ? 'You’re in' : join === 'requested' ? 'Requested' : 'I’m in'}
           </Txt>
         </Pressable>
@@ -410,8 +410,8 @@ function KudosSpotlight({ hosts, style }: { hosts: FeedEvent[]; style?: object }
           onPress={() => setGiven((g) => (gave ? g.filter((x) => x !== host.host) : [...g, host.host]))}
           style={[styles.kudosBtn, gave && { backgroundColor: E.lime }]}
           accessibilityLabel={gave ? 'Take back kudos' : `Give ${host.host} kudos`}>
-          <Ionicons name={gave ? 'heart' : 'heart-outline'} size={14} color={E.ink} />
-          <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+          <Ionicons name={gave ? 'heart' : 'heart-outline'} size={14} color={E.onLime} />
+          <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyBold }}>
             {gave ? 'Sent' : 'Kudos'}
           </Txt>
         </Pressable>
@@ -485,14 +485,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     transform: [{ rotate: '5deg' }],
     opacity: 0.85,
-    backgroundColor: '#2A1F3D',
+    backgroundColor: E.media,
   },
   frontPhoto: {
     width: '82%',
     height: 340,
     borderRadius: 28,
     overflow: 'hidden',
-    backgroundColor: '#2A1F3D',
+    backgroundColor: E.media,
     boxShadow: '0px 24px 48px rgba(13, 14, 21, 0.2)',
     transform: [{ rotate: '-2deg' }],
   },
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: E.glass,
   },
   heroCard: {
     position: 'absolute',
@@ -534,9 +534,9 @@ const styles = StyleSheet.create({
   trustRow: { flexDirection: 'row', gap: 20, alignItems: 'stretch' },
   trustCard: { padding: 28, gap: 14 },
   safetyGrid: { flexDirection: 'row', gap: 12, marginTop: 6 },
-  safetyTile: { flex: 1, gap: 6, padding: 14, borderRadius: 18, backgroundColor: '#F7F6FB', borderWidth: 1, borderColor: E.line },
+  safetyTile: { flex: 1, gap: 6, padding: 14, borderRadius: 18, backgroundColor: E.lavenderBg, borderWidth: 1, borderColor: E.line },
   safetyIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: E.violetSoft, alignItems: 'center', justifyContent: 'center' },
-  kudos: { padding: 28, gap: 16, borderRadius: Radius.card, backgroundColor: E.ink, overflow: 'hidden' },
+  kudos: { padding: 28, gap: 16, borderRadius: Radius.card, backgroundColor: E.night, borderWidth: 1, borderColor: E.line, overflow: 'hidden' },
   kudosGlow: {
     position: 'absolute',
     top: -140,
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
 
   hubCard: { borderRadius: Radius.card, overflow: 'hidden', backgroundColor: E.card, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card, height: '100%' },
   hubHover: { boxShadow: Glow.cardHover, transform: [{ translateY: -3 }] },
-  hubMedia: { height: 180, backgroundColor: '#2A1F3D' },
+  hubMedia: { height: 180, backgroundColor: E.media },
   hubBadge: {
     position: 'absolute',
     top: 12,
@@ -575,15 +575,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: E.glass,
   },
   hubBody: { padding: 18, gap: 6 },
 
   faqRow: { flexDirection: 'row', gap: 40, alignItems: 'flex-start' },
   faq: { padding: 18, borderRadius: 20, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
   faqOpen: { borderColor: 'rgba(255, 77, 46, 0.3)', boxShadow: Glow.card },
-  faqIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#ECEBF4', alignItems: 'center', justifyContent: 'center' },
+  faqIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: E.lavender, alignItems: 'center', justifyContent: 'center' },
 
-  cta: { flexDirection: 'row', alignItems: 'center', gap: 32, borderRadius: Radius.xl, backgroundColor: E.ink, overflow: 'hidden' },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 32, borderRadius: Radius.xl, backgroundColor: E.night, borderWidth: 1, borderColor: E.line, overflow: 'hidden' },
   glow: { position: 'absolute', width: 420, height: 420, borderRadius: 420, filter: 'blur(90px)' } as object,
 });

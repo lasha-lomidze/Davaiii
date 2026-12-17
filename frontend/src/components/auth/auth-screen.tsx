@@ -57,7 +57,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             <View style={styles.story}>
               <View style={styles.storyTop}>
                 <View style={styles.storyIcon}>
-                  <Ionicons name="sparkles" size={18} color={E.ink} />
+                  <Ionicons name="sparkles" size={18} color={E.onLime} />
                 </View>
                 <Text style={styles.storyLabel}>GOOD PEOPLE. GOOD PLANS.</Text>
               </View>
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     minHeight: 610,
     padding: 40,
     justifyContent: 'space-between',
-    backgroundColor: '#FFE7DD',
+    backgroundColor: E.peach,
   },
   storyTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   storyIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   storyAccent: { color: E.coralInk },
   storyDescription: { maxWidth: 310, fontFamily: Font.body, fontSize: 15, lineHeight: 25, color: E.inkMuted },
   storyBottom: { alignItems: 'flex-start', gap: 14 },
-  storyBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 99 },
+  storyBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: E.card, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 99 },
   storyBadgeText: { fontFamily: Font.bodyBold, fontSize: 12, color: E.ink },
   storyFootnote: { fontFamily: Font.body, fontSize: 12, color: E.inkMuted },
   form: { flex: 1, justifyContent: 'center', padding: 48 },

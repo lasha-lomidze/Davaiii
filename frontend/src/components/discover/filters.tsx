@@ -193,7 +193,7 @@ export function Filters({
 
       <View style={styles.promo}>
         <View style={styles.promoIcon}>
-          <Ionicons name="flash" size={16} color={E.ink} />
+          <Ionicons name="flash" size={16} color={E.onLime} />
         </View>
         <Txt variant="label" color={E.coralInk}>
           Got an empty evening?
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 20,
     borderRadius: Radius.lg,
-    backgroundColor: '#FFF0EC',
+    backgroundColor: E.coralSoft,
     borderWidth: 1,
     borderColor: 'rgba(255, 77, 46, 0.18)',
     alignItems: 'flex-start',

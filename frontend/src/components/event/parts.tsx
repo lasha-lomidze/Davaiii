@@ -405,8 +405,8 @@ export function JoinButton({
   if (e.host === 'You') {
     return (
       <View style={[styles.joinState, styles.joined, compact && { flex: 1 }]}>
-        <Ionicons name="star" size={16} color={E.ink} />
-        <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+        <Ionicons name="star" size={16} color={E.onLime} />
+        <Txt variant="bodySm" color={E.onLime} style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
           You’re hosting this Davai
         </Txt>
       </View>
@@ -420,9 +420,9 @@ export function JoinButton({
           <Ionicons
             name={joined ? 'checkmark-circle' : 'hourglass-outline'}
             size={18}
-            color={joined ? E.ink : '#fff'}
+            color={joined ? E.onLime : '#fff'}
           />
-          <Txt variant="bodySm" color={joined ? E.ink : '#fff'} style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+          <Txt variant="bodySm" color={joined ? E.onLime : '#fff'} style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
             {joined ? 'You’re in! See you there' : compact ? 'Requested' : 'Drop-in Requested! (Awaiting host)'}
           </Txt>
         </View>
@@ -579,7 +579,7 @@ export function NeighborhoodMap({
           <>
             <View style={styles.entryCard} pointerEvents="none">
               <View style={[styles.entryIcon, !joined && { backgroundColor: E.inkTint }]}>
-                <Ionicons name={joined ? 'key' : 'lock-closed'} size={16} color={E.ink} />
+                <Ionicons name={joined ? 'key' : 'lock-closed'} size={16} color={joined ? E.onLime : E.ink} />
               </View>
               <View style={{ flexShrink: 1 }}>
                 <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
@@ -820,7 +820,7 @@ const styles = StyleSheet.create({
     padding: 10,
     paddingRight: 14,
     borderRadius: Radius.md,
-    backgroundColor: 'rgba(255,255,255,0.96)',
+    backgroundColor: E.glass,
     boxShadow: Glow.card,
   },
   entryIcon: {
@@ -841,7 +841,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: Radius.full,
-    backgroundColor: E.ink,
+    backgroundColor: E.inkFill,
   },
   arrival: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   arrivalItem: {
