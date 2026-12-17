@@ -89,6 +89,9 @@ function switchWebTheme(mode: ColorMode, origin?: SwitchOrigin) {
 
 /** The theme the native app is switching to (drives the full-screen cross-fade), if any. */
 let pending: ColorMode | null = null;
+let pendingOrigin: SwitchOrigin | null = null;
+/** Where on screen the pending switch was tapped (the reveal grows from there), if known. */
+export const getPendingOrigin = () => pendingOrigin;
 const pendingListeners = new Set<() => void>();
 
 export function usePendingColorMode() {
@@ -119,7 +122,8 @@ export function setColorMode(mode: ColorMode, origin?: SwitchOrigin) {
     return;
   }
   if (pending || mode === nativeMode) return;
-  pending = mode; // <ThemeTransition /> fades the screen, saves the choice and reloads.
+  pendingOrigin = origin ?? null;
+  pending = mode; // <ThemeTransition /> reveals the new theme, saves the choice and reloads.
   pendingListeners.forEach((l) => l());
 }
 

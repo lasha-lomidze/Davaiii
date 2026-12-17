@@ -3,21 +3,70 @@
 import { Ionicons } from '@expo/vector-icons';
 import { reloadAppAsync } from 'expo';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Font, nativeMode } from '@/constants/electric';
 import { darkPalette, lightPalette } from '@/constants/palette';
 import { readStoredTheme, writeStoredTheme } from '@/constants/theme-storage';
-import { type ColorMode, usePendingColorMode } from '@/hooks/use-color-mode';
+import { type ColorMode, getPendingOrigin, usePendingColorMode } from '@/hooks/use-color-mode';
 
 /** A switch made this recently means we just reloaded into the new theme: fade in from the veil. */
 const JUST_SWITCHED_MS = 8000;
 
-function Veil({ mode, opacity, iconScale }: { mode: ColorMode; opacity: Animated.Value; iconScale: Animated.AnimatedInterpolation<number> }) {
+type Circle = { left: number; top: number; size: number; scale: Animated.AnimatedInterpolation<number> };
+
+function Veil({
+  mode,
+  opacity,
+  iconScale,
+  circle,
+  contentOpacity,
+}: {
+  mode: ColorMode;
+  opacity: Animated.Value;
+  iconScale: Animated.AnimatedInterpolation<number>;
+  /** Switching: the new theme grows as a circle out of the toggle. Arriving: a full-screen fade. */
+  circle?: Circle;
+  contentOpacity?: Animated.AnimatedInterpolation<number>;
+}) {
   const p = mode === 'dark' ? darkPalette : lightPalette;
   const dark = mode === 'dark';
   return (
-    <Animated.View pointerEvents="auto" style={[StyleSheet.absoluteFill, styles.veil, { backgroundColor: p.canvas, opacity }]}>
+    <Animated.View pointerEvents="auto" style={[StyleSheet.absoluteFill, styles.veil, { opacity }]}>
+      {circle ? (
+        <Animated.View
+          style={{
+            position: 'absolute',
+            left: circle.left,
+            top: circle.top,
+            width: circle.size,
+            height: circle.size,
+            borderRadius: circle.size / 2,
+            backgroundColor: p.canvas,
+            transform: [{ scale: circle.scale }],
+          }}
+        />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: p.canvas }]} />
+      )}
+      <Animated.View style={[StyleSheet.absoluteFill, styles.content, contentOpacity && { opacity: contentOpacity }]}>
+        <VeilContent dark={dark} p={p} iconScale={iconScale} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+function VeilContent({
+  dark,
+  p,
+  iconScale,
+}: {
+  dark: boolean;
+  p: typeof lightPalette | typeof darkPalette;
+  iconScale: Animated.AnimatedInterpolation<number>;
+}) {
+  return (
+    <>
       {/* Soft brand glows, like the web hero. */}
       <View style={[styles.glow, { top: '18%', left: -80, backgroundColor: dark ? 'rgba(139, 99, 255, 0.28)' : 'rgba(255, 77, 46, 0.16)' }]} />
       <View style={[styles.glow, { bottom: '14%', right: -90, backgroundColor: dark ? 'rgba(210, 255, 58, 0.14)' : 'rgba(123, 77, 255, 0.14)' }]} />
@@ -31,7 +80,7 @@ function Veil({ mode, opacity, iconScale }: { mode: ColorMode; opacity: Animated
       </Animated.View>
       <Text style={[styles.title, { color: p.ink }]}>{dark ? 'Night mode' : 'Day mode'}</Text>
       <Text style={[styles.sub, { color: p.inkMuted }]}>{dark ? 'Lights down, vibes up.' : 'Fresh and bright.'}</Text>
-    </Animated.View>
+    </>
   );
 }
 
@@ -49,6 +98,8 @@ export function ThemeTransition() {
   const [opacity] = useState(() => new Animated.Value(arrived ? 1 : 0));
   const [pop] = useState(() => new Animated.Value(arrived ? 1 : 0));
   const [showArrival, setShowArrival] = useState(arrived);
+  const [grow] = useState(() => new Animated.Value(0));
+  const { width, height } = useWindowDimensions();
 
   // Fade out after reloading into the new theme.
   useEffect(() => {
@@ -62,31 +113,50 @@ export function ThemeTransition() {
     });
   }, [arrived, opacity, pop]);
 
-  // Fade in, save and reload when the user flips the switch.
+  // The user flipped the switch: let the knob spin, grow the new theme out of the toggle, then save
+  // and reload into it.
   useEffect(() => {
     if (!pending) return;
-    opacity.setValue(0);
+    opacity.setValue(1);
     pop.setValue(0);
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    grow.setValue(0);
+    Animated.sequence([
+      Animated.delay(380),
+      Animated.timing(grow, { toValue: 1, duration: 680, easing: Easing.bezier(0.76, 0, 0.24, 1), useNativeDriver: true }),
       Animated.spring(pop, { toValue: 1, friction: 5, tension: 70, useNativeDriver: true }),
     ]).start(() => {
       writeStoredTheme({ mode: pending, switchedAt: Date.now() });
       setTimeout(() => {
         reloadAppAsync('Theme changed').catch(() => {});
-      }, 180);
+      }, 260);
     });
-  }, [pending, opacity, pop]);
+  }, [pending, opacity, pop, grow]);
 
   const iconScale = pop.interpolate({ inputRange: [0, 1, 1.6], outputRange: [0.4, 1, 1.25] });
 
-  if (pending) return <Veil mode={pending} opacity={opacity} iconScale={iconScale} />;
+  if (pending) {
+    // Default origin: top-right, where the Feed switch sits.
+    const o = getPendingOrigin() ?? { x: width - 44, y: 60 };
+    const radius = Math.hypot(Math.max(o.x, width - o.x), Math.max(o.y, height - o.y)) + 8;
+    // Scale from a hair above 0: some platforms drop a View scaled to exactly 0.
+    const scale = grow.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] });
+    return (
+      <Veil
+        mode={pending}
+        opacity={opacity}
+        iconScale={iconScale}
+        circle={{ left: o.x - radius, top: o.y - radius, size: radius * 2, scale }}
+        contentOpacity={pop.interpolate({ inputRange: [0, 0.6, 1.6], outputRange: [0, 1, 1], extrapolate: 'clamp' })}
+      />
+    );
+  }
   if (showArrival) return <Veil mode={nativeMode} opacity={opacity} iconScale={iconScale} />;
   return null;
 }
 
 const styles = StyleSheet.create({
-  veil: { zIndex: 1000, elevation: 1000, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  veil: { zIndex: 1000, elevation: 1000, overflow: 'hidden' },
+  content: { alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', width: 320, height: 320, borderRadius: 160 },
   orb: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
   orbDark: {
