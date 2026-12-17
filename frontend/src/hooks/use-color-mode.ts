@@ -46,6 +46,45 @@ function applyToDocument(mode: ColorMode, animate: boolean) {
 // Apply the saved theme as soon as the bundle runs, before React hydrates the page.
 applyToDocument(savedWebMode(), false);
 
+/** Screen point a theme switch starts from (the toggle's centre): the new theme grows out of it. */
+export type SwitchOrigin = { x: number; y: number };
+
+let toggleTimer: ReturnType<typeof setTimeout> | undefined;
+
+type ViewTransitionDoc = Document & {
+  startViewTransition?: (update: () => void) => { ready: Promise<void>; finished: Promise<void> };
+};
+
+function switchWebTheme(mode: ColorMode, origin?: SwitchOrigin) {
+  const root = document.documentElement;
+  // The toggle's own motion (knob glide, stars, clouds) only animates during a switch (see global.css),
+  // so a saved dark theme doesn't play the animation on page load.
+  root.classList.add('tt-anim');
+  clearTimeout(toggleTimer);
+  toggleTimer = setTimeout(() => root.classList.remove('tt-anim'), 1000);
+
+  webStore.set(mode);
+  const doc = document as ViewTransitionDoc;
+  const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!origin || reduceMotion || typeof doc.startViewTransition !== 'function') {
+    applyToDocument(mode, true); // Fallback: colours cross-fade in place.
+    return;
+  }
+
+  // Circular reveal: the new theme spreads out from the toggle across the whole page.
+  const transition = doc.startViewTransition(() => applyToDocument(mode, false));
+  const { x, y } = origin;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  transition.ready
+    .then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 760, easing: 'cubic-bezier(0.76, 0, 0.24, 1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    })
+    .catch(() => {});
+}
+
 /* ---------------- Native: palette fixed per bundle, switch = fade + reload ---------------- */
 
 /** The theme the native app is switching to (drives the full-screen cross-fade), if any. */
@@ -73,11 +112,10 @@ export function useColorMode() {
   return { mode, isDark: mode === 'dark' };
 }
 
-export function setColorMode(mode: ColorMode) {
+export function setColorMode(mode: ColorMode, origin?: SwitchOrigin) {
   if (isWebPlatform) {
-    if (!isBrowser) return;
-    webStore.set(mode);
-    applyToDocument(mode, true);
+    if (!isBrowser || mode === webStore.get()) return;
+    switchWebTheme(mode, origin);
     return;
   }
   if (pending || mode === nativeMode) return;
@@ -88,8 +126,8 @@ export function setColorMode(mode: ColorMode) {
 const currentMode = (): ColorMode => (isWebPlatform ? webStore.get() : (pending ?? nativeMode));
 
 /** Flips the theme and returns the mode now in effect. */
-export function toggleColorMode(): ColorMode {
-  setColorMode(currentMode() === 'dark' ? 'light' : 'dark');
+export function toggleColorMode(origin?: SwitchOrigin): ColorMode {
+  setColorMode(currentMode() === 'dark' ? 'light' : 'dark', origin);
   return currentMode();
 }
 
