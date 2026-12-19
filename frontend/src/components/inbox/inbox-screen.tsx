@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BrandHeader } from '@/components/brand-header';
 import { lastTime, ME, preview, roomForRequest, useRooms } from '@/components/chat/data';
@@ -10,6 +10,7 @@ import { decide, type JoinRequest, REQUESTS, sendMessage, useInbox } from '@/com
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius, Raw } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
+import { Pressable, TextInput } from '@/i18n/ui';
 
 type Tab = 'requests' | 'chats' | 'archive';
 

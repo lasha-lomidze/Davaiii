@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 
 import { type City, cityInfo, EVENTS, type FeedEvent, VIBES, type VibeKey } from '@/components/discover/data';
 import { hoodCenter } from '@/components/discover/geo';
@@ -13,6 +13,7 @@ import { StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { type Me, updateMe } from '@/hooks/use-me';
 import type { JoinState } from '@/hooks/use-social';
+import { Pressable, TextInput } from '@/i18n/ui';
 
 const first = (name: string) => name.split(' ')[0];
 const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
@@ -150,7 +151,7 @@ export function IdentityCard({
       </View>
 
       {p.bio ? (
-        <Txt variant="bodySm" color={E.inkMuted}>
+        <Txt raw={p.isMe} variant="bodySm" color={E.inkMuted}>
           {p.bio}
         </Txt>
       ) : (

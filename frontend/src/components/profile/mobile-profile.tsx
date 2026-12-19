@@ -3,16 +3,18 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { FeedEvent } from '@/components/discover/data';
 import { AvatarStack, Button, type IconName, Txt } from '@/components/landing/ui';
 import type { Kudo, PastDavai, Profile } from '@/components/profile/data';
 import { EmptyState, formatCount } from '@/components/profile/parts';
+import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { E, Font, Radius } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import type { JoinState } from '@/hooks/use-social';
+import { Pressable, Text } from '@/i18n/ui';
 
 export type ProfileTab = 'hosted' | 'joined' | 'saved' | 'past';
 
@@ -132,6 +134,7 @@ export function MobileProfile({
         <Ionicons name="sparkles" size={16} color={E.coralFill} />
         {p.isMe && (
           <View style={styles.appBarRight}>
+            <LanguageToggle />
             <ThemeToggle />
           </View>
         )}
@@ -209,7 +212,7 @@ export function MobileProfile({
         {/* Bio */}
         {p.bio ? (
           <View style={styles.bio}>
-            <Txt variant="bodySm" color={E.ink}>
+            <Txt raw={p.isMe} variant="bodySm" color={E.ink}>
               {p.bio}
             </Txt>
           </View>
@@ -288,7 +291,7 @@ function SquareAvatar({ name, size }: { name: string; size: number }) {
     .join('');
   return (
     <View style={[styles.square, { width: size, height: size, borderRadius: size * 0.3 }]}>
-      <Text style={{ fontFamily: Font.bodyHeavy, fontSize: size * 0.34, color: E.ink }}>{initials}</Text>
+      <Text raw style={{ fontFamily: Font.bodyHeavy, fontSize: size * 0.34, color: E.ink }}>{initials}</Text>
     </View>
   );
 }
@@ -508,7 +511,7 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   appBar: { flexDirection: 'row', alignItems: 'flex-start', gap: 2, paddingVertical: 10 },
-  appBarRight: { marginLeft: 'auto', alignSelf: 'center' },
+  appBarRight: { marginLeft: 'auto', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10 },
   logoText: { fontFamily: Font.display, fontSize: 24, lineHeight: 30, color: E.ink, paddingRight: 2 },
 
   cover: { height: 130 },

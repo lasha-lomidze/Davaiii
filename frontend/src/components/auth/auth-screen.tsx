@@ -1,20 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { E, Font } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
+import { Pressable, Text, TextInput } from '@/i18n/ui';
 
 type AuthMode = 'sign-in' | 'sign-up';
 
@@ -154,9 +145,9 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             <Text style={styles.switchText}>
               {isSignUp ? 'Already have an account? ' : 'New around here? '}
               {isSignUp ? (
-                <Link href="/sign-in" style={styles.switchLink}>Sign in</Link>
+                <Link href="/sign-in"><Text style={styles.switchLink}>Sign in</Text></Link>
               ) : (
-                <Link href="/sign-up" style={styles.switchLink}>Create an account</Link>
+                <Link href="/sign-up"><Text style={styles.switchLink}>Create an account</Text></Link>
               )}
             </Text>
             <View style={styles.demoNote}>

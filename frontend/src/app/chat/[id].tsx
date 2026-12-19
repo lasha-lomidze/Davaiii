@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ChatRoom } from '@/components/chat/chat-room';
 import { ROOMS, useRooms } from '@/components/chat/data';
@@ -7,6 +7,7 @@ import { WebInbox } from '@/components/inbox/web-inbox';
 import { Txt } from '@/components/landing/ui';
 import { E, Font } from '@/constants/electric';
 import { PageTitle } from '@/components/page-title';
+import { Pressable } from '@/i18n/ui';
 
 /** Pre-render a page per chat room for the static web export. */
 export function generateStaticParams() {

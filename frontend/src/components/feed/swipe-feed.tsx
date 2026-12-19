@@ -3,7 +3,15 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Animated, PanResponder, type PanResponderGestureState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Animated,
+  PanResponder,
+  type PanResponderGestureState,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { cityEvents, type FeedEvent, neighborhoodOptions, VIBES, type VibeKey, vibeLabel } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
@@ -12,12 +20,15 @@ import { getEventDetails } from '@/components/event/details';
 import { openInMaps } from '@/components/event/parts';
 import { Avatar, Txt } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
+import { LanguageToggle } from '@/components/language-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { E, Font, Radius } from '@/constants/electric';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { type JoinState, setJoinState, useJoin } from '@/hooks/use-social';
+import { useT } from '@/i18n/language';
+import { Pressable, Text } from '@/i18n/ui';
 
 type Category = VibeKey | null;
 
@@ -95,7 +106,10 @@ export function SwipeFeed() {
             <Text style={styles.logoText}>Davaiii</Text>
             <Ionicons name="sparkles" size={18} color={E.coralFill} />
           </View>
-          <ThemeToggle />
+          <View style={styles.toggles}>
+            <LanguageToggle />
+            <ThemeToggle />
+          </View>
         </View>
 
         {/* Filters */}
@@ -227,6 +241,7 @@ const DeckItem = memo(function DeckItem({
   onSwiped: (s: Swipe) => void;
   onDrag: (dragging: boolean) => void;
 }) {
+  const t = useT();
   const [saved, toggleSaved] = useSaved(e.id);
   const [join, setJoin] = useJoin(e.id);
   const details = useMemo(() => getEventDetails(e), [e]);
@@ -403,7 +418,7 @@ const DeckItem = memo(function DeckItem({
       <View style={styles.sections}>
         <Section icon="information-circle-outline" title="About the Davai" right={<Badge label={vibeLabel(e.vibe)} tone="lime" />}>
           <Txt variant="bodySm" color={E.inkMuted}>
-            {e.blurb} {details.about[1]}
+            {t(e.blurb)} {t(details.about[1])}
           </Txt>
         </Section>
 
@@ -533,6 +548,7 @@ function Badge({ label, tone }: { label: string; tone: 'lime' | 'coral' }) {
 const shadow = { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 };
 
 const styles = StyleSheet.create({
+  toggles: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   root: { flex: 1, backgroundColor: E.canvas },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 6 },
   logo: { flexDirection: 'row', alignItems: 'flex-start', gap: 2, flexShrink: 0 },

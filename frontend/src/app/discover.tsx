@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { cityEvents, cityInfo, type FeedEvent, SORTS, type Sort, type When } from '@/components/discover/data';
+import { cityEvents, cityInfo, type FeedEvent, SORTS, type Sort, vibeLabel, type When } from '@/components/discover/data';
 import { FeedCard } from '@/components/discover/feed-card';
 import { activeFilterCount, EMPTY_FILTERS, Filters, type FilterState } from '@/components/discover/filters';
 import { MobileDiscover } from '@/components/discover/mobile-discover';
@@ -14,12 +14,14 @@ import { E, Font, Radius } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { PageTitle } from '@/components/page-title';
+import { Pressable } from '@/i18n/ui';
+import { searchable } from '@/i18n/translate';
 
 const PAGE_SIZE = 6;
 
 function matches(e: FeedEvent, q: string) {
   if (!q) return true;
-  const hay = `${e.title} ${e.blurb} ${e.host} ${e.place} ${e.hood}`.toLowerCase();
+  const hay = searchable(e.title, e.blurb, e.host, e.place, e.hood, vibeLabel(e.vibe));
   return q
     .toLowerCase()
     .split(/\s+/)

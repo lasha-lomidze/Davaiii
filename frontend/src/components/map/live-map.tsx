@@ -2,16 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import {
-  type GestureResponderEvent,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { type GestureResponderEvent, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { cityEvents, type FeedEvent, neighborhoodOptions, VIBES, type VibeKey, vibeLabel } from '@/components/discover/data';
 import { eventGeo, hoodCenter } from '@/components/discover/geo';
@@ -23,6 +14,8 @@ import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useJoin } from '@/hooks/use-social';
+import { Pressable, TextInput } from '@/i18n/ui';
+import { searchable } from '@/i18n/translate';
 
 type TimeFilter = 'now' | 'next2h' | 'tonight';
 type SortKey = 'nearest' | 'soonest' | 'spots';
@@ -111,7 +104,7 @@ export function LiveMap() {
           ({ e, dist }) =>
             (!vibes.length || vibes.includes(e.vibe)) &&
             (radius === null || dist <= radius * 1000) &&
-            (!q || `${e.title} ${e.hood} ${e.place} ${vibeLabel(e.vibe)} ${e.host}`.toLowerCase().includes(q)),
+            (!q || searchable(e.title, e.hood, e.place, vibeLabel(e.vibe), e.host).includes(q)),
         ),
     [events, origin, q, vibes, radius],
   );
@@ -395,7 +388,7 @@ function DropInButton({ e, strong, wide }: { e: FeedEvent; strong: boolean; wide
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.dropIn, strong && styles.dropInStrong, done && { backgroundColor: E.lime }, wide && { flex: 1, justifyContent: 'center', paddingVertical: 10 }]}>
+      style={[styles.dropIn, strong && styles.dropInStrong, done && { backgroundColor: E.lime }, wide && { flexGrow: 1, justifyContent: 'center', paddingVertical: 10 }]}>
       <Ionicons
         name={done ? (join === 'joined' ? 'checkmark' : 'hourglass-outline') : e.instant ? 'flash' : 'hand-left-outline'}
         size={12}
@@ -544,7 +537,7 @@ function MapPreview({
           <Txt variant="caption" color={E.inkMuted} numberOfLines={1}>
             Hosted by {e.host} · {e.place}
           </Txt>
-          <View style={[styles.inline, { gap: 8, marginTop: 2 }]}>
+          <View style={[styles.inline, { gap: 8, marginTop: 2, flexWrap: 'wrap' }]}>
             <DropInButton e={e} strong wide />
             <Pressable
               onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })}

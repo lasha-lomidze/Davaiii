@@ -4,6 +4,12 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import {
+  NotoSansGeorgian_500Medium,
+  NotoSansGeorgian_600SemiBold,
+  NotoSansGeorgian_700Bold,
+  NotoSansGeorgian_800ExtraBold,
+} from '@expo-google-fonts/noto-sans-georgian';
 import { Syne_700Bold, Syne_800ExtraBold } from '@expo-google-fonts/syne';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
@@ -16,6 +22,7 @@ import AppTabs from '@/components/app-tabs';
 import { ThemeTransition } from '@/components/theme-transition';
 import { nativeMode, Raw } from '@/constants/electric';
 import { syncColorModeToDocument, useColorMode } from '@/hooks/use-color-mode';
+import { useLanguage } from '@/i18n/language';
 
 // On the phone, keep the splash screen up until the brand fonts are ready. Text laid out in the
 // fallback font isn't re-measured when the wider display font swaps in, which clipped the
@@ -57,6 +64,15 @@ function WebThemeSync() {
   return null;
 }
 
+/** Web: tells the browser and screen readers which language the page is in. */
+function WebLanguageSync() {
+  const language = useLanguage();
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+  return null;
+}
+
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     Syne_700Bold,
@@ -65,6 +81,10 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
+    NotoSansGeorgian_500Medium,
+    NotoSansGeorgian_600SemiBold,
+    NotoSansGeorgian_700Bold,
+    NotoSansGeorgian_800ExtraBold,
   });
   // A font that fails to load shouldn't keep the app stuck on the splash screen.
   const ready = loaded || !!error;
@@ -79,6 +99,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navTheme}>
       {Platform.OS === 'web' && <WebThemeSync />}
+      {Platform.OS === 'web' && <WebLanguageSync />}
       <AppTabs />
       {Platform.OS !== 'web' && (
         <>

@@ -1,18 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import {
-  type HostInstance,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { type HostInstance, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Portal } from '@/components/portal';
 import { E, Font, Glow, isWeb, Radius } from '@/constants/electric';
+import { Pressable, Text } from '@/i18n/ui';
 
 export type DropdownOption<T> = { value: T; label: string; hint?: string };
 

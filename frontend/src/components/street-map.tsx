@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Linking, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, PanResponder, Platform, StyleSheet, View } from 'react-native';
 
 import { E, Font, Glow, isWeb, nativeMode, Radius } from '@/constants/electric';
+import { Pressable, Text } from '@/i18n/ui';
 
 /**
  * Lightweight slippy map built from raster tiles. No native module needed, so it works

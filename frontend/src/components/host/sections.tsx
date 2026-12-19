@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { type ReactNode, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { Platform, StyleSheet, type TextInputProps, View } from 'react-native';
 
 import { type City, cityInfo, EVENTS, VIBES } from '@/components/discover/data';
 import { hoodCenter } from '@/components/discover/geo';
@@ -37,6 +37,8 @@ import {
 import { Card, Chip, type IconName, Txt } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { t } from '@/i18n/language';
+import { Pressable, TextInput } from '@/i18n/ui';
 
 type SectionProps = {
   draft: Draft;
@@ -529,7 +531,7 @@ export function Basics({ draft, set, errors, compact }: SectionProps) {
               key={p.label}
               onPress={() =>
                 set({
-                  rundown: `${draft.rundown}${draft.rundown && !draft.rundown.endsWith(' ') ? ' ' : ''}${p.text}`.slice(
+                  rundown: `${draft.rundown}${draft.rundown && !draft.rundown.endsWith(' ') ? ' ' : ''}${t(p.text)}`.slice(
                     0,
                     RUNDOWN_MAX,
                   ),

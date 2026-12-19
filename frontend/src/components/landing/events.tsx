@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   ArrowLink,
@@ -19,6 +19,7 @@ import { cityEvents, type FeedEvent, vibeLabel } from '@/components/discover/dat
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useCity } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
+import { Pressable } from '@/i18n/ui';
 
 type DropIn = {
   id: string;

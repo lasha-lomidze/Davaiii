@@ -7,7 +7,7 @@ export const ME = 'You';
 export type Msg =
   | { kind: 'date'; text: string }
   | { kind: 'system'; text: string }
-  | { kind: 'text'; from: string; text: string; time: string }
+  | { kind: 'text'; from: string; text: string; time: string; /** Written by the user, so never translated. */ typed?: boolean }
   | { kind: 'image'; from: string; image: string; caption?: string; place?: string; time: string }
   /** A Davai from Discover shared into the chat (id from discover/data EVENTS). */
   | { kind: 'event'; from: string; eventId: string };
@@ -193,7 +193,7 @@ export function useRooms(): LiveRoom[] {
       const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : names[0];
       feed.push({ kind: 'system', text: `🎉 ${list} joined from your inbox!` });
     }
-    for (const m of sent[room.id] ?? []) feed.push({ kind: 'text', from: ME, text: m.text, time: m.time });
+    for (const m of sent[room.id] ?? []) feed.push({ kind: 'text', from: ME, text: m.text, time: m.time, typed: true });
     return { ...room, unread: readIds.includes(room.id) ? 0 : room.unread, allMembers: [...room.members, ...fresh], feed };
   }).filter((r) => !r.needsMember || r.allMembers.length > 1);
 }

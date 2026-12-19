@@ -1,7 +1,8 @@
 import { useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { toggleColorMode, useColorMode } from '@/hooks/use-color-mode';
+import { Pressable } from '@/i18n/ui';
 
 /** RN Web passes `dataSet` through as data-* attributes; the look and motion live in global.css. */
 const tt = (part: string) => ({ dataSet: { tt: part } }) as object;

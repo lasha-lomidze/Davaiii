@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, Slot, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, type PressableProps, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, type PressableProps, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useInboxBadge } from '@/components/chat/data';
 import { cityInfo, neighborhoodOptions } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
+import { LanguageToggle } from '@/components/language-toggle';
 import { NotificationBell } from '@/components/notification-bell';
 import { QuickSearch } from '@/components/quick-search';
 import { ThemedText } from '@/components/themed-text';
@@ -15,6 +16,8 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLocation, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
+import { useLanguage } from '@/i18n/language';
+import { Pressable } from '@/i18n/ui';
 
 function NavLink({
   label,
@@ -97,7 +100,7 @@ function MeAvatar() {
       <Pressable
         accessibilityLabel="Your profile"
         style={StyleSheet.flatten([styles.avatar, { backgroundColor: theme.accent }])}>
-        <ThemedText style={styles.avatarText}>{initials}</ThemedText>
+        <ThemedText raw style={styles.avatarText}>{initials}</ThemedText>
       </Pressable>
     </Link>
   );
@@ -130,9 +133,12 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
-  const compact = width < 900;
-  const showSearchText = width >= 1400;
-  const showPill = width >= 1180;
+  // Georgian labels run longer, so each part of the bar needs more room before it appears.
+  const ka = useLanguage() === 'ka';
+  const compact = width < (ka ? 1150 : 1020);
+  const showSearchText = width >= (ka ? 1510 : 1460);
+  const showPill = width >= (ka ? 1330 : 1240);
+  const showBrandText = width >= 385;
   const showHostText = width >= 520;
 
   // Close the mobile menu after navigating or resizing (adjusting state during render, no effect needed).
@@ -158,12 +164,12 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: E.line, backgroundColor: E.navBg, backdropFilter: 'saturate(180%) blur(16px)', zIndex: 10 } as object}>
       <View style={styles.header}>
-        <View style={styles.inner}>
+        <View style={[styles.inner, ka && styles.innerWide]}>
           <View style={styles.left}>
             <Link href="/" asChild>
               <Pressable style={styles.logoWrap}>
                 <Image source={require('../../assets/images/logo.png')} style={styles.logo} resizeMode="cover" />
-                <ThemedText style={styles.brand}>Davaiii</ThemedText>
+                {showBrandText && <ThemedText style={styles.brand}>Davaiii</ThemedText>}
               </Pressable>
             </Link>
             {showPill && <NeighborhoodPill />}
@@ -192,6 +198,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
                 )}
               </Pressable>
             )}
+            <LanguageToggle />
             {!compact && <ThemeToggle />}
             <NotificationBell />
             <Link href="/host" asChild>
@@ -271,6 +278,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.three,
   },
+  innerWide: { maxWidth: MaxContentWidth + 290 },
   left: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flexShrink: 1, minWidth: 0 },
   logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
   logo: { width: 40, height: 40, borderRadius: 10 },

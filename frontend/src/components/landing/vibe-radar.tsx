@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { cityEvents, type FeedEvent } from '@/components/discover/data';
 import { CITY_CENTER, eventGeo, fuzzedCenter } from '@/components/discover/geo';
@@ -9,6 +9,8 @@ import { AvatarStack, Card, Container, Eyebrow, PulseDot, Txt, useBreakpoint } f
 import { type MapMarker, StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useCity } from '@/hooks/use-neighborhood';
+import { Pressable } from '@/i18n/ui';
+import { useT } from '@/i18n/language';
 
 /* ---------- Live heat map ---------- */
 
@@ -134,6 +136,7 @@ function barColor(v: number) {
 }
 
 function PeakHours() {
+  const t = useT();
   const [hover, setHover] = useState<string | null>(null);
   const [city] = useCity();
   const shown = HOURS.find((d) => d.h === hover);
@@ -154,7 +157,7 @@ function PeakHours() {
         </Txt>
       </View>
 
-      <View style={styles.plot} accessibilityLabel="Bar chart of spontaneous drops per hour, peaking at 22:00">
+      <View style={styles.plot} accessibilityLabel={t('Bar chart of spontaneous drops per hour, peaking at 22:00')}>
         {HOURS.map((d) => {
           const active = hover === d.h;
           const color = barColor(d.v);

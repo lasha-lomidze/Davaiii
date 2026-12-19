@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { cityEvents, cityInfo, type FeedEvent, vibeLabel } from '@/components/discover/data';
 import { Footer } from '@/components/landing/footer';
@@ -11,6 +11,7 @@ import { E, Font, Glow, isWeb, Radius } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useJoin } from '@/hooks/use-social';
+import { Pressable } from '@/i18n/ui';
 
 const STEPS: { n: string; icon: IconName; title: string; body: string; link: string; to: '/host' | '/map' | '/inbox'; tint: string; ink: string }[] = [
   {

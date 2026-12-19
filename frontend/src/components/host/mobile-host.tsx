@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, type TextInputProps, View } from 'react-native';
 
 import { type City, cityInfo, EVENTS, VIBES } from '@/components/discover/data';
 import { hoodCenter } from '@/components/discover/geo';
@@ -34,6 +34,8 @@ import type { IconName } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Radius } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
+import { t } from '@/i18n/language';
+import { Pressable, Text, TextInput } from '@/i18n/ui';
 
 const LAVENDER = E.lavender;
 const FIELD = E.field;
@@ -171,7 +173,7 @@ export function MobileHost({
                 key={p.label}
                 onPress={() =>
                   set({
-                    rundown: `${draft.rundown}${draft.rundown && !draft.rundown.endsWith(' ') ? ' ' : ''}${p.text}`.slice(
+                    rundown: `${draft.rundown}${draft.rundown && !draft.rundown.endsWith(' ') ? ' ' : ''}${t(p.text)}`.slice(
                       0,
                       RUNDOWN_MAX,
                     ),

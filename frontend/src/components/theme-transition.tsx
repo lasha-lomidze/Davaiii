@@ -3,12 +3,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { reloadAppAsync } from 'expo';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Font, nativeMode } from '@/constants/electric';
 import { darkPalette, lightPalette } from '@/constants/palette';
 import { readStoredTheme, writeStoredTheme } from '@/constants/theme-storage';
 import { type ColorMode, getPendingOrigin, usePendingColorMode } from '@/hooks/use-color-mode';
+import { Text } from '@/i18n/ui';
 
 /** A switch made this recently means we just reloaded into the new theme: fade in from the veil. */
 const JUST_SWITCHED_MS = 8000;

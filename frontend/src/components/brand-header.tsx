@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 
 import { Txt } from '@/components/landing/ui';
 import { Font } from '@/constants/electric';
+import { Pressable } from '@/i18n/ui';
 
 /**
  * App-only header: logo + wordmark. On web the site navbar already shows the brand,

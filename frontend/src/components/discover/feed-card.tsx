@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { type GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
+import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
 
 import { type FeedEvent, vibeLabel } from '@/components/discover/data';
 import { Avatar, AvatarStack, Button, Chip, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useSaved } from '@/hooks/use-saved';
+import { Pressable } from '@/i18n/ui';
 
 export function FeedCard({
   item,

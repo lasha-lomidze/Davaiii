@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
 
 import type { FeedEvent } from '@/components/discover/data';
 import { eventGeo, fuzzedCenter } from '@/components/discover/geo';
@@ -11,6 +11,8 @@ import { Avatar, AvatarStack, Button, Card, Chip, type IconName, Txt } from '@/c
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { type JoinState, useFollowing } from '@/hooks/use-social';
+import { t } from '@/i18n/language';
+import { Pressable, TextInput } from '@/i18n/ui';
 
 export type { JoinState };
 
@@ -22,12 +24,12 @@ export function priceLabel(e: FeedEvent) {
 
 export async function shareEvent(e: FeedEvent): Promise<string | null> {
   const url = typeof window !== 'undefined' ? window.location.href : `https://davai.app/event/${e.id}`;
-  const text = `${e.title} · ${e.time} in ${e.hood}, ${e.city}`;
+  const text = `${t(e.title)} · ${t(`${e.time} in ${e.hood}, ${e.city}`)}`;
   try {
     if (Platform.OS === 'web') {
       const nav = globalThis.navigator as Navigator | undefined;
       if (nav?.share) {
-        await nav.share({ title: e.title, text, url });
+        await nav.share({ title: t(e.title), text, url });
         return null;
       }
       await nav?.clipboard?.writeText(url);
@@ -635,7 +637,9 @@ function CommentRow({ c, reply }: { c: Comment; reply?: boolean }) {
             {c.ago}
           </Txt>
         </View>
-        <Txt variant="bodySm">{c.text}</Txt>
+        <Txt raw={c.author === 'You'} variant="bodySm">
+          {c.text}
+        </Txt>
       </View>
     </View>
   );

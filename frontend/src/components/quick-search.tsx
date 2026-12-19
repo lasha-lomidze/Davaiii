@@ -5,11 +5,8 @@ import { useMemo, useState } from 'react';
 import {
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   type TextInputKeyPressEvent,
   useWindowDimensions,
   View,
@@ -19,6 +16,8 @@ import { CITIES, type City, cityInfo, EVENTS, vibeLabel, VIBES } from '@/compone
 import type { IconName } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { setCity, setNeighborhood, useCity } from '@/hooks/use-neighborhood';
+import { Pressable, Text, TextInput } from '@/i18n/ui';
+import { searchable } from '@/i18n/translate';
 
 type Result =
   | { kind: 'event'; id: string; title: string; sub: string; image: string; city: City }
@@ -27,8 +26,8 @@ type Result =
   | { kind: 'city'; id: string; title: string; sub: string; city: City }
   | { kind: 'all'; id: string; title: string; sub: string; city: City };
 
-function includesAll(haystack: string, q: string) {
-  const hay = haystack.toLowerCase();
+function includesAll(fields: string[], q: string) {
+  const hay = searchable(...fields);
   return q
     .toLowerCase()
     .split(/\s+/)
@@ -45,7 +44,7 @@ function search(q: string, current: City): Result[] {
 
   const events: Result[] = EVENTS.filter((e) =>
     includesAll(
-      `${e.title} ${e.blurb} ${e.host} ${e.place} ${e.hood} ${e.city} ${vibeLabel(e.vibe)} ${e.free ? 'free' : ''}`,
+      [e.title, e.blurb, e.host, e.place, e.hood, e.city, vibeLabel(e.vibe), e.free ? 'free' : ''],
       term,
     ),
   )
@@ -66,7 +65,7 @@ function search(q: string, current: City): Result[] {
     hostMap.set(e.host, { city: e.city, count: (prev?.count ?? 0) + 1 });
   }
   const hosts: Result[] = [...hostMap]
-    .filter(([h]) => includesAll(h, term))
+    .filter(([h]) => includesAll([h], term))
     .sort((a, b) => here(a[1].city) - here(b[1].city))
     .slice(0, 3)
     .map(([h, info]) => ({
@@ -79,7 +78,7 @@ function search(q: string, current: City): Result[] {
 
   const hoods: Result[] = CITIES.flatMap((c) =>
     c.hoods
-      .filter((h) => includesAll(`${h} ${c.name}`, term))
+      .filter((h) => includesAll([h, c.name], term))
       .map((h) => ({
         kind: 'hood' as const,
         id: `hood-${c.name}-${h}`,
@@ -91,7 +90,7 @@ function search(q: string, current: City): Result[] {
     .sort((a, b) => here(a.city) - here(b.city))
     .slice(0, 4);
 
-  const cities: Result[] = CITIES.filter((c) => c.name !== current && includesAll(c.name, term)).map((c) => ({
+  const cities: Result[] = CITIES.filter((c) => c.name !== current && includesAll([c.name], term)).map((c) => ({
     kind: 'city',
     id: `city-${c.name}`,
     title: `Switch to ${c.name}`,
@@ -241,7 +240,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
                 const on = i === active;
                 return (
                   <View key={r.id}>
-                    {header && <Text style={styles.section}>{SECTION[r.kind]}</Text>}
+                    {!!header && <Text style={styles.section}>{SECTION[r.kind]}</Text>}
                     <Pressable
                       onPress={() => choose(r)}
                       onHoverIn={() => setActive(i)}

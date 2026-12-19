@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Message } from '@/components/chat/chat-room';
 import { lastTime, type LiveRoom, markAllRead, markRead, ME, postToRoom, preview, roomForRequest, useRooms } from '@/components/chat/data';
@@ -9,6 +9,9 @@ import { REQUESTS, useInbox } from '@/components/inbox/data';
 import { Composer, RequestCard } from '@/components/inbox/inbox-screen';
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { t } from '@/i18n/language';
+import { Pressable, TextInput } from '@/i18n/ui';
+import { searchable } from '@/i18n/translate';
 
 type Filter = 'all' | 'groups' | 'direct' | 'requests';
 type Selection = { kind: 'room' | 'request'; id: string } | null;
@@ -41,9 +44,9 @@ export function WebInbox({ initialRoom }: { initialRoom?: string }) {
   const visibleRooms = rooms.filter(
     (r) =>
       (filter === 'all' || (filter === 'groups' ? isGroup(r) : filter === 'direct' && !isGroup(r))) &&
-      (!q || `${r.title} ${r.short} ${r.allMembers.join(' ')} ${preview(r)}`.toLowerCase().includes(q)),
+      (!q || searchable(r.title, r.short, ...r.allMembers, preview(r)).includes(q)),
   );
-  const visibleRequests = pending.filter((r) => !q || `${r.name} ${r.event}`.toLowerCase().includes(q));
+  const visibleRequests = pending.filter((r) => !q || searchable(r.name, r.event).includes(q));
 
   const openRoom = (id: string) => {
     setSelection({ kind: 'room', id });
@@ -435,10 +438,10 @@ function RoomPane({ room, hasDetails }: { room: LiveRoom; hasDetails: boolean })
 
       {showQuick && (
         <View style={styles.quick}>
-          {QUICK.map((t) => (
-            <Pressable key={t} onPress={() => send(t)} style={styles.quickChip}>
+          {QUICK.map((q) => (
+            <Pressable key={q} onPress={() => send(t(q))} style={styles.quickChip}>
               <Txt variant="caption" style={styles.bold11}>
-                {t}
+                {q}
               </Txt>
             </Pressable>
           ))}

@@ -1,11 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, type ReactNode } from 'react';
 import {
-  Pressable,
   type PressableProps,
   type StyleProp,
   StyleSheet,
-  Text,
   type TextProps,
   useWindowDimensions,
   View,
@@ -21,6 +19,7 @@ import Animated, {
 
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { MaxContentWidth } from '@/constants/theme';
+import { Pressable, Text } from '@/i18n/ui';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -47,7 +46,7 @@ export function Txt({
   color = E.ink,
   style,
   ...rest
-}: TextProps & { variant?: Variant; color?: string }) {
+}: TextProps & { variant?: Variant; color?: string; /** Show as typed, untranslated. */ raw?: boolean }) {
   const { isMobile } = useBreakpoint();
   const mobile = isMobile && (variant === 'hero' || variant === 'xl') ? styles[`${variant}Mobile`] : null;
   return <Text style={[styles[variant], mobile, { color }, style]} {...rest} />;
@@ -245,7 +244,7 @@ export function Avatar({ name, size = 32, ring }: { name: string; size?: number;
         borderWidth: ring ? 2 : 0,
         borderColor: ring,
       }}>
-      <Text style={{ fontFamily: Font.bodyHeavy, fontSize: size * 0.36, color: E.onLime }}>{initials}</Text>
+      <Text raw style={{ fontFamily: Font.bodyHeavy, fontSize: size * 0.36, color: E.onLime }}>{initials}</Text>
     </View>
   );
 }

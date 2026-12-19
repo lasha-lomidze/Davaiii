@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type LiveRoom, markRead, ME, type Msg, postToRoom } from '@/components/chat/data';
@@ -11,6 +11,8 @@ import { EVENTS, vibeLabel } from '@/components/discover/data';
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
 import { useJoin } from '@/hooks/use-social';
+import { t } from '@/i18n/language';
+import { Pressable, TextInput } from '@/i18n/ui';
 
 const LAVENDER = E.lavender;
 const LAVENDER_BG = E.lavenderBg;
@@ -135,7 +137,7 @@ export function ChatRoom({ room }: { room: LiveRoom }) {
       {showQuick && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.quick}>
           {QUICK.map((q) => (
-            <Pressable key={q} onPress={() => send(q)} style={styles.quickChip}>
+            <Pressable key={q} onPress={() => send(t(q))} style={styles.quickChip}>
               <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
                 {q}
               </Txt>
@@ -233,7 +235,7 @@ export function Message({ m, prev, host }: { m: Msg; prev?: Msg; host: string })
         {!sameSender && <SenderLine from={m.from} time={m.time} host={host} mine={mine} />}
         {m.kind === 'text' ? (
           <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
-            <Txt variant="bodySm" color={mine ? '#fff' : E.ink} style={{ lineHeight: 20 }}>
+            <Txt raw={m.typed} variant="bodySm" color={mine ? '#fff' : E.ink} style={{ lineHeight: 20 }}>
               {m.text}
             </Txt>
           </View>

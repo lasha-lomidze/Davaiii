@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, Slot, usePathname } from 'expo-router';
-import { Pressable, type PressableProps, StyleSheet, View } from 'react-native';
+import { type PressableProps, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useInboxBadge } from '@/components/chat/data';
@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { E, nativeMode } from '@/constants/electric';
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/hooks/use-tab-bar-space';
 import { useTheme } from '@/hooks/use-theme';
+import { Pressable } from '@/i18n/ui';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 

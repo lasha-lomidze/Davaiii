@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { cityInfo, neighborhoodOptions, WHEN_PARAM } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
 import { Button, Container, Chip, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, isWeb, Radius } from '@/constants/electric';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
+import { Pressable, Text } from '@/i18n/ui';
 
 const WHEN = ['Tonight', 'Next 2 hours', 'This weekend'] as const;
 

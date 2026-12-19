@@ -27,6 +27,7 @@ import { updateMe, useMe } from '@/hooks/use-me';
 import { useCity } from '@/hooks/use-neighborhood';
 import { useSavedIds } from '@/hooks/use-saved';
 import { type JoinState, useFollowing, useFollowingCount, useJoins } from '@/hooks/use-social';
+import { t } from '@/i18n/language';
 
 type Tab = ProfileTab;
 
@@ -36,13 +37,13 @@ async function shareProfile(p: Profile): Promise<string | null> {
     if (Platform.OS === 'web') {
       const nav = globalThis.navigator as Navigator | undefined;
       if (nav?.share) {
-        await nav.share({ title: `${p.name} on Davai`, url });
+        await nav.share({ title: t(`${p.name} on Davai`), url });
         return null;
       }
       await nav?.clipboard?.writeText(url);
       return 'Link copied';
     }
-    await Share.share({ message: `${p.name} on Davai\n${url}`, url });
+    await Share.share({ message: `${t(`${p.name} on Davai`)}\n${url}`, url });
     return null;
   } catch {
     return null;

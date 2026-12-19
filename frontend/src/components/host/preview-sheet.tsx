@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { FeedEvent } from '@/components/discover/data';
@@ -7,6 +7,7 @@ import { MobileEventCard } from '@/components/discover/mobile-discover';
 import { type Draft, type Errors, validate } from '@/components/host/draft';
 import { Txt } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
+import { Pressable, Text } from '@/i18n/ui';
 
 /** The launch checklist, in the order the form asks for things. */
 const CHECKS: { key: keyof Errors; label: string }[] = [

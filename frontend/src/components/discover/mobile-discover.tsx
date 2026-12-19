@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import { type GestureResponderEvent, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { type GestureResponderEvent, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BrandHeader } from '@/components/brand-header';
 import { type FeedEvent, type Sort, VIBES, type VibeKey, vibeLabel, type When } from '@/components/discover/data';
@@ -17,6 +17,8 @@ import { E, Font, Glow, isWeb, Radius, Raw, withAlpha } from '@/constants/electr
 import { useSaved } from '@/hooks/use-saved';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useJoin } from '@/hooks/use-social';
+import { Pressable, TextInput } from '@/i18n/ui';
+import { searchable } from '@/i18n/translate';
 
 type Tab = 'davais' | 'people' | 'categories';
 
@@ -74,7 +76,7 @@ export function MobileDiscover({
       else byHost.set(e.host, { name: e.host, rating: e.rating, superhost: e.superhost, count: 1, vibe: e.vibe });
     }
     const q = query.toLowerCase();
-    return [...byHost.values()].filter((p) => !q || p.name.toLowerCase().includes(q)).sort((a, b) => b.rating - a.rating);
+    return [...byHost.values()].filter((p) => !q || searchable(p.name).includes(q)).sort((a, b) => b.rating - a.rating);
   }, [events, query]);
 
   const vibeCounts = useMemo(() => {

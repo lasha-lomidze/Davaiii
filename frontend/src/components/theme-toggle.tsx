@@ -2,10 +2,11 @@
 // (Fast Refresh remounts this switch on every edit instead of reusing old hook state.)
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { nativeMode } from '@/constants/electric';
 import { toggleColorMode, useColorMode } from '@/hooks/use-color-mode';
+import { Pressable } from '@/i18n/ui';
 
 /*
  * Native: the same little sky as the web switch (theme-toggle.web.tsx). Day is a sunrise with

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { SQUADS, type Squad, VIBES, type VibeKey } from '@/components/discover/data';
 import { Button, Card, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { Pressable } from '@/i18n/ui';
 
 export type FilterState = {
   vibes: VibeKey[];

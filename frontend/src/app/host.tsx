@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { cityInfo, publishEvent } from '@/components/discover/data';
 import { FeedCard } from '@/components/discover/feed-card';
@@ -25,6 +25,7 @@ import { Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useCity } from '@/hooks/use-neighborhood';
 import { PageTitle } from '@/components/page-title';
+import { Pressable } from '@/i18n/ui';
 
 /** Current minute on the client (0 during server render, so static HTML stays deterministic). */
 const subscribeMinute = (cb: () => void) => {

@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { lastTime, markAllRead, preview, useRooms } from '@/components/chat/data';
 import { REQUESTS, useInbox } from '@/components/inbox/data';
 import { Avatar, Txt } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { Pressable } from '@/i18n/ui';
 
 /** Navbar bell: pending join requests and unread chats, one click from each. */
 export function NotificationBell() {

@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { CITIES } from '@/components/discover/data';
 import { Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
 import { useCity } from '@/hooks/use-neighborhood';
+import { Pressable, TextInput } from '@/i18n/ui';
+import { useT } from '@/i18n/language';
 
 type FooterLink = { label: string; href: Href };
 
@@ -38,6 +40,7 @@ export function Footer() {
   const [email, setEmail] = useState('');
   const [focused, setFocused] = useState(false);
   const [city, setCity] = useCity();
+  const t = useT();
   const [subscribed, setSubscribed] = useState(false);
   const [emailError, setEmailError] = useState(false);
   const subscribe = () => {
@@ -60,7 +63,7 @@ export function Footer() {
           <Txt variant="bodySm" color={E.inkMuted} style={{ maxWidth: 320 }}>
             Real-life spontaneity, right-now gatherings, and the people who make a city feel like home.
           </Txt>
-          <View style={styles.cities} accessibilityRole="radiogroup" accessibilityLabel="Choose your city">
+          <View style={styles.cities} accessibilityRole="radiogroup" accessibilityLabel={t('Choose your city')}>
             {CITIES.map((c) => {
               const active = c.name === city;
               return (

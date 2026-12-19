@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { EVENTS, type FeedEvent, vibeLabel } from '@/components/discover/data';
 import { getEventDetails } from '@/components/event/details';
@@ -32,6 +32,7 @@ import { setCity, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
 import { useJoin } from '@/hooks/use-social';
 import { PageTitle } from '@/components/page-title';
+import { Pressable } from '@/i18n/ui';
 
 /** Pre-render a page per event for the static web export. */
 export function generateStaticParams() {

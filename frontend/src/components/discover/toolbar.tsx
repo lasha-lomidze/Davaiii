@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { WHEN_TABS, type When } from '@/components/discover/data';
 import { Chip, Container, type IconName, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { Pressable, TextInput } from '@/i18n/ui';
 
 export type ViewMode = 'grid' | 'split';
 
