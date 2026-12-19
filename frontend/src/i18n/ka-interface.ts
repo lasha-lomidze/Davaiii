@@ -72,6 +72,7 @@ export const EXACT: Record<string, string> = {
   'Reset filters': 'ფილტრების გასუფთავება',
   'Reset': 'გასუფთავება',
   'Categories': 'კატეგორიები',
+  'Category': 'კატეგორია',
   'All categories': 'ყველა კატეგორია',
   'Pick a neighborhood': 'აირჩიე უბანი',
   'Neighborhood': 'უბანი',
@@ -360,7 +361,7 @@ export const EXACT: Record<string, string> = {
 
   // Inbox and chat
   'Requests': 'მოთხოვნები',
-  'Active Chats': 'აქტიური ჩატები',
+  'Active Chats': 'ჩატები',
   'Archive': 'არქივი',
   'Incoming Vibes': 'ახალი მოთხოვნები',
   'All caught up — no one waiting on you': 'ყველას უპასუხე – არავინ გელოდება',
@@ -777,7 +778,7 @@ export const PATTERNS: [string, string][] = [
   ['{0:n} min', '{0} წთ'],
   ['Starts in {0:n} min', 'იწყება {0} წუთში'],
   ['Starting in {0:n} min', 'იწყება {0} წუთში'],
-  ['Starts in {0:n}h {1:n}m', 'იწყება {0} სთ {1} წუთში'],
+  ['Starts in {0:n}h {1:n}m', '{0} სთ {1} წთ-ში'],
   ['Starts in {0:n}m', 'იწყება {0} წუთში'],
   ['In {0:n} min', '{0} წუთში'],
   ['In {0:n} h', '{0} საათში'],

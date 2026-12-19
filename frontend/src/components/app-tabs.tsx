@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { E, nativeMode } from '@/constants/electric';
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/hooks/use-tab-bar-space';
 import { useTheme } from '@/hooks/use-theme';
+import { useLanguage } from '@/i18n/language';
 import { Pressable } from '@/i18n/ui';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -34,7 +35,9 @@ function TabButton({
           </View>
         ) : null}
       </View>
-      <ThemedText style={[styles.label, { color }]}>{label}</ThemedText>
+      <ThemedText style={[styles.label, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        {label}
+      </ThemedText>
     </Pressable>
   );
 }
@@ -55,6 +58,8 @@ export default function AppTabs() {
   // A chat room has its own composer at the bottom, so the tab bar steps aside.
   const hideBar = usePathname().startsWith('/chat/');
   const inboxBadge = useInboxBadge();
+  // "აღმოაჩინე" is too long for a tab, so the tab says "search".
+  const ka = useLanguage() === 'ka';
 
   return (
     // Keep every screen below the status bar / notch / Dynamic Island.
@@ -70,7 +75,7 @@ export default function AppTabs() {
           <TabButton to="/" label="Feed" icon="flame-outline" activeIcon="flame" />
         </Link>
         <Link href="/discover" asChild>
-          <TabButton to="/discover" label="Discover" icon="compass-outline" activeIcon="compass" />
+          <TabButton to="/discover" label={ka ? 'ძიება' : 'Discover'} icon="compass-outline" activeIcon="compass" />
         </Link>
         <Link href="/host" asChild>
           <HostButton />
@@ -108,7 +113,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  label: { fontSize: 11, fontWeight: '600' },
+  label: { fontSize: 11, lineHeight: 15, fontWeight: '600' },
   badge: {
     position: 'absolute',
     top: -4,

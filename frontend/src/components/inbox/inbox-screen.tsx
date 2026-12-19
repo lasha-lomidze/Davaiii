@@ -490,7 +490,8 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, boxShadow: Glow.coral },
   bannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', padding: 5, borderRadius: 22, backgroundColor: LAVENDER, gap: 4 },
-  tab: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4, minHeight: 46, borderRadius: 18 },
+  // Sized by label, so a long one gets more room than a short one.
+  tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4, minHeight: 46, borderRadius: 18 },
   tabLabel: { fontFamily: Font.bodyBold, textAlign: 'center', flexShrink: 1 },
   tabOn: { backgroundColor: E.card, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.08)' },
   tabCount: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: E.lineStrong, alignItems: 'center', justifyContent: 'center' },

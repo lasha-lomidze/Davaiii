@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cityEvents, type FeedEvent, neighborhoodOptions, VIBES, type VibeKey, vibeLabel } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
@@ -54,7 +55,8 @@ function distance(e: FeedEvent) {
 
 export function SwipeFeed() {
   const tabBarSpace = useTabBarSpace();
-  const { width } = useWindowDimensions();
+  const { width, height: screenHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { city, hood } = useLocation();
   const [category, setCategory] = useState<Category>(null);
   const [passed, setPassed] = useState<string[]>([]);
@@ -87,7 +89,12 @@ export function SwipeFeed() {
     [city, hood, category, passed],
   );
   const current = deck[0];
-  const cardHeight = Math.min(Math.round(width * 1.35), 560);
+  // Small phones: drop the extras so labels keep their room.
+  const compact = width < 400;
+  const narrow = width < 350;
+  // Short enough that the Save button under the card stays clear of the tab bar's round "+".
+  const room = screenHeight - insets.top - tabBarSpace - HEADER_HEIGHT - 38;
+  const cardHeight = Math.max(380, Math.min(Math.round(width * 1.35), 560, room));
 
   // True while a card is being swiped: the page must not scroll under the finger.
   const [dragging, setDragging] = useState(false);
@@ -103,8 +110,10 @@ export function SwipeFeed() {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.logo}>
-            <Text style={styles.logoText}>Davaiii</Text>
-            <Ionicons name="sparkles" size={18} color={E.coralFill} />
+            <Text style={[styles.logoText, compact && styles.logoCompact, narrow && styles.logoNarrow]} maxFontSizeMultiplier={1}>
+              Davaiii
+            </Text>
+            <Ionicons name="sparkles" size={narrow ? 14 : 18} color={E.coralFill} />
           </View>
           <View style={styles.toggles}>
             <LanguageToggle />
@@ -126,11 +135,13 @@ export function SwipeFeed() {
             width={240}>
             {(open) => (
               <View style={styles.pill}>
-                <View style={styles.pillIcon}>
-                  <Ionicons name="flash" size={12} color={E.onLime} />
-                </View>
-                <Txt variant="caption" style={styles.pillText} numberOfLines={1}>
-                  {category ? vibeLabel(category) : 'Categories'}
+                {!narrow && (
+                  <View style={styles.pillIcon}>
+                    <Ionicons name="flash" size={12} color={E.onLime} />
+                  </View>
+                )}
+                <Txt variant="caption" style={[styles.pillText, compact && { maxWidth: 76 }]} numberOfLines={1}>
+                  {category ? vibeLabel(category) : 'Category'}
                 </Txt>
                 <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={E.inkMuted} />
               </View>
@@ -149,11 +160,13 @@ export function SwipeFeed() {
               )}
             </Dropdown>
           </View>
-          <View style={styles.count}>
-            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-              {deck.length}
-            </Txt>
-          </View>
+          {!compact && (
+            <View style={styles.count}>
+              <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+                {deck.length}
+              </Txt>
+            </View>
+          )}
           <Pressable style={styles.iconBtn} onPress={() => router.push('/discover')} accessibilityLabel="More filters">
             <Ionicons name="options-outline" size={18} color={E.ink} />
           </Pressable>
@@ -295,7 +308,8 @@ const DeckItem = memo(function DeckItem({
 
   const urgent = e.spotsLeft <= 3;
   const hostFirst = e.host.split(' ');
-  const facts = details.quickFacts.slice(0, 2);
+  const compact = width < 400;
+  const facts = details.quickFacts.slice(0, width < 350 ? 1 : 2);
   const capacity = details.capacity;
   const geo = eventGeo(e.id, e.city);
   const area = fuzzedCenter(e.id, geo);
@@ -321,16 +335,16 @@ const DeckItem = memo(function DeckItem({
           />
 
           <View style={styles.cardTop}>
-            <View style={styles.glassPill}>
+            <View style={[styles.glassPill, { flexShrink: 1 }]}>
               <Ionicons name="time-outline" size={14} color={E.lime} />
-              <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold }}>
+              <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
                 {startsLabel(e)}
               </Txt>
             </View>
             <View style={[styles.spots, !urgent && { backgroundColor: 'rgba(13,14,21,0.55)' }]}>
               <Ionicons name="flame" size={12} color="#fff" />
-              <Text style={styles.spotsText}>
-                {e.spotsLeft} spot{e.spotsLeft === 1 ? '' : 's'} left
+              <Text style={styles.spotsText} numberOfLines={1}>
+                {compact ? `${e.spotsLeft} left` : `${e.spotsLeft} spot${e.spotsLeft === 1 ? '' : 's'} left`}
               </Text>
             </View>
           </View>
@@ -346,7 +360,7 @@ const DeckItem = memo(function DeckItem({
                   <Text style={styles.hostBadgeText}>Host</Text>
                 </View>
               </View>
-              <View style={[styles.glassPill, { flexShrink: 1 }]}>
+              <View style={[styles.glassPill, { flexShrink: 1, maxWidth: '100%' }]}>
                 <Ionicons name="location-outline" size={13} color="#fff" />
                 <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
                   {e.hood} · {distance(e)} km
@@ -547,13 +561,18 @@ function Badge({ label, tone }: { label: string; tone: 'lime' | 'coral' }) {
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 };
 
+/** Page padding + logo row + filter row above the card. */
+const HEADER_HEIGHT = 120;
+
 const styles = StyleSheet.create({
   toggles: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   root: { flex: 1, backgroundColor: E.canvas },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 6 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 6, gap: 8 },
   logo: { flexDirection: 'row', alignItems: 'flex-start', gap: 2, flexShrink: 0 },
   // No negative letterSpacing: iOS under-measures the wide display font with it and clips the word.
   logoText: { fontFamily: Font.display, fontSize: 28, lineHeight: 36, color: E.ink, flexShrink: 0, paddingRight: 2 },
+  logoCompact: { fontSize: 24 },
+  logoNarrow: { fontSize: 19 },
 
   filters: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, zIndex: 5 },
   pill: {
@@ -588,11 +607,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
   },
-  spots: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.coralFill },
+  spots: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.coralFill, flexShrink: 0 },
   spotsText: { fontFamily: Font.bodyHeavy, fontSize: 11, color: '#fff', letterSpacing: 0.8, textTransform: 'uppercase' },
   // Leaves room for the action buttons that overlap the card's bottom edge.
   cardBottom: { position: 'absolute', left: 14, right: 14, bottom: 46, gap: 10 },
-  metaRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   hostBadge: { backgroundColor: E.lime, borderRadius: Radius.full, paddingHorizontal: 6, paddingVertical: 1 },
   hostBadgeText: { fontFamily: Font.bodyBold, fontSize: 10, color: E.onLime },
   title: { fontFamily: Font.display, fontSize: 30, lineHeight: 33, color: '#fff', letterSpacing: -0.4 },

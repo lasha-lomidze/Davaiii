@@ -128,7 +128,7 @@ export function MobileDiscover({
           const on = tab === t.key;
           return (
             <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
-              <Txt variant="bodySm" color={on ? E.coralInk : E.inkMuted} style={{ fontFamily: Font.bodyBold }}>
+              <Txt variant="bodySm" color={on ? E.coralInk : E.inkMuted} numberOfLines={1} style={{ fontFamily: Font.bodyBold, flexShrink: 1 }}>
                 {t.label}
               </Txt>
               {t.key !== 'categories' && (
@@ -614,7 +614,8 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 17, color: E.ink, outlineStyle: 'none' } as object,
   clearBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', marginHorizontal: 16, padding: 6, borderRadius: 24, backgroundColor: LAVENDER, gap: 4 },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 11, borderRadius: 20 },
+  // Sized by label, so a long one gets more room than a short one.
+  tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 11, borderRadius: 20 },
   tabOn: { backgroundColor: E.card, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.08)' },
   chips: { gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
   chip: {
@@ -679,7 +680,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: E.card, borderRadius: 22, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card, overflow: 'hidden' },
   media: { height: 170, backgroundColor: E.media },
   mediaTop: { position: 'absolute', top: 10, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  mediaBottom: { position: 'absolute', bottom: 10, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  mediaBottom: { position: 'absolute', bottom: 10, left: 10, right: 10, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.full },
   tagText: { fontFamily: Font.bodyBold, fontSize: 11 },
   cardBody: { padding: 14, gap: 8 },

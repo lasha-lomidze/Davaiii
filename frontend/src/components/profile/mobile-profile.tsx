@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { FeedEvent } from '@/components/discover/data';
 import { AvatarStack, Button, type IconName, Txt } from '@/components/landing/ui';
@@ -123,6 +123,8 @@ export function MobileProfile({
     </Pressable>
   );
 
+  const narrow = useWindowDimensions().width < 350;
+
   return (
     <ScrollView
       style={styles.root}
@@ -130,8 +132,10 @@ export function MobileProfile({
       showsVerticalScrollIndicator={false}>
       {/* App bar */}
       <View style={[styles.appBar, { paddingHorizontal: gutter }]}>
-        <Text style={styles.logoText}>Davaiii</Text>
-        <Ionicons name="sparkles" size={16} color={E.coralFill} />
+        <Text style={[styles.logoText, narrow && { fontSize: 19 }]} maxFontSizeMultiplier={1}>
+          Davaiii
+        </Text>
+        <Ionicons name="sparkles" size={narrow ? 13 : 16} color={E.coralFill} />
         {p.isMe && (
           <View style={styles.appBarRight}>
             <LanguageToggle />
@@ -245,8 +249,8 @@ export function MobileProfile({
         <View style={styles.stats}>
           {stats.map((s) => (
             <View key={s.label} style={styles.stat}>
-              <Text style={[styles.statValue, s.color ? { color: s.color } : null]}>{s.value}</Text>
-              <Txt variant="caption" color={E.inkMuted}>
+              <Text style={[styles.statValue, narrow && { fontSize: 16 }, s.color ? { color: s.color } : null]} numberOfLines={1}>{s.value}</Text>
+              <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={narrow && { fontSize: 10 }}>
                 {s.label}
               </Txt>
             </View>
@@ -264,7 +268,7 @@ export function MobileProfile({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 style={[styles.tab, on && styles.tabOn]}>
-                <Text style={[styles.tabText, on && { color: E.coralFill }]} numberOfLines={1}>
+                <Text style={[styles.tabText, narrow && { fontSize: 12 }, on && { color: E.coralFill }]} numberOfLines={1}>
                   {t.label}
                   {t.count !== undefined ? ` (${t.count})` : ''}
                 </Text>
@@ -586,7 +590,9 @@ const styles = StyleSheet.create({
 
   stats: { flexDirection: 'row', gap: 8 },
   stat: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
     alignItems: 'center',
     gap: 2,
     paddingVertical: 12,
@@ -598,7 +604,7 @@ const styles = StyleSheet.create({
   statValue: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, color: E.ink },
 
   tabs: { flexDirection: 'row', padding: 4, borderRadius: Radius.full, backgroundColor: LAVENDER, gap: 4 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: Radius.full },
+  tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', alignItems: 'center', paddingVertical: 9, borderRadius: Radius.full },
   tabOn: { backgroundColor: E.card, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.08)' },
   tabText: { fontFamily: Font.bodyBold, fontSize: 13, color: E.inkMuted },
 
