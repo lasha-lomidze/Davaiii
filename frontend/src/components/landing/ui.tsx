@@ -47,8 +47,10 @@ export function Txt({
   style,
   ...rest
 }: TextProps & { variant?: Variant; color?: string; /** Show as typed, untranslated. */ raw?: boolean }) {
-  const { isMobile } = useBreakpoint();
-  const mobile = isMobile && (variant === 'hero' || variant === 'xl') ? styles[`${variant}Mobile`] : null;
+  const { isMobile, width } = useBreakpoint();
+  const big = variant === 'hero' || variant === 'xl';
+  // Display type is very wide: step it down again on the smallest phones so a word never leaves the screen.
+  const mobile = isMobile && big ? [styles[`${variant}Mobile`], width < 372 && styles[`${variant}Small`]] : null;
   return <Text style={[styles[variant], mobile, { color }, style]} {...rest} />;
 }
 
@@ -125,7 +127,7 @@ export function Chip({
     <View style={[styles.chip, { backgroundColor: t.bg }, style]}>
       {dot && <PulseDot color={tone === 'live' ? E.onLime : tone === 'ink' ? E.lime : t.fg} />}
       {icon && <Ionicons name={icon} size={11} color={t.fg} />}
-      <Text style={[styles.ticket, { color: t.fg }]}>{label}</Text>
+      <Text style={[styles.ticket, { color: t.fg, flexShrink: 1 }]}>{label}</Text>
     </View>
   );
 }
@@ -189,7 +191,7 @@ export function Button({
           style,
         ];
       }}>
-      <Text style={[size === 'sm' ? styles.btnTextSm : styles.btnText, { color: fg }]}>{label}</Text>
+      <Text style={[size === 'sm' ? styles.btnTextSm : styles.btnText, { color: fg, flexShrink: 1, textAlign: 'center' }]}>{label}</Text>
       {icon && <Ionicons name={icon} size={size === 'sm' ? 14 : 16} color={fg} />}
     </Pressable>
   );
@@ -263,6 +265,8 @@ export function AvatarStack({ names, size = 28, ring = E.card }: { names: string
 
 const styles = StyleSheet.create({
   hero: { fontFamily: Font.display, fontSize: 56, lineHeight: 60, letterSpacing: -1.7 },
+  heroSmall: { fontSize: 26, lineHeight: 31 },
+  xlSmall: { fontSize: 25, lineHeight: 31 },
   heroMobile: { fontSize: 32, lineHeight: 37, letterSpacing: -0.6 },
   xl: { fontFamily: Font.displayBold, fontSize: 36, lineHeight: 42, letterSpacing: -0.7 },
   xlMobile: { fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
@@ -287,6 +291,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
 
   chip: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

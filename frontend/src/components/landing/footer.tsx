@@ -84,9 +84,9 @@ export function Footer() {
           </View>
         </View>
 
-        <View style={[styles.linkCols, isMobile && { gap: 48 }]}>
+        <View style={[styles.linkCols, isMobile && { gap: 20 }]}>
           {COLUMNS.map((col) => (
-            <View key={col.title} style={{ gap: 12, minWidth: 120 }}>
+            <View key={col.title} style={isMobile ? { gap: 12, flex: 1, minWidth: 0 } : { gap: 12, minWidth: 120 }}>
               <Txt variant="label" color={E.inkFaint}>
                 {col.title}
               </Txt>

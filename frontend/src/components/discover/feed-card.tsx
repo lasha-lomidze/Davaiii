@@ -92,7 +92,7 @@ export function FeedCard({
               {item.time}
             </Txt>
           </View>
-          <View style={[styles.metaItem, { flexShrink: 1 }]}>
+          <View style={[styles.metaItem, { flexShrink: 1, maxWidth: '100%' }]}>
             <Ionicons name="location-outline" size={13} color={E.inkMuted} />
             <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
               {item.place}, {item.hood}
@@ -137,7 +137,7 @@ export function FeedCard({
                 Free
               </Txt>
             )}
-            <Button label={live ? 'Drop in' : 'Join'} kind="primary" size="sm" icon="arrow-forward" onPress={open} />
+            <Button label={live ? 'Drop in' : 'Join'} kind="primary" size="sm" icon="arrow-forward" onPress={open} style={{ flexGrow: 1 }} />
           </View>
         </View>
       </View>
@@ -166,6 +166,7 @@ const styles = StyleSheet.create({
     left: 12,
     right: 12,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
@@ -183,11 +184,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { flex: 1, paddingHorizontal: 8, paddingBottom: 8, paddingTop: 4, gap: 10 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 4 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   hostRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' },
   footer: {
+    flexWrap: 'wrap',
     marginTop: 'auto',
     paddingTop: 12,
     borderTopWidth: 1,
@@ -197,6 +199,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  going: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  footerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // Side by side when both fit; otherwise the button drops below and fills the row.
+  going: { flexGrow: 999, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  footerRight: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

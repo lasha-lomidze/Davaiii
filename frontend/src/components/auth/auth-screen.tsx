@@ -14,6 +14,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const isSignUp = mode === 'sign-up';
   const { width } = useWindowDimensions();
   const compact = width < 760;
+  // Keep "Welcome" / "together" on one line in the narrow columns.
+  const tight = compact ? width < 360 : width < 960;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,7 +55,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                 <Text style={styles.storyLabel}>GOOD PEOPLE. GOOD PLANS.</Text>
               </View>
               <View style={styles.storyCopy}>
-                <Text style={styles.storyTitle}>Life is better{'\n'}<Text style={styles.storyAccent}>together.</Text></Text>
+                <Text style={[styles.storyTitle, tight && styles.storyTitleTight]}>Life is better{'\n'}<Text style={styles.storyAccent}>together.</Text></Text>
                 <Text style={styles.storyDescription}>
                   Find your people, make a plan, and see where the night takes you.
                 </Text>
@@ -73,7 +75,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
               <View style={styles.eyebrowDot} />
               <Text style={styles.eyebrowText}>YOUR NEXT GOOD PLAN STARTS HERE</Text>
             </View>
-            <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact]}>
+            <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact, tight && styles.titleTight]}>
               {isSignUp ? 'Come on in.' : 'Welcome back.'}
             </Text>
             <Text style={styles.subtitle}>
@@ -187,6 +189,7 @@ const styles = StyleSheet.create({
   storyIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
   storyLabel: { fontFamily: Font.bodyHeavy, fontSize: 10, letterSpacing: 1.1, color: E.ink },
   storyCopy: { gap: 18 },
+  storyTitleTight: { fontSize: 36, lineHeight: 42 },
   storyTitle: { fontFamily: Font.display, fontSize: 44, lineHeight: 50, letterSpacing: -1.6, color: E.ink },
   storyAccent: { color: E.coralInk },
   storyDescription: { maxWidth: 310, fontFamily: Font.body, fontSize: 15, lineHeight: 25, color: E.inkMuted },
@@ -201,6 +204,7 @@ const styles = StyleSheet.create({
   eyebrowText: { fontFamily: Font.bodyHeavy, fontSize: 10, letterSpacing: 0.9, color: E.coralInk, flexShrink: 1 },
   title: { fontFamily: Font.display, fontSize: 38, lineHeight: 46, letterSpacing: -1.2, color: E.ink },
   titleCompact: { fontSize: 32, lineHeight: 39 },
+  titleTight: { fontSize: 28, lineHeight: 35 },
   subtitle: { marginTop: 8, fontFamily: Font.body, fontSize: 14, lineHeight: 22, color: E.inkMuted },
   fields: { gap: 16, marginTop: 28 },
   field: { gap: 8 },

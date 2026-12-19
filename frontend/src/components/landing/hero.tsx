@@ -13,7 +13,9 @@ import { Pressable, Text } from '@/i18n/ui';
 const WHEN = ['Tonight', 'Next 2 hours', 'This weekend'] as const;
 
 export function Hero() {
-  const { isMobile, isDesktop } = useBreakpoint();
+  const { isMobile, isDesktop, width } = useBreakpoint();
+  // One row needs about 860px (the Georgian labels are long); below that the search bar stacks.
+  const stacked = width < 940;
   const [when, setWhen] = useState<(typeof WHEN)[number]>('Next 2 hours');
   const { city, hood } = useLocation();
 
@@ -46,24 +48,27 @@ export function Hero() {
           volleyball, and underground cinema happening across your city in the next 24 hours.
         </Txt>
 
-        <View style={[styles.search, isMobile && styles.searchMobile]}>
-          <View style={[{ zIndex: 5 }, isMobile && { width: '100%' }]}>
+        <View style={[styles.search, stacked && styles.searchMobile]}>
+          <View style={[{ zIndex: 5 }, stacked && { width: '100%' }]}>
             <Dropdown
               title="Pick a neighborhood"
               options={neighborhoodOptions(city)}
               value={hood}
               onSelect={setNeighborhood}
-              width={isMobile ? 280 : 260}>
+              width={stacked ? 280 : 260}>
               {(open) => (
                 <View style={styles.where}>
                   <View style={styles.whereIcon}>
                     <Ionicons name="location" size={16} color={E.coralFill} />
                   </View>
-                  <View style={{ flexShrink: 1, flexGrow: isMobile ? 1 : 0 }}>
+                  <View style={{ flexShrink: 1, flexGrow: stacked ? 1 : 0 }}>
                     <Txt variant="label" color={E.inkFaint}>
                       Neighborhood
                     </Txt>
-                    <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                    <Txt
+                      variant="bodySm"
+                      style={[{ fontFamily: Font.bodyBold }, !stacked && { maxWidth: 170 }]}
+                      numberOfLines={1}>
                       {hood ?? `All of ${city}`}
                     </Txt>
                   </View>
@@ -73,9 +78,9 @@ export function Hero() {
             </Dropdown>
           </View>
 
-          {!isMobile && <View style={styles.divider} />}
+          {!stacked && <View style={styles.divider} />}
 
-          <View style={[styles.whenRow, isMobile && { width: '100%' }]}>
+          <View style={[styles.whenRow, stacked && { width: '100%' }]}>
             {WHEN.map((w) => {
               const active = w === when;
               return (
@@ -94,7 +99,7 @@ export function Hero() {
             label="Find a Drop-in"
             icon="arrow-forward"
             onPress={() => router.push({ pathname: '/discover', params: { when: WHEN_PARAM[when] } })}
-            style={isMobile ? { width: '100%' } : { marginLeft: 'auto' }}
+            style={stacked ? { width: '100%' } : { marginLeft: 'auto' }}
           />
         </View>
       </Container>
@@ -129,7 +134,7 @@ const styles = StyleSheet.create({
     borderColor: E.lineStrong,
     boxShadow: Glow.card,
   },
-  searchMobile: { flexDirection: 'column', borderRadius: Radius.lg, padding: 12, alignItems: 'stretch' },
+  searchMobile: { flexDirection: 'column', maxWidth: 560, borderRadius: Radius.lg, padding: 12, alignItems: 'stretch' },
   where: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   whereIcon: {
     width: 34,

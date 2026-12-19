@@ -89,7 +89,9 @@ function topHubs(events: FeedEvent[], hoods: string[]) {
 
 export function AboutPage() {
   const tabBarSpace = useTabBarSpace();
-  const { isDesktop, isMobile } = useBreakpoint();
+  const { isDesktop, isMobile, width } = useBreakpoint();
+  // The copy column is about half the page on desktop; keep the longest word on one line.
+  const heroSize = isMobile ? null : !isDesktop ? { fontSize: 60, lineHeight: 64 } : width < 1200 ? { fontSize: 42, lineHeight: 47 } : { fontSize: 52, lineHeight: 57 };
   const { city } = useLocation();
   const events = useMemo(() => cityEvents(city), [city]);
   const tonight = events.filter((e) => e.when === 'now' || e.when === 'tonight');
@@ -107,11 +109,11 @@ export function AboutPage() {
     <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: tabBarSpace }}>
       {/* ---------- Hero ---------- */}
       <Container style={[styles.hero, !isDesktop && { flexDirection: 'column' }]}>
-        <View style={[styles.heroCopy, isDesktop && { flex: 1.1 }]}>
+        <View style={[styles.heroCopy, isDesktop ? { flex: 1.1 } : { width: '100%' }]}>
           <Chip label={`Live across ${city}`} tone="live" dot style={{ alignSelf: 'flex-start' }} />
-          <Txt variant="hero" style={!isMobile && { fontSize: 64, lineHeight: 68 }}>
+          <Txt variant="hero" style={heroSize}>
             Spontaneous moments,{' '}
-            <Txt variant="hero" color={E.coralFill} style={!isMobile && { fontSize: 64, lineHeight: 68 }}>
+            <Txt variant="hero" color={E.coralFill} style={heroSize}>
               real connections.
             </Txt>
           </Txt>
@@ -203,7 +205,7 @@ export function AboutPage() {
             Spontaneous only works when everyone feels comfortable showing up. We keep Davais small, public-first, and powered by
             peer-earned kudos.
           </Txt>
-          <View style={[styles.safetyGrid, isMobile && { flexDirection: 'column' }]}>
+          <View style={styles.safetyGrid}>
             {SAFETY.map((s) => (
               <View key={s.title} style={styles.safetyTile}>
                 <View style={styles.safetyIcon}>
@@ -396,14 +398,14 @@ function KudosSpotlight({ hosts, style }: { hosts: FeedEvent[]; style?: object }
 
       <View style={styles.kudosHost}>
         <Avatar name={host.host} size={42} ring="rgba(255,255,255,0.2)" />
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 }}>
           <View style={styles.inline}>
             <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
               {host.host}
             </Txt>
             {host.superhost && <Ionicons name="checkmark-circle" size={13} color={E.lime} />}
           </View>
-          <Txt variant="caption" color="rgba(255,255,255,0.6)" numberOfLines={1}>
+          <Txt variant="caption" color="rgba(255,255,255,0.6)" numberOfLines={2}>
             ★ {host.rating.toFixed(1)} · {kudos} kudos · {host.hood}
           </Txt>
         </View>
@@ -534,8 +536,8 @@ const styles = StyleSheet.create({
 
   trustRow: { flexDirection: 'row', gap: 20, alignItems: 'stretch' },
   trustCard: { padding: 28, gap: 14 },
-  safetyGrid: { flexDirection: 'row', gap: 12, marginTop: 6 },
-  safetyTile: { flex: 1, gap: 6, padding: 14, borderRadius: 18, backgroundColor: E.lavenderBg, borderWidth: 1, borderColor: E.line },
+  safetyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 },
+  safetyTile: { flexGrow: 1, flexShrink: 1, flexBasis: 170, gap: 6, padding: 14, borderRadius: 18, backgroundColor: E.lavenderBg, borderWidth: 1, borderColor: E.line },
   safetyIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: E.violetSoft, alignItems: 'center', justifyContent: 'center' },
   kudos: { padding: 28, gap: 16, borderRadius: Radius.card, backgroundColor: E.night, borderWidth: 1, borderColor: E.line, overflow: 'hidden' },
   kudosGlow: {
@@ -550,6 +552,7 @@ const styles = StyleSheet.create({
   } as object,
   kudosHost: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
     padding: 12,

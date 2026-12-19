@@ -19,7 +19,7 @@ export function RadarStrip({
   liveCount: number;
   tonightCount: number;
 }) {
-  const { isMobile } = useBreakpoint();
+  const { isMobile, isDesktop } = useBreakpoint();
   return (
     <View style={styles.strip}>
       <Container style={styles.stripInner}>
@@ -30,7 +30,7 @@ export function RadarStrip({
               {liveCount} Davai{liveCount === 1 ? '' : 's'}
             </Txt>{' '}
             kicking off within 45 min in {city}
-            {!isMobile && (
+            {isDesktop && (
               <>
                 {'  ·  '}
                 <Txt variant="caption" color={E.coralInk} style={{ fontFamily: Font.bodyBold }}>
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingVertical: 8,
   },
-  stripLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  stripLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 },
   stripRight: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   stripLink: { flexDirection: 'row', alignItems: 'center', gap: 5 },
 

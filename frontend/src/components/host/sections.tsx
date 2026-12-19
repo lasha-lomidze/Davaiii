@@ -761,7 +761,7 @@ export function Guestlist({ draft, set, errors, compact }: SectionProps) {
                     onPress={() => set({ cost: c.value })}
                     style={[styles.cost, on && styles.costOn]}>
                     <Ionicons name={c.icon} size={18} color={on ? '#fff' : E.inkMuted} />
-                    <Txt variant="caption" color={on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
+                    <Txt variant="caption" color={on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold, textAlign: 'center' }}>
                       {c.label}
                     </Txt>
                   </Pressable>
@@ -1031,9 +1031,13 @@ const styles = StyleSheet.create({
   thumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' },
   thumbOn: { transform: [{ translateX: 18 }] },
 
-  costs: { flexDirection: 'row', gap: 8 },
+  costs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cost: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    minWidth: 76,
+    paddingHorizontal: 10,
     alignItems: 'center',
     gap: 4,
     paddingVertical: 12,

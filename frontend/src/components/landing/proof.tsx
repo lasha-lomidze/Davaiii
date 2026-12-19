@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AnimatedStat } from '@/components/landing/animated-stat';
 import { Avatar, Card, Chip, Container, Grid, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, Radius } from '@/constants/electric';
+import { MaxContentWidth } from '@/constants/theme';
 import { useInView } from '@/hooks/use-in-view';
 
 /* ---------- Stats strip (hero numbers, not a chart) ---------- */
@@ -16,7 +17,11 @@ const STATS = [
 ];
 
 export function Stats() {
-  const { isMobile } = useBreakpoint();
+  const { isMobile, width, gutter } = useBreakpoint();
+  // Three columns: size the figures so the longest one ("12,400+", about 6.8em wide) fits its column.
+  const column = (Math.min(width, MaxContentWidth) - gutter * 2) / 3 - 24;
+  const size = Math.min(56, Math.floor(column / 6.8));
+  const figure = !isMobile && { fontSize: size, lineHeight: Math.round(size * 1.1) };
   const ref = useRef<ComponentRef<typeof View>>(null);
   const inView = useInView(ref);
   return (
@@ -32,7 +37,7 @@ export function Stats() {
                 i > 0 && (isMobile ? styles.statDividerTop : styles.statDividerLeft),
               ]}>
               <View style={[styles.statBar, { backgroundColor: s.accent }]} />
-              <AnimatedStat value={s.value} suffix={s.suffix} start={inView} style={styles.statValue} />
+              <AnimatedStat value={s.value} suffix={s.suffix} start={inView} style={[styles.statValue, figure]} />
               <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center' }}>
                 {s.label}
               </Txt>
@@ -93,7 +98,7 @@ export function Testimonials() {
             </Txt>
             <View style={styles.author}>
               <Avatar name={q.name} size={40} />
-              <View style={{ flex: 1 }}>
+              <View style={styles.authorName}>
                 <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
                   {q.name}
                 </Txt>
@@ -115,7 +120,7 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: 14, marginBottom: 40 },
 
   stats: { flexDirection: 'row', paddingVertical: 12, overflow: 'hidden' },
-  stat: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 28, paddingHorizontal: 20 },
+  stat: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 28, paddingHorizontal: 12 },
   statDividerLeft: { borderLeftWidth: 1, borderLeftColor: E.line },
   statDividerTop: { borderTopWidth: 1, borderTopColor: E.line },
   statBar: { width: 28, height: 4, borderRadius: Radius.full, marginBottom: 6 },
@@ -123,7 +128,10 @@ const styles = StyleSheet.create({
 
   quoteCard: { padding: 28, gap: 20, boxShadow: Glow.card },
   stars: { flexDirection: 'row', gap: 2 },
+  // Wide enough for a name; the tag wraps under it when the card is narrow.
+  authorName: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
   author: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

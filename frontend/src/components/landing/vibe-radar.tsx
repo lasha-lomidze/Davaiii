@@ -88,25 +88,24 @@ function HeatMap({ height }: { height: number }) {
         initialZoom={12}
         height={height}
         markers={markers}
-        overlay={
-          <View pointerEvents="none" style={styles.mapChips}>
-            {hot && (
-              <View style={styles.mapChip}>
-                <View style={styles.hotDot} />
-                <Txt variant="caption" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-                  Hotspot: {hot[0]} ({hot[1].drops} active drop{hot[1].drops === 1 ? '' : 's'})
-                </Txt>
-              </View>
-            )}
-            <View style={styles.mapChip}>
-              <Ionicons name="people" size={13} color={E.limeInk} />
-              <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-                {inRadius} Davaiiers in radius
-              </Txt>
-            </View>
-          </View>
-        }
       />
+      {/* Under the map, so they never cover a pin. */}
+      <View style={styles.mapChips}>
+        {hot && (
+          <View style={styles.mapChip}>
+            <View style={styles.hotDot} />
+            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }} numberOfLines={2}>
+              Hotspot: {hot[0]} ({hot[1].drops} active drop{hot[1].drops === 1 ? '' : 's'})
+            </Txt>
+          </View>
+        )}
+        <View style={styles.mapChip}>
+          <Ionicons name="people" size={13} color={E.limeInk} />
+          <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+            {inRadius} Davaiiers in radius
+          </Txt>
+        </View>
+      </View>
     </View>
   );
 }
@@ -203,7 +202,7 @@ export function VibeRadar() {
 
   return (
     <Container style={styles.section}>
-      <Card style={[styles.shell, !isDesktop && { flexDirection: 'column' }, isMobile && { padding: 14 }]}>
+      <Card style={[styles.shell, !isDesktop && styles.shellStacked, isMobile && { padding: 14 }]}>
         <View style={isDesktop ? { flex: 1.25, minWidth: 0 } : undefined}>
           <HeatMap height={isMobile ? 300 : 380} />
         </View>
@@ -237,15 +236,13 @@ export function VibeRadar() {
 const styles = StyleSheet.create({
   section: { paddingVertical: 48 },
   shell: { flexDirection: 'row', gap: 36, alignItems: 'center', padding: 24, borderRadius: Radius.xl },
+  // Stretch, not center: otherwise the map shrinks to the width of its caption.
+  shellStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 28 },
   copy: { gap: 16 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
-  mapHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  mapHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   mapChips: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    bottom: 24,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',

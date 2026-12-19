@@ -462,7 +462,7 @@ export function RequestCard({
           <View style={styles.acceptIcon}>
             <Ionicons name="checkmark" size={13} color={E.coralFill} />
           </View>
-          <Txt variant="caption" color="#fff" style={[styles.actionText, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+          <Txt variant="caption" color="#fff" style={[styles.actionText, { flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
             Accept into Davai
           </Txt>
         </Pressable>

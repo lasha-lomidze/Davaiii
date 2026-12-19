@@ -141,7 +141,7 @@ function DropInCard({ item }: { item: DropIn }) {
         </View>
 
         <View style={styles.footer}>
-          <View>
+          <View style={styles.price}>
             <Txt variant="label" color={E.inkFaint}>
               {item.priceNote}
             </Txt>
@@ -153,6 +153,7 @@ function DropInCard({ item }: { item: DropIn }) {
             size="sm"
             icon="arrow-forward"
             onPress={open}
+            style={styles.cta}
           />
         </View>
       </View>
@@ -231,7 +232,11 @@ const styles = StyleSheet.create({
   time: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
   vibes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   going: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // Side by side when both fit; otherwise the button drops below and fills the row.
+  price: { flexGrow: 999 },
+  cta: { flexGrow: 1 },
   footer: {
+    flexWrap: 'wrap',
     marginTop: 'auto',
     paddingTop: 14,
     borderTopWidth: 1,

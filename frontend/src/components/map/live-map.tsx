@@ -161,7 +161,7 @@ export function LiveMap() {
           </Pressable>
         )}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={wide ? { flex: 1 } : styles.chipsRow} contentContainerStyle={styles.chips}>
         {TIME_CHIPS.map((c) => {
           const on = time === c.key;
           const n = base.filter(({ e }) => passesTime(e, c.key)).length;
@@ -228,7 +228,7 @@ export function LiveMap() {
           </View>
         </View>
 
-        <View style={styles.headRow}>
+        <View style={[styles.headRow, { flexWrap: 'wrap' }]}>
           <Dropdown title={`${city} neighborhoods`} options={neighborhoodOptions(city)} value={hood} onSelect={setNeighborhood}>
             {(open) => (
               <View style={[styles.hoodPill, open && { borderColor: E.coral }]}>
@@ -437,7 +437,7 @@ function LiveCard({
       accessibilityLabel={e.title}>
       <View style={styles.cardTop}>
         <Avatar name={e.host} size={34} />
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={styles.cardHost}>
           <View style={styles.inline}>
             <Txt variant="caption" style={styles.bold} numberOfLines={1}>
               {first} {last ? `${last[0]}.` : ''}
@@ -470,7 +470,7 @@ function LiveCard({
             {vibeLabel(e.vibe)}
           </Txt>
         </View>
-        <View style={[styles.inline, { flex: 1 }]}>
+        <View style={[styles.inline, { flexGrow: 1 }]}>
           {start.live ? <View style={styles.liveDot} /> : <Ionicons name="time-outline" size={11} color={E.inkMuted} />}
           <Txt variant="caption" color={start.live ? E.limeInk : E.inkMuted} numberOfLines={1} style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
             {start.text}
@@ -499,10 +499,11 @@ function MapPreview({
   onNext: () => void;
 }) {
   const start = startLabel(e);
+  const { width } = useWindowDimensions();
   return (
-    <View style={styles.preview} pointerEvents="box-none">
+    <View style={[styles.preview, width < 440 && styles.previewTight]} pointerEvents="box-none">
       <View style={styles.previewCard}>
-        <View style={styles.previewMedia}>
+        <View style={[styles.previewMedia, width < 440 && { width: 104 }]}>
           <Image source={e.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
           <View style={[styles.mediaTag, start.live && { backgroundColor: E.lime }]}>
             {start.live && <View style={[styles.liveDot, { backgroundColor: E.onLime }]} />}
@@ -512,9 +513,9 @@ function MapPreview({
           </View>
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-          <View style={styles.inline}>
+          <View style={[styles.inline, styles.previewTop]}>
             <SpotsBadge e={e} />
-            <Txt variant="caption" color={E.inkFaint} style={{ fontSize: 11, flex: 1 }} numberOfLines={1}>
+            <Txt variant="caption" color={E.inkFaint} style={{ fontSize: 11, flexGrow: 1 }} numberOfLines={1}>
               {fmtDistance(dist)}
             </Txt>
             {total > 1 && (
@@ -585,6 +586,7 @@ const styles = StyleSheet.create({
     borderColor: E.line,
   },
   searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 13, color: E.ink, outlineStyle: 'none' } as object,
+  chipsRow: { width: '100%', flexGrow: 0 },
   chips: { gap: 6, alignItems: 'center' },
   chip: {
     flexDirection: 'row',
@@ -628,9 +630,11 @@ const styles = StyleSheet.create({
   card: { gap: 8, padding: 14, borderRadius: 22, backgroundColor: E.card, borderWidth: 1.5, borderColor: E.line, cursor: 'pointer' } as object,
   cardHover: { borderColor: 'rgba(123, 77, 255, 0.35)', backgroundColor: E.hover },
   cardOn: { borderColor: E.coral, backgroundColor: E.selected, boxShadow: '0px 10px 24px -8px rgba(255, 77, 46, 0.35)' },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // The spots badge wraps below the host on small phones.
+  cardHost: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 },
+  cardTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   cardTitle: { fontSize: 17, lineHeight: 22 },
-  cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  cardFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
   spots: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radius.full },
   vibeTag: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: E.violetSoft },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.limeInk },
@@ -644,8 +648,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 14,
     left: 14,
+    // Leaves room for the zoom buttons on the right.
+    right: 64,
+    alignSelf: 'flex-start',
     flexDirection: 'row',
-    gap: 12,
+    flexWrap: 'wrap',
+    columnGap: 12,
+    rowGap: 2,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: Radius.full,
@@ -654,6 +663,8 @@ const styles = StyleSheet.create({
   },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   preview: { position: 'absolute', left: 16, right: 16, bottom: 16, alignItems: 'flex-start' },
+  previewTight: { left: 8, right: 8, bottom: 20 },
+  previewTop: { flexWrap: 'wrap', rowGap: 6 },
   previewCard: {
     flexDirection: 'row',
     gap: 12,

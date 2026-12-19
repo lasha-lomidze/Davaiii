@@ -198,7 +198,7 @@ export function MobileProfile({
         {/* Name */}
         <View style={{ gap: 2 }}>
           <View style={styles.inline}>
-            <Text style={styles.name} numberOfLines={1}>
+            <Text style={styles.name} numberOfLines={2}>
               {p.name}
             </Text>
             {p.superhost && <Ionicons name="checkmark-circle" size={20} color={E.coralFill} />}
@@ -312,12 +312,13 @@ function PillButton({
   onPress: () => void;
 }) {
   const primary = kind === 'primary';
+  const narrow = useWindowDimensions().width < 360;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.pillBtn, primary ? styles.pillBtnPrimary : styles.pillBtnGhost, pressed && { opacity: 0.85 }]}>
-      <Ionicons name={icon} size={14} color={primary ? '#fff' : E.ink} />
+      style={({ pressed }) => [styles.pillBtn, narrow && { paddingHorizontal: 12 }, primary ? styles.pillBtnPrimary : styles.pillBtnGhost, pressed && { opacity: 0.85 }]}>
+      {!narrow && <Ionicons name={icon} size={14} color={primary ? '#fff' : E.ink} />}
       <Text style={[styles.pillBtnText, { color: primary ? '#fff' : E.ink }]}>{label}</Text>
     </Pressable>
   );
@@ -634,7 +635,7 @@ const styles = StyleSheet.create({
   pillDot: { width: 6, height: 6, borderRadius: 3 },
   pillText: { fontFamily: Font.bodyHeavy, fontSize: 10, letterSpacing: 0.6, textTransform: 'uppercase' },
 
-  kudosHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  kudosHead: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' },
   kudosTitle: { fontFamily: Font.displayBold, fontSize: 18, color: E.ink },
   countPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.full, backgroundColor: LAVENDER },
   countText: { fontFamily: Font.bodyBold, fontSize: 11, color: E.violetInk },

@@ -453,7 +453,7 @@ export function Tabs<T extends string>({
 function KudoCard({ k }: { k: Kudo }) {
   return (
     <View style={styles.kudo}>
-      <View style={styles.between}>
+      <View style={[styles.between, { flexWrap: 'wrap', gap: 6 }]}>
         <Chip label={k.tags[0]} tone="coral" />
         <Stars value={k.rating} />
       </View>

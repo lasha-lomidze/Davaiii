@@ -490,13 +490,13 @@ export function WhosInTheRoom({
       <SectionTitle title="Who’s in the" accent="Room" right={<Chip label={`${going} going`} tone="live" dot />} />
       <View style={styles.people}>
         {shown.map((p) => (
-          <View key={p.name} style={[styles.person, { flexBasis: `${100 / columns - 3}%` }]}>
+          <View key={p.name} style={[styles.person, { flexBasis: `${100 / columns - 3}%`, minWidth: 150 }]}>
             <Avatar name={p.name} size={36} ring={p.name === 'You' ? E.coral : undefined} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt variant="caption" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
                 {p.name}
               </Txt>
-              <Txt variant="label" color={E.violetInk} numberOfLines={1}>
+              <Txt variant="label" color={E.violetInk} numberOfLines={2}>
                 {p.tag}
               </Txt>
             </View>
@@ -564,7 +564,7 @@ export function NeighborhoodMap({
         </View>
         <View style={styles.transitChip}>
           <Ionicons name="train" size={14} color={E.coralInk} />
-          <Txt variant="caption" color={E.coralInk} style={{ fontFamily: Font.bodyBold }}>
+          <Txt variant="caption" color={E.coralInk} style={{ fontFamily: Font.bodyBold, flexShrink: 1 }}>
             {firstLine} {transit.stop} ({transit.walkMin} min)
           </Txt>
         </View>
@@ -805,6 +805,7 @@ const styles = StyleSheet.create({
   },
 
   transitChip: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -817,6 +818,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     bottom: 22,
+    right: 12,
     maxWidth: 300,
     flexDirection: 'row',
     alignItems: 'center',

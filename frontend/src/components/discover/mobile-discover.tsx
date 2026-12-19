@@ -98,6 +98,9 @@ export function MobileDiscover({
     setTab('davais');
   };
 
+  // On small phones the result count gets its own line above sort and filters.
+  const { width } = useWindowDimensions();
+
   const tabs: { key: Tab; label: string; count: number }[] = [
     { key: 'davais', label: 'Davais', count: results.length },
     { key: 'people', label: 'People', count: people.length },
@@ -158,9 +161,9 @@ export function MobileDiscover({
   const resultsBar = (
     <>
       <View style={styles.resultsRow}>
-        <View style={styles.resultsLeft}>
+        <View style={[styles.resultsLeft, width < 400 && { flexBasis: '100%' }]}>
           <View style={styles.liveDot} />
-          <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Txt variant="caption" color={E.inkMuted} numberOfLines={2} style={{ flexShrink: 1 }}>
             Showing{' '}
             <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
               {results.length} Davai{results.length === 1 ? '' : 's'}
@@ -663,8 +666,8 @@ const styles = StyleSheet.create({
   filterBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
   filterBtnOn: { backgroundColor: E.inkFill },
   filterDot: { position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
-  resultsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  resultsLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  resultsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  resultsLeft: { flexGrow: 1, flexShrink: 1, flexBasis: 110, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
   sort: {
     flexDirection: 'row',

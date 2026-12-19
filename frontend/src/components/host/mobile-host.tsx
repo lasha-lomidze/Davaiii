@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, type TextInputProps, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, type TextInputProps, View } from 'react-native';
 
 import { type City, cityInfo, EVENTS, VIBES } from '@/components/discover/data';
 import { hoodCenter } from '@/components/discover/geo';
@@ -71,6 +71,7 @@ export function MobileHost({
   onPublish: () => void;
   gutter: number;
 }) {
+  const narrow = useWindowDimensions().width < 360;
   const [bannerOpen, setBannerOpen] = useState(true);
   const tabBarSpace = useTabBarSpace();
   // In the app the bar floats just above the tab bar; on the web it is docked to the bottom.
@@ -243,7 +244,7 @@ export function MobileHost({
                   accessibilityState={{ checked: on }}
                   style={[styles.cost, on && styles.costOn]}>
                   <Ionicons name={c.icon} size={20} color={on ? '#fff' : E.coralFill} />
-                  <Text style={[styles.costText, on && { color: '#fff' }]}>{c.label}</Text>
+                  <Text style={[styles.costText, narrow && { fontSize: 10.5 }, on && { color: '#fff' }]}>{c.label}</Text>
                 </Pressable>
               );
             })}
@@ -902,9 +903,13 @@ const styles = StyleSheet.create({
   round: { backgroundColor: E.inkTint, alignItems: 'center', justifyContent: 'center' },
   roundLime: { backgroundColor: E.lime, boxShadow: '0px 6px 14px -4px rgba(150, 190, 0, 0.6)' },
 
-  schedRow: { flexDirection: 'row', gap: 10 },
+  schedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  // Sized by content: the time range drops to its own row when it doesn't fit next to the date.
   schedCard: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    maxWidth: '100%',
     gap: 8,
     padding: 14,
     borderRadius: 20,
@@ -948,7 +953,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 14,
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
     borderRadius: 22,
     backgroundColor: E.card,
     borderWidth: 1,
