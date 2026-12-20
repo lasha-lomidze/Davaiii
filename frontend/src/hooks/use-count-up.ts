@@ -1,17 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
-
-function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce);
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => subscription.remove();
-  }, []);
-  return reduce;
-}
 
 /**
  * Counts from 0 to `target` once `start` is true.

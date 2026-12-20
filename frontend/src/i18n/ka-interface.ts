@@ -139,8 +139,10 @@ export const EXACT: Record<string, string> = {
   'Browse Discover': 'ნახე სხვა დავაი',
 
   // Landing page
-  'Spontaneity fuels connection. <0>': 'სპონტანურობა გვაახლოებს.\n<0>',
-  'Drop in tonight.': 'შემოგვიერთდი ამაღამ.',
+  'Spontaneity fuels connection.': 'სპონტანურობა გვაახლოებს.',
+  'Drop in now.': 'შემოგვიერთდი ახლა.',
+  'Drop in tonight': 'შემოგვიერთდი ამაღამ',
+  'Drop in tomorrow': 'შემოგვიერთდი ხვალ',
   'Ditch the group-chat paralysis. Discover spontaneous rooftop jams, secret supper takeovers, park volleyball, and underground cinema happening across your city in the next 24 hours.':
     'დაივიწყე ჯგუფურ ჩატებში გაჭედილი გეგმები. აღმოაჩინე სპონტანური ჯემები სახურავებზე, საიდუმლო ვახშმები, ფრენბურთი პარკში და ანდერგრაუნდ კინო, რომლებიც შენს ქალაქში მომდევნო 24 საათში იმართება.',
   'Find a Drop-in': 'იპოვე დავაი',

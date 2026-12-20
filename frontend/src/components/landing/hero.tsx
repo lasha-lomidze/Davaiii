@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { cityInfo, neighborhoodOptions, WHEN_PARAM } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
+import { TypedTitle } from '@/components/landing/typed-title';
 import { Button, Container, Chip, Txt, useBreakpoint } from '@/components/landing/ui';
 import { E, Font, Glow, isWeb, Radius } from '@/constants/electric';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
@@ -38,10 +39,10 @@ export function Hero() {
           style={styles.center}
         />
 
-        <Txt variant="hero" style={[styles.title, { maxWidth: isDesktop ? 820 : 640 }]}>
-          Spontaneity fuels connection.{'\n'}
-          <Text style={{ color: E.coralFill }}>Drop in tonight.</Text>
-        </Txt>
+        <TypedTitle
+          lines={[{ text: 'Spontaneity fuels connection.' }, { text: 'Drop in now.', slips: ['Drop in tomorrow', 'Drop in tonight'], color: E.coralFill }]}
+          style={[styles.title, { maxWidth: isDesktop ? 820 : 640 }]}
+        />
 
         <Txt variant={isMobile ? 'body' : 'bodyXl'} color={E.inkMuted} style={styles.lede}>
           Ditch the group-chat paralysis. Discover spontaneous rooftop jams, secret supper takeovers, park
