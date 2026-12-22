@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { ChallengesCard } from '@/components/challenges/challenges-card';
 import type { FeedEvent } from '@/components/discover/data';
 import { AvatarStack, Button, type IconName, Txt } from '@/components/landing/ui';
 import type { Kudo, PastDavai, Profile } from '@/components/profile/data';
@@ -256,6 +257,8 @@ export function MobileProfile({
             </View>
           ))}
         </View>
+
+        {p.isMe && <ChallengesCard />}
 
         {/* Tabs */}
         <View style={styles.tabs}>

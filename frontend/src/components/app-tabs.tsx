@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, Slot, usePathname } from 'expo-router';
+import { useState } from 'react';
 import { type PressableProps, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useInboxBadge } from '@/components/chat/data';
+import { CreateSheet } from '@/components/create-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { E, nativeMode } from '@/constants/electric';
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/hooks/use-tab-bar-space';
@@ -19,12 +21,10 @@ function TabButton({
   icon,
   activeIcon,
   badge,
-  prefix,
   ...props
-}: PressableProps & { label: string; to: string; icon: IconName; activeIcon: IconName; badge?: number; /** Also active on sub-pages. */ prefix?: boolean }) {
+}: PressableProps & { label: string; to: string; icon: IconName; activeIcon: IconName; badge?: number }) {
   const theme = useTheme();
-  const pathname = usePathname();
-  const isFocused = pathname === to || (!!prefix && pathname.startsWith(`${to}/`));
+  const isFocused = usePathname() === to;
   const color = isFocused ? theme.primary : theme.textSecondary;
 
   return (
@@ -62,6 +62,7 @@ export default function AppTabs() {
   const inboxBadge = useInboxBadge();
   // "აღმოაჩინე" is too long for a tab, so the tab says "search".
   const ka = useLanguage() === 'ka';
+  const [creating, setCreating] = useState(false);
 
   return (
     // Keep every screen below the status bar / notch / Dynamic Island.
@@ -73,31 +74,23 @@ export default function AppTabs() {
           styles.bar,
           { backgroundColor: E.card, bottom: tabBarBottom(insets.bottom), height: TAB_BAR_HEIGHT },
         ]}>
-        {/* Two equal halves keep the host button in the middle with an odd number of tabs. */}
-        <View style={styles.half}>
-          <Link href="/" asChild>
-            <TabButton to="/" label="Feed" icon="flame-outline" activeIcon="flame" />
-          </Link>
-          <Link href="/discover" asChild>
-            <TabButton to="/discover" label={ka ? 'ძიება' : 'Discover'} icon="compass-outline" activeIcon="compass" />
-          </Link>
-        </View>
-        <Link href="/host" asChild>
-          <HostButton />
+        <Link href="/" asChild>
+          <TabButton to="/" label="Feed" icon="flame-outline" activeIcon="flame" />
         </Link>
-        <View style={styles.half}>
-          <Link href="/challenges" asChild>
-            <TabButton to="/challenges" prefix label={ka ? 'რბოლა' : 'Challenges'} icon="trophy-outline" activeIcon="trophy" />
-          </Link>
-          <Link href="/inbox" asChild>
-            <TabButton to="/inbox" label="Inbox" icon="chatbox-outline" activeIcon="chatbox" badge={inboxBadge} />
-          </Link>
-          <Link href="/you" asChild>
-            <TabButton to="/you" label="You" icon="person-circle-outline" activeIcon="person-circle" />
-          </Link>
-        </View>
+        <Link href="/discover" asChild>
+          <TabButton to="/discover" label={ka ? 'ძიება' : 'Discover'} icon="compass-outline" activeIcon="compass" />
+        </Link>
+        {/* The + opens a sheet: host an event, or start a challenge. */}
+        <HostButton onPress={() => setCreating(true)} accessibilityLabel="Create" accessibilityRole="button" />
+        <Link href="/inbox" asChild>
+          <TabButton to="/inbox" label="Inbox" icon="chatbox-outline" activeIcon="chatbox" badge={inboxBadge} />
+        </Link>
+        <Link href="/you" asChild>
+          <TabButton to="/you" label="You" icon="person-circle-outline" activeIcon="person-circle" />
+        </Link>
       </View>
       )}
+      <CreateSheet visible={creating} onClose={() => setCreating(false)} />
     </View>
   );
 }
@@ -135,8 +128,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '700', lineHeight: 14 },
-  half: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
-  hostSlot: { width: 72, alignItems: 'center' },
+  hostSlot: { flex: 1, alignItems: 'center' },
   host: {
     width: 64,
     height: 64,

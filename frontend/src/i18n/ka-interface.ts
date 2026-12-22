@@ -738,6 +738,15 @@ export const EXACT: Record<string, string> = {
   'Next host': 'შემდეგი მასპინძელი',
 
   // Challenges
+  'Create': 'შექმნა',
+  'Host an event': 'შექმენი ღონისძიება',
+  'A spontaneous meetup on the Discover feed': 'სპონტანური შეხვედრა აღმოჩენის ფიდზე',
+  'Host a Davai run': 'დავაი რბოლის შექმნა',
+  'Quick challenge with friends: share a code, go': 'სწრაფი გამოწვევა მეგობრებთან: გაუზიარე კოდი და წადი',
+  'Team challenge': 'გუნდური გამოწვევა',
+  'Red vs Blue, every run on one shared map': 'წითელი ლურჯის წინააღმდეგ, ყველა სირბილი ერთ რუკაზე',
+  'Your challenges': 'შენი გამოწვევები',
+  'Race your friends this week': 'ამ კვირას მეგობრებს შეეჯიბრე',
   'Setup': 'პარამეტრები',
   'Challenges': 'გამოწვევები',
   'Challenge': 'გამოწვევა',
@@ -1063,6 +1072,9 @@ export const PATTERNS: [string, string][] = [
   ['Bio ({0:n})', 'ბიო ({0})'],
   ['{0} ({1:n})', '{0} ({1})'],
   // Challenges
+  ['{0:n} in progress', 'მიმდინარეობს {0}'],
+  ['{0:n} live', '{0} ცოცხლად'],
+  ['In the lobby · code {0}', 'ლობიში · კოდი {0}'],
   ['ends in {0}', 'სრულდება {0}-ში'],
   ['{0:n}d {1:n}h', '{0}დ {1}სთ'],
   ['{0:n}h {1:n}m', '{0}სთ {1}წთ'],
