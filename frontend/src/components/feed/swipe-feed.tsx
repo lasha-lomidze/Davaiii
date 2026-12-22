@@ -3,35 +3,38 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useState } from 'react';
-import {
-  Animated,
-  PanResponder,
-  type PanResponderGestureState,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Animated, PanResponder, type PanResponderGestureState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cityEvents, type FeedEvent, neighborhoodOptions, VIBES, type VibeKey, vibeLabel } from '@/components/discover/data';
 import { Dropdown } from '@/components/dropdown';
-import { eventGeo, fuzzedCenter } from '@/components/discover/geo';
 import { getEventDetails } from '@/components/event/details';
-import { openInMaps } from '@/components/event/parts';
-import { Avatar, Txt } from '@/components/landing/ui';
-import { StreetMap } from '@/components/street-map';
+import { Avatar, PulseDot, Txt } from '@/components/landing/ui';
 import { E, Font, Radius } from '@/constants/electric';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { type JoinState, setJoinState, useJoin } from '@/hooks/use-social';
-import { useT } from '@/i18n/language';
 import { Pressable, Text } from '@/i18n/ui';
+
+/*
+ * Phone home: one card deck that fits the screen. Swipe (or tap the buttons) to pass or join,
+ * tap the card for the full event page. Details live on that page, not under the deck.
+ */
 
 type Category = VibeKey | null;
 
 const SWIPE_DISTANCE = 110;
+
+/** Heights of the fixed rows around the card, used to size the card to the screen. */
+const HEADER_H = 56;
+const CHIPS_H = 50;
+const ACTIONS_H = 96;
+/** How far the next card peeks out under the current one. */
+const PEEK = 10;
+
+/** Only a clearly sideways drag counts as a swipe. */
+const sideways = (g: PanResponderGestureState) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2;
 
 /** What one swipe did, so the feed can offer Undo. */
 type Swipe = { id: string; title: string; dir: 1 | -1; prev: JoinState; next: JoinState; key: number };
@@ -79,6 +82,12 @@ export function SwipeFeed() {
     setLast(null);
   };
 
+  const pickCategory = (c: Category) => {
+    setCategory(c);
+    setPassed([]);
+    setLast(null);
+  };
+
   const deck = useMemo(
     () =>
       cityEvents(city)
@@ -86,103 +95,64 @@ export function SwipeFeed() {
         .sort((a, b) => a.startsIn - b.startsIn),
     [city, hood, category, passed],
   );
-  const current = deck[0];
-  // Small phones: drop the extras so labels keep their room.
-  const compact = width < 400;
-  const narrow = width < 350;
-  // Short enough that the Save button under the card stays clear of the tab bar's round "+".
-  const room = screenHeight - insets.top - tabBarSpace - HEADER_HEIGHT - 38;
-  const cardHeight = Math.max(380, Math.min(Math.round(width * 1.35), 560, room));
+  const [current, next] = deck;
 
-  // True while a card is being swiped: the page must not scroll under the finger.
-  const [dragging, setDragging] = useState(false);
+  // The card takes whatever height is left between the chips and the buttons.
+  const room = screenHeight - insets.top - tabBarSpace - HEADER_H - CHIPS_H - ACTIONS_H - PEEK - 8;
+  const cardHeight = Math.round(Math.max(340, Math.min(room, width * 1.55)));
+  const narrow = width < 360;
 
   return (
     <View style={styles.root}>
-      <ScrollView
-        scrollEnabled={!dragging}
-        directionalLockEnabled
-        style={styles.root}
-        contentContainerStyle={{ paddingTop: 8, paddingBottom: tabBarSpace + 24 }}
-        showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.logo}>
-            <Text style={[styles.logoText, compact && styles.logoCompact, narrow && styles.logoNarrow]} maxFontSizeMultiplier={1}>
-              Davaiii
-            </Text>
-            <Ionicons name="sparkles" size={narrow ? 14 : 18} color={E.coralFill} />
-          </View>
+      {/* Header: brand + where */}
+      <View style={styles.header}>
+        <View style={styles.logo}>
+          <Text style={[styles.logoText, narrow && { fontSize: 22 }]} maxFontSizeMultiplier={1}>
+            Davaiii
+          </Text>
+          <Ionicons name="sparkles" size={narrow ? 13 : 16} color={E.coralFill} />
         </View>
-
-        {/* Filters */}
-        <View style={styles.filters}>
-          <Dropdown
-            title="Categories"
-            options={[{ value: null as Category, label: 'All categories' }, ...VIBES.map((v) => ({ value: v.key as Category, label: v.label }))]}
-            value={category}
-            onSelect={(v) => {
-              setCategory(v);
-              setPassed([]);
-              setLast(null);
-            }}
-            width={240}>
+        <View style={styles.locationWrap}>
+          <Dropdown title="Pick a neighborhood" options={neighborhoodOptions(city)} value={hood} onSelect={setNeighborhood} width={260}>
             {(open) => (
-              <View style={styles.pill}>
-                {!narrow && (
-                  <View style={styles.pillIcon}>
-                    <Ionicons name="flash" size={12} color={E.onLime} />
-                  </View>
-                )}
-                <Txt variant="caption" style={[styles.pillText, compact && { maxWidth: 76 }]} numberOfLines={1}>
-                  {category ? vibeLabel(category) : 'Category'}
+              <View style={[styles.location, open && { borderColor: E.coral }]}>
+                <Ionicons name="location" size={14} color={E.coralFill} />
+                <Txt variant="caption" style={styles.locationText} numberOfLines={1}>
+                  {hood ?? city}
                 </Txt>
                 <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={E.inkMuted} />
               </View>
             )}
           </Dropdown>
-          <View style={{ flex: 1 }}>
-            <Dropdown title="Pick a neighborhood" options={neighborhoodOptions(city)} value={hood} onSelect={setNeighborhood}>
-              {(open) => (
-                <View style={styles.pill}>
-                  <Ionicons name="location-outline" size={15} color={E.coralFill} />
-                  <Txt variant="caption" style={[styles.pillText, { flex: 1 }]} numberOfLines={1}>
-                    {hood ?? city}
-                  </Txt>
-                  <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={E.inkMuted} />
-                </View>
-              )}
-            </Dropdown>
-          </View>
-          {!compact && (
-            <View style={styles.count}>
-              <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-                {deck.length}
-              </Txt>
-            </View>
-          )}
-          <Pressable style={styles.iconBtn} onPress={() => router.push('/discover')} accessibilityLabel="More filters">
-            <Ionicons name="options-outline" size={18} color={E.ink} />
-          </Pressable>
         </View>
+      </View>
 
+      {/* Categories: one tap, no dropdown */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow} contentContainerStyle={styles.chips}>
+        <CategoryChip label="All" icon="flame" on={!category} onPress={() => pickCategory(null)} />
+        {VIBES.map((v) => (
+          <CategoryChip key={v.key} label={v.label} icon={v.icon} on={category === v.key} onPress={() => pickCategory(category === v.key ? null : v.key)} />
+        ))}
+      </ScrollView>
+
+      {/* Deck */}
+      {/* Card + buttons share one box: on Android, taps outside a view's bounds never arrive. */}
+      <View style={{ height: cardHeight + PEEK + ACTIONS_H, marginTop: 4 }}>
+        {next && <PeekCard e={next} height={cardHeight} />}
         {current ? (
-          <DeckItem key={current.id} e={current} height={cardHeight} width={width} onSwiped={onSwiped} onDrag={setDragging} />
+          <DeckItem key={current.id} e={current} height={cardHeight} width={width} onSwiped={onSwiped} />
         ) : (
           <View style={[styles.emptyCard, { height: cardHeight }]}>
-            <Ionicons name="moon-outline" size={34} color={E.inkFaint} />
+            <View style={styles.emptyIcon}>
+              <Ionicons name="moon-outline" size={28} color={E.violetInk} />
+            </View>
             <Txt variant="md" style={{ textAlign: 'center' }}>
               You’ve seen every Davai here
             </Txt>
             <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center' }}>
               Try another neighborhood or category, or start the stack over.
             </Txt>
-            <Pressable
-              style={styles.resetBtn}
-              onPress={() => {
-                setPassed([]);
-                setLast(null);
-              }}>
+            <Pressable style={styles.resetBtn} onPress={() => pickCategory(category)}>
               <Ionicons name="refresh" size={16} color="#fff" />
               <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold }}>
                 Start over
@@ -190,10 +160,10 @@ export function SwipeFeed() {
             </Pressable>
           </View>
         )}
-      </ScrollView>
+      </View>
+
       {last && (
-        <View style={[styles.toast, { bottom: tabBarSpace + 12 }]} accessibilityLiveRegion="polite">
-          {/* Tapping the message itself closes the toast too. */}
+        <View style={styles.toast} accessibilityLiveRegion="polite">
           <Pressable onPress={() => setLast(null)} style={styles.toastBody} accessibilityLabel="Dismiss">
             <View style={[styles.toastIcon, { backgroundColor: last.dir === 1 ? E.lime : 'rgba(255,255,255,0.14)' }]}>
               <Ionicons
@@ -215,14 +185,6 @@ export function SwipeFeed() {
             <Ionicons name="arrow-undo" size={14} color={E.onLime} />
             <Text style={styles.toastUndoText}>Undo</Text>
           </Pressable>
-          <Pressable
-            onPress={() => setLast(null)}
-            hitSlop={{ top: 10, bottom: 10, left: 4, right: 10 }}
-            style={({ pressed }) => [styles.toastClose, pressed && { backgroundColor: 'rgba(255,255,255,0.22)' }]}
-            accessibilityRole="button"
-            accessibilityLabel="Close">
-            <Ionicons name="close" size={18} color="#fff" />
-          </Pressable>
         </View>
       )}
     </View>
@@ -235,151 +197,151 @@ function toastLabel(s: Swipe) {
   return s.next === 'joined' ? 'You’re in!' : 'Request sent';
 }
 
+function CategoryChip({
+  label,
+  icon,
+  on,
+  onPress,
+}: {
+  label: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  on: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
+      <Ionicons name={icon} size={13} color={on ? E.lime : E.inkMuted} />
+      <Txt variant="caption" color={on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/** The next card, peeking out behind the current one so the deck reads as a stack. */
+function PeekCard({ e, height }: { e: FeedEvent; height: number }) {
+  return (
+    <View pointerEvents="none" style={[styles.card, styles.peek, { height }]}>
+      <Image source={e.image} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(13,14,21,0.35)' }]} />
+    </View>
+  );
+}
+
 const DeckItem = memo(function DeckItem({
   e,
   height,
   width,
   onSwiped,
-  onDrag,
 }: {
   e: FeedEvent;
   height: number;
   width: number;
   onSwiped: (s: Swipe) => void;
-  onDrag: (dragging: boolean) => void;
 }) {
-  const t = useT();
   const [saved, toggleSaved] = useSaved(e.id);
   const [join, setJoin] = useJoin(e.id);
   const details = useMemo(() => getEventDetails(e), [e]);
   const [pan] = useState(() => new Animated.ValueXY());
-
-  const doJoin = () => {
-    if (join === 'idle' && e.host !== 'You') setJoin(e.instant ? 'joined' : 'requested');
-  };
+  const mine = e.host === 'You';
 
   const fling = (dir: 1 | -1) => {
     const prev = join;
-    const next: JoinState = dir === 1 && join === 'idle' && e.host !== 'You' ? (e.instant ? 'joined' : 'requested') : join;
-    if (dir === 1) doJoin();
+    const nextState: JoinState = dir === 1 && join === 'idle' && !mine ? (e.instant ? 'joined' : 'requested') : join;
+    if (nextState !== prev) setJoin(nextState);
     Animated.timing(pan, { toValue: { x: dir * width * 1.4, y: 0 }, duration: 220, useNativeDriver: false }).start(() =>
-      onSwiped({ id: e.id, title: e.title, dir, prev, next, key: Date.now() }),
+      onSwiped({ id: e.id, title: e.title, dir, prev, next: nextState, key: Date.now() }),
     );
   };
 
   const settle = () => Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6 }).start();
 
-  // A drag only counts as a swipe once it is clearly sideways; then the page stops scrolling until release.
-  // DeckItem is memoized with stable props, so locking the page scroll doesn't re-render it mid-gesture.
-  const responder = useMemo(() => {
-    const sideways = (g: PanResponderGestureState) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2;
-    const end = () => onDrag(false);
-    return PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => sideways(g),
-      onMoveShouldSetPanResponderCapture: (_, g) => sideways(g),
-      onPanResponderGrant: () => onDrag(true),
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-      // Card follows the finger sideways; vertical drift is damped so it doesn't wobble up and down.
-      onPanResponderMove: (_, g) => pan.setValue({ x: g.dx, y: g.dy * 0.12 }),
-      onPanResponderRelease: (_, g) => {
-        end();
-        const fast = Math.abs(g.vx) > 0.8 && Math.abs(g.dx) > 40;
-        if (g.dx > SWIPE_DISTANCE || (fast && g.dx > 0)) fling(1);
-        else if (g.dx < -SWIPE_DISTANCE || (fast && g.dx < 0)) fling(-1);
-        else settle();
-      },
-      onPanResponderTerminate: () => {
-        end();
-        settle();
-      },
-    });
-  }, [pan, fling, onDrag, settle]);
+  const handlers = PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => sideways(g),
+    onMoveShouldSetPanResponderCapture: (_, g) => sideways(g),
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true,
+    // Card follows the finger sideways; vertical drift is damped so it doesn't wobble.
+    onPanResponderMove: (_, g) => pan.setValue({ x: g.dx, y: g.dy * 0.12 }),
+    onPanResponderRelease: (_, g) => {
+      const fast = Math.abs(g.vx) > 0.8 && Math.abs(g.dx) > 40;
+      if (g.dx > SWIPE_DISTANCE || (fast && g.dx > 0)) fling(1);
+      else if (g.dx < -SWIPE_DISTANCE || (fast && g.dx < 0)) fling(-1);
+      else settle();
+    },
+    onPanResponderTerminate: settle,
+  }).panHandlers;
 
-  const rotate = pan.x.interpolate({ inputRange: [-width, 0, width], outputRange: ['-12deg', '0deg', '12deg'] });
+  const rotate = pan.x.interpolate({ inputRange: [-width, 0, width], outputRange: ['-10deg', '0deg', '10deg'] });
   const joinOpacity = pan.x.interpolate({ inputRange: [0, SWIPE_DISTANCE], outputRange: [0, 1], extrapolate: 'clamp' });
   const passOpacity = pan.x.interpolate({ inputRange: [-SWIPE_DISTANCE, 0], outputRange: [1, 0], extrapolate: 'clamp' });
 
+  const live = e.startsIn <= 0;
   const urgent = e.spotsLeft <= 3;
-  const hostFirst = e.host.split(' ');
-  const compact = width < 400;
-  const facts = details.quickFacts.slice(0, width < 350 ? 1 : 2);
-  const capacity = details.capacity;
-  const geo = eventGeo(e.id, e.city);
-  const area = fuzzedCenter(e.id, geo);
+  const [first, lastName] = e.host.split(' ');
+  const vibe = VIBES.find((v) => v.key === e.vibe);
+  const openEvent = () => router.push({ pathname: '/event/[id]', params: { id: e.id } });
+
+  const joinIcon = mine ? 'create-outline' : join === 'joined' ? 'checkmark' : join === 'requested' ? 'hourglass-outline' : e.instant ? 'flash' : 'hand-left';
+  const joinLabel = mine ? 'Manage' : join === 'joined' ? 'You’re in' : join === 'requested' ? 'Requested' : e.instant ? 'Join' : 'Ask to join';
 
   return (
-    <View>
-      <Animated.View
-        {...responder.panHandlers}
-        style={[
-          styles.card,
-          { height, transform: [{ translateX: pan.x }, { translateY: pan.y }, { rotate }] },
-        ]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })}>
+    <>
+      <Animated.View {...handlers} style={[styles.card, { height, transform: [{ translateX: pan.x }, { translateY: pan.y }, { rotate }] }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={openEvent} accessibilityRole="link" accessibilityLabel={e.title}>
           <Image source={e.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-          {/* Bottom fade so the title stays readable on any photo */}
-          {/* Smooth fades (no hard band edges): a light one behind the top badges, a deeper one under the title. */}
           <LinearGradient pointerEvents="none" colors={['rgba(13,14,21,0.35)', 'rgba(13,14,21,0)']} style={styles.shadeTop} />
           <LinearGradient
             pointerEvents="none"
-            colors={['rgba(13,14,21,0)', 'rgba(13,14,21,0.35)', 'rgba(13,14,21,0.85)']}
+            colors={['rgba(13,14,21,0)', 'rgba(13,14,21,0.55)', 'rgba(13,14,21,0.92)']}
             locations={[0, 0.45, 1]}
             style={styles.shadeBottom}
           />
 
           <View style={styles.cardTop}>
-            <View style={[styles.glassPill, { flexShrink: 1 }]}>
-              <Ionicons name="time-outline" size={14} color={E.lime} />
-              <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
+            <View style={[styles.when, live && { backgroundColor: E.lime }]}>
+              {live ? <PulseDot color={E.onLime} size={6} /> : <Ionicons name="time-outline" size={13} color="#fff" />}
+              <Txt variant="caption" color={live ? E.onLime : '#fff'} style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
                 {startsLabel(e)}
               </Txt>
             </View>
-            <View style={[styles.spots, !urgent && { backgroundColor: 'rgba(13,14,21,0.55)' }]}>
-              <Ionicons name="flame" size={12} color="#fff" />
-              <Text style={styles.spotsText} numberOfLines={1}>
-                {compact ? `${e.spotsLeft} left` : `${e.spotsLeft} spot${e.spotsLeft === 1 ? '' : 's'} left`}
-              </Text>
-            </View>
+            {urgent && (
+              <View style={styles.spots}>
+                <Ionicons name="flame" size={12} color="#fff" />
+                <Text style={styles.spotsText} numberOfLines={1}>
+                  {`${e.spotsLeft} left`}
+                </Text>
+              </View>
+            )}
           </View>
 
           <View style={styles.cardBottom}>
-            <View style={styles.metaRow}>
-              <View style={styles.glassPill}>
-                <Avatar name={e.host} size={22} />
-                <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-                  {hostFirst[0]} {hostFirst[1]?.[0] ? `${hostFirst[1][0]}.` : ''}
-                </Txt>
-                <View style={styles.hostBadge}>
-                  <Text style={styles.hostBadgeText}>Host</Text>
-                </View>
-              </View>
-              <View style={[styles.glassPill, { flexShrink: 1, maxWidth: '100%' }]}>
-                <Ionicons name="location-outline" size={13} color="#fff" />
-                <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
-                  {e.hood} · {distance(e)} km
-                </Txt>
-              </View>
+            <View style={styles.vibe}>
+              {vibe && <Ionicons name={vibe.icon} size={12} color={E.lime} />}
+              <Txt variant="label" color={E.lime}>
+                {vibeLabel(e.vibe)}
+              </Txt>
             </View>
-
-            <Text style={styles.title} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.75}>
+            <Text style={styles.title} numberOfLines={2}>
               {e.title}
             </Text>
-
-            <View style={styles.tags}>
-              {facts.map((f) => (
-                <View key={f.label} style={styles.glassPill}>
-                  <Ionicons name={f.icon} size={12} color="#fff" />
-                  <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold }}>
-                    {f.label}
-                  </Txt>
-                </View>
-              ))}
-              <View style={styles.limeTag}>
-                <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyBold }}>
-                  {details.tagline}
-                </Txt>
+            <View style={styles.meta}>
+              <Avatar name={e.host} size={24} />
+              <Txt variant="caption" color="rgba(255,255,255,0.9)" style={{ flexShrink: 1 }} numberOfLines={1}>
+                {`${first} ${lastName?.[0] ? `${lastName[0]}.` : ''} · ${e.hood} · ${distance(e)} km`}
+              </Txt>
+            </View>
+            <View style={styles.meta}>
+              <View style={{ flexDirection: 'row' }}>
+                {details.attendees.slice(0, 3).map((p, i) => (
+                  <View key={p.name} style={{ marginLeft: i ? -8 : 0 }}>
+                    <Avatar name={p.name} size={22} ring="rgba(13,14,21,0.9)" />
+                  </View>
+                ))}
               </View>
+              <Txt variant="caption" color="rgba(255,255,255,0.75)" numberOfLines={1}>
+                {`${e.goingCount} going`}
+              </Txt>
             </View>
           </View>
         </Pressable>
@@ -392,254 +354,140 @@ const DeckItem = memo(function DeckItem({
         </Animated.View>
       </Animated.View>
 
-      {/* Pass / join is done by swiping; only Save remains as a button. */}
-      <View style={styles.actions}>
+      {/* Same as swiping, for people who'd rather tap. */}
+      <View style={[styles.actions, { top: height + PEEK }]}>
+        <Pressable onPress={() => fling(-1)} style={[styles.round, styles.pass]} accessibilityRole="button" accessibilityLabel="Pass">
+          <Ionicons name="close" size={28} color={E.coralInk} />
+        </Pressable>
         <Pressable
-          style={[styles.actionXs, saved && { backgroundColor: E.lime }]}
           onPress={toggleSaved}
+          style={[styles.round, styles.save, saved && { backgroundColor: E.lime, borderColor: E.lime }]}
+          accessibilityRole="button"
           accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
-          <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={saved ? E.onLime : E.ink} />
+          <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={20} color={saved ? E.onLime : E.ink} />
+        </Pressable>
+        <Pressable
+          onPress={() => (mine ? openEvent() : fling(1))}
+          style={[styles.round, styles.join, join !== 'idle' && !mine && { backgroundColor: E.lime }]}
+          accessibilityRole="button"
+          accessibilityLabel={joinLabel}>
+          <Ionicons name={joinIcon} size={28} color={join !== 'idle' && !mine ? E.onLime : '#fff'} />
         </Pressable>
       </View>
-      <View style={styles.hints}>
-        <View style={styles.hintItem}>
-          <Ionicons name="arrow-back" size={13} color={E.inkMuted} />
-          <Text style={[styles.hint, { color: E.inkMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            Swipe to pass
-          </Text>
-        </View>
-        <View style={[styles.hintItem, { justifyContent: 'flex-end' }]}>
-          <Text style={[styles.hint, { color: E.coralInk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            Swipe to join
-          </Text>
-          <Ionicons name="arrow-forward" size={13} color={E.coralInk} />
-        </View>
-      </View>
-      <View style={styles.scrollHint}>
-        <Text style={styles.hint}>Scroll for details</Text>
-        <Ionicons name="chevron-down" size={16} color={E.coralFill} />
-      </View>
-
-      <View style={styles.divider} />
-
-      {/* Details */}
-      <View style={styles.sections}>
-        <Section icon="information-circle-outline" title="About the Davai" right={<Badge label={vibeLabel(e.vibe)} tone="lime" />}>
-          <Txt variant="bodySm" color={E.inkMuted}>
-            {t(e.blurb)} {t(details.about[1])}
-          </Txt>
-        </Section>
-
-        <Section
-          icon="people-outline"
-          title="Who’s Going"
-          right={<Badge label={`${e.goingCount} RSVP’d · ${e.spotsLeft} left`} tone="coral" />}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {details.attendees.slice(0, 6).map((p) => (
-              <View key={p.name} style={styles.person}>
-                <Avatar name={p.name} size={30} />
-                <View>
-                  <Txt variant="caption" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-                    {p.name.split(' ')[0]} {p.name.split(' ')[1]?.[0] ?? ''}.
-                  </Txt>
-                  <Txt variant="label" color={E.inkFaint} numberOfLines={1} style={{ textTransform: 'none', letterSpacing: 0 }}>
-                    {p.tag}
-                  </Txt>
-                </View>
-              </View>
-            ))}
-          </ScrollView>
-          {capacity > 0 && (
-            <View style={styles.capTrack}>
-              <View style={[styles.capFill, { width: `${Math.round((e.goingCount / capacity) * 100)}%` }]} />
-            </View>
-          )}
-        </Section>
-
-        <Section icon="location-outline" title="Spot Preview" right={<Txt variant="caption" color={E.inkMuted}>{e.hood}</Txt>}>
-          <StreetMap
-            // Re-centre when the exact spot is revealed.
-            key={join === 'joined' ? 'exact' : 'area'}
-            center={join === 'joined' ? geo : area}
-            initialZoom={join === 'joined' ? 16 : 15}
-            height={220}
-            markers={join === 'joined' ? [{ kind: 'pin', at: geo }] : [{ kind: 'area', at: area, radiusMeters: 220 }]}
-            overlay={
-              <>
-                <View style={styles.spotChip} pointerEvents="none">
-                  <Ionicons name={join === 'joined' ? 'home-outline' : 'lock-closed-outline'} size={14} color={E.coralFill} />
-                  <Txt variant="caption" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
-                    {join === 'joined' ? e.place : `Approximate area · ${e.hood}`}
-                  </Txt>
-                </View>
-                <Pressable onPress={() => openInMaps(e, join === 'joined')} style={styles.mapOpen} accessibilityRole="link">
-                  <Ionicons name="navigate" size={12} color="#fff" />
-                  <Txt variant="label" color="#fff">
-                    Open in Maps
-                  </Txt>
-                </Pressable>
-              </>
-            }
-          />
-          <View style={styles.lockRow}>
-            <Ionicons name="lock-closed-outline" size={12} color={E.inkFaint} />
-            <Txt variant="caption" color={E.inkFaint} style={{ flex: 1 }}>
-              Exact address revealed {e.instant ? 'instantly when you join' : 'once the host approves your RSVP'}
-            </Txt>
-          </View>
-        </Section>
-
-        <Section icon="list-outline" title="What to Bring & Vibe Rules">
-          {[...details.perks.slice(0, 1), ...details.rules.map((r) => `${r.title}: ${r.text}`)].map((line) => (
-            <View key={line} style={styles.bullet}>
-              <View style={styles.dot} />
-              <Txt variant="bodySm" color={E.inkMuted} style={{ flex: 1 }}>
-                {line}
-              </Txt>
-            </View>
-          ))}
-        </Section>
-
-        <Pressable style={styles.joinBar} onPress={doJoin} disabled={join !== 'idle'}>
-          <Ionicons name={join === 'joined' ? 'checkmark-circle' : join === 'requested' ? 'hourglass-outline' : 'flash'} size={18} color={join === 'idle' ? '#fff' : E.ink} />
-          <Txt variant="bodySm" color={join === 'idle' ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
-            {join === 'joined' ? 'You’re in! See you there' : join === 'requested' ? 'Requested · awaiting host' : e.instant ? 'Join now' : 'Request to join'}
-          </Txt>
-        </Pressable>
-        {join !== 'idle' && (
-          <Pressable onPress={() => setJoin('idle')} style={{ alignSelf: 'center' }}>
-            <Txt variant="caption" color={E.inkMuted} style={{ textDecorationLine: 'underline' }}>
-              {join === 'joined' ? 'Can’t make it? Leave this Davai' : 'Cancel request'}
-            </Txt>
-          </Pressable>
-        )}
-      </View>
-    </View>
+    </>
   );
 });
 
-function Section({
-  icon,
-  title,
-  right,
-  children,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  title: string;
-  right?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <Ionicons name={icon} size={18} color={E.coralFill} />
-        <Txt variant="md" style={{ flex: 1, fontSize: 17 }} numberOfLines={1}>
-          {title}
-        </Txt>
-        {right}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-function Badge({ label, tone }: { label: string; tone: 'lime' | 'coral' }) {
-  return (
-    <View style={[styles.badge, { backgroundColor: tone === 'lime' ? E.limeSoft : E.coralSoft }]}>
-      <Txt variant="caption" color={tone === 'lime' ? E.limeInk : E.coralInk} style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-        {label}
-      </Txt>
-    </View>
-  );
-}
-
 const shadow = { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 };
-
-/** Page padding + logo row + filter row above the card. */
-const HEADER_HEIGHT = 120;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: E.canvas },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 6, gap: 8 },
+
+  header: { height: HEADER_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
   logo: { flexDirection: 'row', alignItems: 'flex-start', gap: 2, flexShrink: 0 },
   // No negative letterSpacing: iOS under-measures the wide display font with it and clips the word.
-  logoText: { fontFamily: Font.display, fontSize: 28, lineHeight: 36, color: E.ink, flexShrink: 0, paddingRight: 2 },
-  logoCompact: { fontSize: 24 },
-  logoNarrow: { fontSize: 19 },
-
-  filters: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, zIndex: 5 },
-  pill: {
+  logoText: { fontFamily: Font.display, fontSize: 26, lineHeight: 34, color: E.ink, paddingRight: 2 },
+  locationWrap: { flexShrink: 1, minWidth: 0 },
+  location: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 40,
+    height: 36,
     paddingHorizontal: 12,
     borderRadius: Radius.full,
     backgroundColor: E.card,
     borderWidth: 1,
     borderColor: E.line,
-    ...shadow,
   },
-  pillIcon: { width: 20, height: 20, borderRadius: 10, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
-  pillText: { fontFamily: Font.bodyBold, maxWidth: 110 },
-  count: { minWidth: 28, height: 28, borderRadius: 14, backgroundColor: E.inkTint, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: E.card, borderWidth: 1, borderColor: E.line, alignItems: 'center', justifyContent: 'center', ...shadow },
+  locationText: { fontFamily: Font.bodyBold, flexShrink: 1, maxWidth: 150 },
 
-  card: { marginHorizontal: 16, borderRadius: Radius.card, overflow: 'hidden', backgroundColor: E.media, ...shadow, shadowOpacity: 0.18, shadowRadius: 20 },
-  shadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 140 },
-  shadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '65%' },
-  cardTop: { position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  glassPill: {
+  chipsRow: { height: CHIPS_H, flexGrow: 0 },
+  chips: { gap: 8, paddingHorizontal: 16, alignItems: 'center' },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: Radius.full,
+    backgroundColor: E.card,
+    borderWidth: 1,
+    borderColor: E.line,
+  },
+  chipOn: { backgroundColor: E.inkFill, borderColor: E.inkFill },
+
+  card: {
+    position: 'absolute',
+    top: 0,
+    left: 16,
+    right: 16,
+    borderRadius: Radius.card,
+    overflow: 'hidden',
+    backgroundColor: E.media,
+    ...shadow,
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
+  },
+  peek: { top: PEEK, left: 28, right: 28, opacity: 0.9, ...shadow },
+  shadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 120 },
+  shadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '60%' },
+  cardTop: { position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  when: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(13,14,21,0.45)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(13,14,21,0.5)',
   },
-  spots: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.coralFill, flexShrink: 0 },
+  spots: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.coralFill },
   spotsText: { fontFamily: Font.bodyHeavy, fontSize: 11, color: '#fff', letterSpacing: 0.8, textTransform: 'uppercase' },
-  // Leaves room for the action buttons that overlap the card's bottom edge.
-  cardBottom: { position: 'absolute', left: 14, right: 14, bottom: 46, gap: 10 },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  hostBadge: { backgroundColor: E.lime, borderRadius: Radius.full, paddingHorizontal: 6, paddingVertical: 1 },
-  hostBadgeText: { fontFamily: Font.bodyBold, fontSize: 10, color: E.onLime },
-  title: { fontFamily: Font.display, fontSize: 30, lineHeight: 33, color: '#fff', letterSpacing: -0.4 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  limeTag: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.lime },
-  stamp: { position: 'absolute', top: 70, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, borderWidth: 3, backgroundColor: E.glass },
+  cardBottom: { position: 'absolute', left: 18, right: 18, bottom: 18, gap: 8 },
+  vibe: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontFamily: Font.display, fontSize: 28, lineHeight: 32, color: '#fff' },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stamp: { position: 'absolute', top: 64, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10, borderWidth: 3, backgroundColor: E.glass },
   stampJoin: { left: 20, borderColor: E.lime, transform: [{ rotate: '-12deg' }] },
   stampPass: { right: 20, borderColor: E.coral, transform: [{ rotate: '12deg' }] },
   stampText: { fontFamily: Font.display, fontSize: 26, letterSpacing: 2 },
 
-  actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: -22 },
-  actionXs: { width: 44, height: 44, borderRadius: 22, backgroundColor: E.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: E.line, ...shadow },
-  hints: { flexDirection: 'row', gap: 12, paddingHorizontal: 24, marginTop: 12 },
-  hintItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
-  hint: { fontFamily: Font.bodyBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: E.inkMuted, flexShrink: 1 },
-  scrollHint: { alignItems: 'center', marginTop: 18 },
-  divider: { height: 1, backgroundColor: E.lineStrong, marginHorizontal: 16, marginTop: 16, marginBottom: 20 },
+  actions: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: ACTIONS_H,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 22,
+  },
+  round: { alignItems: 'center', justifyContent: 'center', borderRadius: 999, ...shadow },
+  pass: { width: 60, height: 60, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
+  save: { width: 46, height: 46, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
+  join: { width: 64, height: 64, backgroundColor: E.coralFill, shadowColor: '#DB3417', shadowOpacity: 0.35, shadowRadius: 14 },
 
-  sections: { paddingHorizontal: 16, gap: 16 },
-  section: { backgroundColor: E.card, borderRadius: Radius.lg, borderWidth: 1, borderColor: E.line, padding: 18, gap: 12, ...shadow, shadowOpacity: 0.04 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, maxWidth: 170 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingLeft: 8, paddingRight: 12, borderRadius: Radius.full, backgroundColor: E.inkTint, maxWidth: 150 },
-  capTrack: { height: 6, borderRadius: 3, backgroundColor: E.inkTint, overflow: 'hidden' },
-  capFill: { height: '100%', borderRadius: 3, backgroundColor: E.coralFill },
-  spotChip: { position: 'absolute', left: 12, bottom: 22, maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: E.card, paddingHorizontal: 14, paddingVertical: 9, borderRadius: Radius.full, ...shadow },
-  mapOpen: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: E.inkFill },
-  lockRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.lime, marginTop: 7 },
-  joinBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: Radius.full, backgroundColor: E.coralFill, marginTop: 4 },
+  emptyCard: {
+    position: 'absolute',
+    top: 0,
+    left: 16,
+    right: 16,
+    borderRadius: Radius.card,
+    backgroundColor: E.card,
+    borderWidth: 1,
+    borderColor: E.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    padding: 32,
+  },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: E.violetSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  resetBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: Radius.full, backgroundColor: E.coralFill },
 
-  emptyCard: { marginHorizontal: 16, borderRadius: Radius.card, backgroundColor: E.card, borderWidth: 1, borderColor: E.line, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 32 },
   toast: {
     position: 'absolute',
+    top: 6,
     left: 16,
     right: 16,
     flexDirection: 'row',
@@ -650,16 +498,15 @@ const styles = StyleSheet.create({
     paddingRight: 8,
     borderRadius: 20,
     backgroundColor: E.night,
+    zIndex: 20,
     ...shadow,
     shadowOpacity: 0.25,
     shadowRadius: 16,
   },
   toastBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
-  toastClose: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
   toastIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   toastTitle: { fontFamily: Font.bodyBold, fontSize: 14, color: '#fff' },
   toastSub: { fontFamily: Font.body, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
   toastUndo: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: E.lime },
   toastUndoText: { fontFamily: Font.bodyBold, fontSize: 13, color: E.onLime },
-  resetBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingHorizontal: 20, paddingVertical: 12, borderRadius: Radius.full, backgroundColor: E.coralFill },
 });
