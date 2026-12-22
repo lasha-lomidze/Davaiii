@@ -19,10 +19,12 @@ function TabButton({
   icon,
   activeIcon,
   badge,
+  prefix,
   ...props
-}: PressableProps & { label: string; to: string; icon: IconName; activeIcon: IconName; badge?: number }) {
+}: PressableProps & { label: string; to: string; icon: IconName; activeIcon: IconName; badge?: number; /** Also active on sub-pages. */ prefix?: boolean }) {
   const theme = useTheme();
-  const isFocused = usePathname() === to;
+  const pathname = usePathname();
+  const isFocused = pathname === to || (!!prefix && pathname.startsWith(`${to}/`));
   const color = isFocused ? theme.primary : theme.textSecondary;
 
   return (
@@ -71,21 +73,29 @@ export default function AppTabs() {
           styles.bar,
           { backgroundColor: E.card, bottom: tabBarBottom(insets.bottom), height: TAB_BAR_HEIGHT },
         ]}>
-        <Link href="/" asChild>
-          <TabButton to="/" label="Feed" icon="flame-outline" activeIcon="flame" />
-        </Link>
-        <Link href="/discover" asChild>
-          <TabButton to="/discover" label={ka ? 'ძიება' : 'Discover'} icon="compass-outline" activeIcon="compass" />
-        </Link>
+        {/* Two equal halves keep the host button in the middle with an odd number of tabs. */}
+        <View style={styles.half}>
+          <Link href="/" asChild>
+            <TabButton to="/" label="Feed" icon="flame-outline" activeIcon="flame" />
+          </Link>
+          <Link href="/discover" asChild>
+            <TabButton to="/discover" label={ka ? 'ძიება' : 'Discover'} icon="compass-outline" activeIcon="compass" />
+          </Link>
+        </View>
         <Link href="/host" asChild>
           <HostButton />
         </Link>
-        <Link href="/inbox" asChild>
-          <TabButton to="/inbox" label="Inbox" icon="chatbox-outline" activeIcon="chatbox" badge={inboxBadge} />
-        </Link>
-        <Link href="/you" asChild>
-          <TabButton to="/you" label="You" icon="person-circle-outline" activeIcon="person-circle" />
-        </Link>
+        <View style={styles.half}>
+          <Link href="/challenges" asChild>
+            <TabButton to="/challenges" prefix label={ka ? 'რბოლა' : 'Challenges'} icon="trophy-outline" activeIcon="trophy" />
+          </Link>
+          <Link href="/inbox" asChild>
+            <TabButton to="/inbox" label="Inbox" icon="chatbox-outline" activeIcon="chatbox" badge={inboxBadge} />
+          </Link>
+          <Link href="/you" asChild>
+            <TabButton to="/you" label="You" icon="person-circle-outline" activeIcon="person-circle" />
+          </Link>
+        </View>
       </View>
       )}
     </View>
@@ -125,7 +135,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '700', lineHeight: 14 },
-  hostSlot: { flex: 1, alignItems: 'center' },
+  half: { flex: 1, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  hostSlot: { width: 72, alignItems: 'center' },
   host: {
     width: 64,
     height: 64,

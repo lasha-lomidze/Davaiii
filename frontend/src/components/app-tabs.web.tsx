@@ -24,10 +24,12 @@ function NavLink({
   to,
   badge,
   stacked,
+  prefix,
   ...props
-}: PressableProps & { label: string; to: string; badge?: number; stacked?: boolean }) {
+}: PressableProps & { label: string; to: string; badge?: number; stacked?: boolean; /** Also active on sub-pages. */ prefix?: boolean }) {
   const theme = useTheme();
-  const isFocused = usePathname() === to;
+  const pathname = usePathname();
+  const isFocused = pathname === to || (!!prefix && pathname.startsWith(`${to}/`));
   return (
     <Pressable
       {...props}
@@ -119,6 +121,9 @@ function NavLinks({ theme, stacked }: { theme: ReturnType<typeof useTheme>; stac
       <Link href="/map" asChild>
         <NavLink to="/map" label="Live Map" stacked={stacked} />
       </Link>
+      <Link href="/challenges" asChild>
+        <NavLink to="/challenges" label="Challenges" stacked={stacked} prefix />
+      </Link>
       <Link href="/inbox" asChild>
         <NavLink to="/inbox" label="Inbox" badge={inboxBadge} stacked={stacked} />
       </Link>
@@ -135,9 +140,9 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   const [searching, setSearching] = useState(false);
   // Georgian labels run longer, so each part of the bar needs more room before it appears.
   const ka = useLanguage() === 'ka';
-  const compact = width < (ka ? 1150 : 1020);
-  const showSearchText = width >= (ka ? 1510 : 1460);
-  const showPill = width >= (ka ? 1330 : 1240);
+  const compact = width < (ka ? 1290 : 1120);
+  const showSearchText = width >= (ka ? 1650 : 1560);
+  const showPill = width >= (ka ? 1470 : 1340);
   const showBrandText = width >= 385;
   const showHostText = width >= 520;
 

@@ -3,6 +3,8 @@ import { Image } from 'expo-image';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Linking, PanResponder, Platform, StyleSheet, View } from 'react-native';
 
+import { PulseDot } from '@/components/landing/ui';
+import { Polyline } from '@/components/polyline';
 import { E, Font, Glow, isWeb, nativeMode, Radius } from '@/constants/electric';
 import { Pressable, Text } from '@/i18n/ui';
 
@@ -59,11 +61,17 @@ export type MapMarker =
   /** Soft glow sized in metres; `intensity` 0..1 drives the color. */
   | { kind: 'heat'; at: LatLng; radiusMeters: number; intensity: number }
   /** Tappable event dot with an optional label bubble. */
-  | { kind: 'drop'; at: LatLng; label?: string; color?: string; onPress?: () => void };
+  | { kind: 'drop'; at: LatLng; label?: string; color?: string; onPress?: () => void }
+  /** Small round marker, e.g. a route's start / finish or a runner on the move (`pulse`). */
+  | { kind: 'dot'; at: LatLng; color: string; size?: number; pulse?: boolean };
+
+/** A line drawn on the map through geographic points (a GPS track). */
+export type MapRoute = { points: LatLng[]; color: string; width?: number; opacity?: number };
 
 export function StreetMap({
   center,
   markers,
+  routes,
   height = 300,
   initialZoom = 15,
   overlay,
@@ -81,6 +89,8 @@ export function StreetMap({
   /** Screen space covered by floating UI; focused points are centered in what's left. */
   focusInsets?: { top: number; bottom: number };
   markers: MapMarker[];
+  /** Lines drawn under the markers. */
+  routes?: MapRoute[];
   height?: number;
   initialZoom?: number;
   /** Extra UI drawn on top of the map (cards, buttons). */
@@ -236,9 +246,36 @@ export function StreetMap({
         </View>
 
         {width > 0 &&
+          routes?.map((r, i) => (
+            <Polyline
+              key={`route-${i}`}
+              points={r.points.map((pt) => {
+                const s = toScreen(pt);
+                return { x: s.left, y: s.top };
+              })}
+              color={r.color}
+              width={r.width}
+              opacity={r.opacity}
+            />
+          ))}
+
+        {width > 0 &&
           markers.map((m, i) => {
             if (m.kind === 'drop') return null; // drawn in the interactive layer below
             const p = toScreen(m.at);
+            if (m.kind === 'dot') {
+              const size = m.size ?? 10;
+              return (
+                <View
+                  key={i}
+                  style={[
+                    styles.dot,
+                    { left: p.left - size / 2 - 2, top: p.top - size / 2 - 2, width: size + 4, height: size + 4, borderRadius: size },
+                  ]}>
+                  {m.pulse ? <PulseDot color={m.color} size={size} /> : <View style={{ width: size, height: size, borderRadius: size, backgroundColor: m.color }} />}
+                </View>
+              );
+            }
             if (m.kind === 'area' || m.kind === 'heat') {
               const r = m.radiusMeters / metersPerPixel(m.at.lat, zoom);
               return (
@@ -360,6 +397,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(219, 52, 23, 0.55)',
   },
   pinWrap: { position: 'absolute', width: 44, alignItems: 'center' },
+  dot: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', boxShadow: '0px 1px 4px rgba(0,0,0,0.3)' },
   pin: {
     width: 44,
     height: 44,
