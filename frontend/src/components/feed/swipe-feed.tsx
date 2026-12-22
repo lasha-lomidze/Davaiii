@@ -21,8 +21,6 @@ import { getEventDetails } from '@/components/event/details';
 import { openInMaps } from '@/components/event/parts';
 import { Avatar, Txt } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
-import { LanguageToggle } from '@/components/language-toggle';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { E, Font, Radius } from '@/constants/electric';
 import { setNeighborhood, useLocation } from '@/hooks/use-neighborhood';
 import { useSaved } from '@/hooks/use-saved';
@@ -114,10 +112,6 @@ export function SwipeFeed() {
               Davaiii
             </Text>
             <Ionicons name="sparkles" size={narrow ? 14 : 18} color={E.coralFill} />
-          </View>
-          <View style={styles.toggles}>
-            <LanguageToggle />
-            <ThemeToggle />
           </View>
         </View>
 
@@ -565,7 +559,6 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, sha
 const HEADER_HEIGHT = 120;
 
 const styles = StyleSheet.create({
-  toggles: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   root: { flex: 1, backgroundColor: E.canvas },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 6, gap: 8 },
   logo: { flexDirection: 'row', alignItems: 'flex-start', gap: 2, flexShrink: 0 },

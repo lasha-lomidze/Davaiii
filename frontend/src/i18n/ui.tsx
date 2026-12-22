@@ -17,6 +17,14 @@ import { translate } from '@/i18n/translate';
  * react-native ones. `raw` shows text exactly as given, for anything a person typed.
  */
 
+/**
+ * Phones: text follows the system text size, but only up to this factor. Beyond it the wide
+ * display fonts push words off the screen; 1.3× still gives a clearly larger reading size.
+ */
+export const MAX_FONT_SCALE = 1.3;
+/** Big display type (titles) grows a little less. */
+export const MAX_DISPLAY_FONT_SCALE = 1.15;
+
 /** Georgian letters missing from the brand fonts, matched by weight. */
 export const GEORGIAN_FONT: Record<string, string> = {
   [Font.display]: 'NotoSansGeorgian_800ExtraBold',
@@ -44,6 +52,12 @@ function georgianStyle(style: ComponentProps<typeof RNText>['style']): TextStyle
     out.fontSize = Math.round(s.fontSize * (s.fontSize >= 28 ? 0.8 : 0.86));
   }
   return out;
+}
+
+/** Large display-font text (headings). */
+function isDisplay(style: ComponentProps<typeof RNText>['style']) {
+  const s = StyleSheet.flatten(style);
+  return !!s && (s.fontFamily === Font.display || s.fontFamily === Font.displayBold) && (s.fontSize ?? 0) >= 18;
 }
 
 const isWord = (c: ReactNode): c is string | number => typeof c === 'string' || typeof c === 'number';
@@ -82,6 +96,7 @@ export function Text({ children, style, accessibilityLabel, raw, ...rest }: Comp
   const content = ka && !raw ? translateChildren(children) : children;
   return (
     <RNText
+      maxFontSizeMultiplier={isDisplay(style) ? MAX_DISPLAY_FONT_SCALE : MAX_FONT_SCALE}
       {...rest}
       accessibilityLabel={ka && accessibilityLabel ? translate(accessibilityLabel) : accessibilityLabel}
       style={containsGeorgian(content) ? [style, georgianStyle(style)] : style}>
@@ -94,6 +109,7 @@ export function TextInput({ placeholder, accessibilityLabel, style, ...rest }: C
   const ka = useLanguage() === 'ka';
   return (
     <RNTextInput
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       {...rest}
       placeholder={ka && placeholder ? translate(placeholder) : placeholder}
       accessibilityLabel={ka && accessibilityLabel ? translate(accessibilityLabel) : accessibilityLabel}

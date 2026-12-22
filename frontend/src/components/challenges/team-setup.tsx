@@ -74,28 +74,35 @@ export function TeamSetup() {
       maxWidth={960}
       actions={
         <>
-          <Button label={step === 0 ? 'Cancel' : 'Back'} kind="ghost" icon={step === 0 ? 'close' : 'arrow-back'} onPress={back} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            {!isMobile && (
-              <Txt variant="caption" color={E.inkMuted} style={{ textAlign: 'center' }}>
-                {`Step ${step + 1} of ${STEPS.length}`}
-              </Txt>
-            )}
-          </View>
+          <Button
+            label={step === 0 ? 'Cancel' : 'Back'}
+            kind="ghost"
+            onPress={back}
+            style={isMobile ? { flex: 1 } : undefined}
+          />
+          {!isMobile && (
+            <Txt variant="caption" color={E.inkMuted} style={{ flex: 1, textAlign: 'center' }}>
+              {`Step ${step + 1} of ${STEPS.length}`}
+            </Txt>
+          )}
           <Button
             label={step === STEPS.length - 1 ? 'Launch challenge' : 'Next'}
             icon={step === STEPS.length - 1 ? 'flag' : 'arrow-forward'}
             onPress={next}
-            style={tried && blocked ? { opacity: 0.6 } : undefined}
+            style={[isMobile && { flex: 1.6 }, tried && blocked && { opacity: 0.6 }]}
           />
         </>
       }>
       <PageHeader
         eyebrow={<Chip label="Team mode" tone="coral" icon="people" />}
         title="Create Team Challenge"
-        subtitle="Split the crew, pick what counts, and watch the map fill with your colours."
+        subtitle={isMobile ? undefined : 'Split the crew, pick what counts, and watch the map fill with your colours.'}
       />
-      <Stepper step={step} onJump={(i) => i < step && setStep(i)} />
+      {isMobile ? (
+        <CompactStepper step={step} />
+      ) : (
+        <Stepper step={step} onJump={(i) => i < step && setStep(i)} />
+      )}
 
       {step === 0 && <DetailsStep draft={draft} set={set} errors={errors} />}
       {step === 1 && <TeamsStep draft={draft} set={set} errors={errors} />}
@@ -127,13 +134,33 @@ function Stepper({ step, onJump }: { step: number; onJump: (i: number) => void }
                 </Txt>
               )}
             </View>
-            <Txt variant="caption" color={on ? E.ink : E.inkMuted} style={{ fontFamily: Font.bodyBold }}>
+            <Txt variant="caption" color={on ? E.ink : E.inkMuted} style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
               {label}
             </Txt>
             {i < STEPS.length - 1 && <View style={[styles.stepLine, done && { backgroundColor: E.limeInk }]} />}
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** Phones: a progress bar and one label, so nothing has to squeeze side by side. */
+function CompactStepper({ step }: { step: number }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={styles.compactTrack}>
+        {STEPS.map((label, i) => (
+          <View key={label} style={[styles.compactSeg, i <= step && { backgroundColor: i < step ? E.limeInk : E.coralFill }]} />
+        ))}
+      </View>
+      <Txt variant="caption" color={E.inkMuted} numberOfLines={1}>
+        {`Step ${step + 1} of ${STEPS.length}`}
+        {' · '}
+        <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+          {STEPS[step]}
+        </Txt>
+      </Txt>
     </View>
   );
 }
@@ -516,7 +543,9 @@ const styles = StyleSheet.create({
   error: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10, borderRadius: 12, backgroundColor: E.coralSoft },
 
   stepper: { flexDirection: 'row', gap: 8 },
-  step: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  compactTrack: { flexDirection: 'row', gap: 6 },
+  compactSeg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: E.inkTint },
+  step: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: E.inkTint },
   stepLine: { flex: 1, height: 2, borderRadius: 1, backgroundColor: E.line },
 

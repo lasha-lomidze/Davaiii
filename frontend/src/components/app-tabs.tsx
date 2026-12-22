@@ -8,7 +8,7 @@ import { useInboxBadge } from '@/components/chat/data';
 import { CreateSheet } from '@/components/create-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { E, nativeMode } from '@/constants/electric';
-import { TAB_BAR_HEIGHT, tabBarBottom } from '@/hooks/use-tab-bar-space';
+import { hidesTabBar, TAB_BAR_HEIGHT, tabBarBottom } from '@/hooks/use-tab-bar-space';
 import { useTheme } from '@/hooks/use-theme';
 import { useLanguage } from '@/i18n/language';
 import { Pressable } from '@/i18n/ui';
@@ -57,8 +57,8 @@ function HostButton(props: PressableProps) {
 
 export default function AppTabs() {
   const insets = useSafeAreaInsets();
-  // A chat room has its own composer at the bottom, so the tab bar steps aside.
-  const hideBar = usePathname().startsWith('/chat/');
+  // Chat rooms, forms and challenge flows have their own bottom buttons: the tab bar steps aside.
+  const hideBar = hidesTabBar(usePathname());
   const inboxBadge = useInboxBadge();
   // "აღმოაჩინე" is too long for a tab, so the tab says "search".
   const ka = useLanguage() === 'ka';

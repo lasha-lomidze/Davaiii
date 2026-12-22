@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ME_ID } from '@/components/challenges/mock-data';
 import { barShare, fmtScore, type RunnerStanding } from '@/components/challenges/scoring';
@@ -26,18 +27,31 @@ export function ChallengePage({
   maxWidth?: number;
 }) {
   const tabBarSpace = useTabBarSpace();
-  const actionSpace = actions ? 84 : 0;
+  const insets = useSafeAreaInsets();
+  const { isMobile } = useBreakpoint();
+  // Phones: the bar docks to the bottom edge like a native toolbar. Wider screens: a floating card.
+  const docked = isMobile || Platform.OS !== 'web';
+  const actionSpace = actions ? (docked ? 76 + insets.bottom : 84) : 0;
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={{ paddingBottom: tabBarSpace + actionSpace + 24 }} showsVerticalScrollIndicator={false}>
-        <Container style={[styles.page, maxWidth ? { maxWidth, alignSelf: 'center' } : null]}>{children}</Container>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: tabBarSpace + actionSpace + 24 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets>
+        <Container style={[styles.page, isMobile && styles.pageMobile, maxWidth ? { maxWidth, alignSelf: 'center' } : null]}>{children}</Container>
         {Platform.OS === 'web' && !actions && <Footer />}
       </ScrollView>
-      {actions && (
-        <View style={[styles.actions, { bottom: tabBarSpace }]}>
-          <View style={[styles.actionsInner, maxWidth ? { maxWidth } : null]}>{actions}</View>
-        </View>
-      )}
+      {actions &&
+        (docked ? (
+          <View style={[styles.dock, { bottom: tabBarSpace, paddingBottom: tabBarSpace ? 10 : Math.max(insets.bottom, 12) }]}>
+            {actions}
+          </View>
+        ) : (
+          <View style={[styles.actions, { bottom: tabBarSpace }]}>
+            <View style={[styles.actionsInner, maxWidth ? { maxWidth } : null]}>{actions}</View>
+          </View>
+        ))}
     </View>
   );
 }
@@ -81,11 +95,11 @@ export function PageHeader({
         <View style={{ flex: 1 }} />
         {!isMobile && right}
       </View>
-      <Txt variant="xl" raw={rawTitle}>
+      <Txt variant={isMobile ? 'lg' : 'xl'} raw={rawTitle}>
         {title}
       </Txt>
       {subtitle && (
-        <Txt variant="body" color={E.inkMuted}>
+        <Txt variant={isMobile ? 'bodySm' : 'body'} color={E.inkMuted}>
           {subtitle}
         </Txt>
       )}
@@ -350,6 +364,21 @@ export function ChallengeNotFound() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: E.canvas },
   page: { paddingTop: 20, gap: 20 },
+  pageMobile: { paddingTop: 12, gap: 14 },
+  dock: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    backgroundColor: E.card,
+    borderTopWidth: 1,
+    borderTopColor: E.line,
+    boxShadow: '0px -6px 20px rgba(13, 14, 21, 0.06)',
+  },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 
   actions: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 12, paddingBottom: 10 },

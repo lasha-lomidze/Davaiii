@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, type TextInputProps, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type City, cityInfo, EVENTS, VIBES } from '@/components/discover/data';
 import { hoodCenter } from '@/components/discover/geo';
@@ -33,7 +34,6 @@ import { DatePicker, pickImageWeb } from '@/components/host/sections';
 import type { IconName } from '@/components/landing/ui';
 import { StreetMap } from '@/components/street-map';
 import { E, Font, Radius } from '@/constants/electric';
-import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { t } from '@/i18n/language';
 import { Pressable, Text, TextInput } from '@/i18n/ui';
 
@@ -73,9 +73,9 @@ export function MobileHost({
 }) {
   const narrow = useWindowDimensions().width < 360;
   const [bannerOpen, setBannerOpen] = useState(true);
-  const tabBarSpace = useTabBarSpace();
-  // In the app the bar floats just above the tab bar; on the web it is docked to the bottom.
-  const barBottom = Platform.OS === 'web' ? 0 : tabBarSpace + 10;
+  const insets = useSafeAreaInsets();
+  // The tab bar is hidden on this screen, so the action bar docks to the bottom edge.
+  const barBottom = Platform.OS === 'web' ? 0 : Math.max(insets.bottom, 12);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // When Launch finds problems, jump to the top so the error banner and first fields are in view.
   const hasErrors = errorCount > 0;
@@ -304,7 +304,7 @@ export function MobileHost({
       </ScrollView>
 
       {/* Sticky actions */}
-      <View style={[styles.bar, Platform.OS === 'web' ? { bottom: 0, paddingHorizontal: gutter } : [styles.barFloating, { bottom: barBottom }]]}>
+      <View style={[styles.bar, { bottom: 0, paddingHorizontal: gutter }, Platform.OS !== 'web' && { paddingBottom: barBottom }]}>
         <Pressable onPress={onPreview} style={styles.previewBtn} accessibilityRole="button">
           <Ionicons name="eye-outline" size={17} color={E.ink} />
           <Text style={styles.previewText}>Preview</Text>
@@ -337,11 +337,11 @@ function Media({ draft, set }: { draft: Draft; set: (patch: Partial<Draft>) => v
   return (
     <View style={{ gap: 12 }}>
       <View style={styles.blockHead}>
-        <View style={styles.inline}>
-          <Text style={styles.blockTitle}>Set the Vibe</Text>
+        <View style={[styles.inline, styles.shrink]}>
+          <Text style={[styles.blockTitle, styles.shrink]}>Set the Vibe</Text>
           <Ionicons name="sparkles" size={14} color={E.coralFill} />
         </View>
-        <Text style={styles.blockRight}>Photos / Clips</Text>
+        <Text style={styles.blockRight} numberOfLines={1}>Photos / Clips</Text>
       </View>
       <View style={styles.media}>
         <Pressable
@@ -650,8 +650,8 @@ function Block({ title, right, error, children }: { title: string; right?: strin
   return (
     <View style={{ gap: 12 }}>
       <View style={styles.blockHead}>
-        <Text style={styles.blockTitle}>{title}</Text>
-        {right && <Text style={styles.blockRight}>{right}</Text>}
+        <Text style={[styles.blockTitle, styles.shrink]}>{title}</Text>
+        {right && <Text style={styles.blockRight} numberOfLines={1}>{right}</Text>}
       </View>
       {children}
       {error && (
@@ -749,7 +749,8 @@ const styles = StyleSheet.create({
 
   blockHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   blockTitle: { fontFamily: Font.display, fontSize: 19, lineHeight: 24, color: E.ink },
-  blockRight: { fontFamily: Font.bodyBold, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: E.inkFaint },
+  blockRight: { flexShrink: 0, fontFamily: Font.bodyBold, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: E.inkFaint },
+  shrink: { flexShrink: 1, minWidth: 0 },
   errorText: { fontFamily: Font.body, fontSize: 12, color: E.coralInk, flexShrink: 1 },
 
   media: { flexDirection: 'row', gap: 10, height: 190 },
@@ -989,17 +990,6 @@ const styles = StyleSheet.create({
     backdropFilter: 'saturate(180%) blur(16px)',
     borderTopWidth: 1,
     borderTopColor: E.line,
-  },
-  barFloating: {
-    left: 12,
-    right: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: E.line,
-    backgroundColor: E.card,
-    boxShadow: '0px 8px 24px rgba(13, 14, 21, 0.12)',
   },
   previewBtn: {
     flexDirection: 'row',
