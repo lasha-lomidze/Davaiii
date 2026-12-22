@@ -140,7 +140,7 @@ export const EXACT: Record<string, string> = {
 
   // Landing page
   'Spontaneity fuels connection.': 'სპონტანურობა გვაახლოებს.',
-  'Drop in now.': 'შემოგვიერთდი ახლა.',
+  'Drop in now.': 'შემოგვიერთდი ახლავე.',
   'Drop in tonight': 'შემოგვიერთდი ამაღამ',
   'Drop in tomorrow': 'შემოგვიერთდი ხვალ',
   'Ditch the group-chat paralysis. Discover spontaneous rooftop jams, secret supper takeovers, park volleyball, and underground cinema happening across your city in the next 24 hours.':
