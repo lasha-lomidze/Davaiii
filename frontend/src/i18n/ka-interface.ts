@@ -737,6 +737,14 @@ export const EXACT: Record<string, string> = {
   'Take back kudos': 'მადლობის უკან დაბრუნება',
   'Next host': 'შემდეგი მასპინძელი',
 
+  // Feed
+  'Saved for later': 'შენახულია მოგვიანებისთვის',
+  'Save for later': 'შენახვა მოგვიანებისთვის',
+  'The plan': 'გეგმა',
+  'Open event details': 'დეტალების ნახვა',
+  'Previous photo': 'წინა ფოტო',
+  'Next photo': 'შემდეგი ფოტო',
+
   // Challenges
   'Create': 'შექმნა',
   'Host an event': 'შექმენი ღონისძიება',

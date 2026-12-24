@@ -12,7 +12,7 @@ import {
 } from '@expo-google-fonts/noto-sans-georgian';
 import { Syne_700Bold, Syne_800ExtraBold } from '@expo-google-fonts/syne';
 import { useFonts } from 'expo-font';
-import { DefaultTheme, ThemeProvider } from 'expo-router';
+import { DefaultTheme, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -74,6 +74,8 @@ function WebLanguageSync() {
 }
 
 export default function RootLayout() {
+  // The phone feed is a full-screen photo: light status-bar icons there.
+  const onFeed = usePathname() === '/';
   const [loaded, error] = useFonts({
     Syne_700Bold,
     Syne_800ExtraBold,
@@ -103,7 +105,7 @@ export default function RootLayout() {
       <AppTabs />
       {Platform.OS !== 'web' && (
         <>
-          <StatusBar style={nativeMode === 'dark' ? 'light' : 'dark'} />
+          <StatusBar style={onFeed || nativeMode === 'dark' ? 'light' : 'dark'} />
           <ThemeTransition />
         </>
       )}
