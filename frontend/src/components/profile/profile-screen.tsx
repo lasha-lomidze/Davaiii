@@ -23,11 +23,12 @@ import {
   TurfMap,
 } from '@/components/profile/parts';
 import { E, Radius } from '@/constants/electric';
-import { updateMe, useMe } from '@/hooks/use-me';
+import { DEFAULT_ME, updateMe, useMe } from '@/hooks/use-me';
 import { useCity } from '@/hooks/use-neighborhood';
 import { useSavedIds } from '@/hooks/use-saved';
 import { type JoinState, useFollowing, useFollowingCount, useJoins } from '@/hooks/use-social';
 import { t } from '@/i18n/language';
+import { signOut, useSession } from '@/lib/auth-client';
 
 type Tab = ProfileTab;
 
@@ -53,14 +54,39 @@ async function shareProfile(p: Profile): Promise<string | null> {
 /** The signed-in user's profile (/you). */
 export function MyProfileScreen() {
   const me = useMe();
+  const { data: session } = useSession();
   const [city] = useCity();
   const joins = useJoins();
   const saved = useSavedIds();
   const following = useFollowingCount();
   const hosted = EVENTS.filter((e) => e.host === 'You');
   const joinedCount = Object.values(joins).filter((s) => s === 'joined').length;
-  const profile = meProfile(me, { hosted, joined: joinedCount, following, city });
-  return <ProfileScreen p={profile} joins={joins} savedIds={saved} followingCount={following} />;
+  const authUser = session?.user;
+  const displayMe = authUser
+    ? {
+        ...me,
+        name: me.name === DEFAULT_ME.name ? authUser.name : me.name,
+        handle: me.handle === DEFAULT_ME.handle ? authUser.email.split('@')[0] || me.handle : me.handle,
+      }
+    : me;
+  const profile = meProfile(displayMe, { hosted, joined: joinedCount, following, city });
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+    } catch {
+      // Errors are surfaced on the auth screen when reachable.
+    }
+  };
+  return (
+    <ProfileScreen
+      p={profile}
+      joins={joins}
+      savedIds={saved}
+      followingCount={following}
+      signedInEmail={authUser?.email ?? null}
+      onSignOut={authUser ? handleSignOut : undefined}
+    />
+  );
 }
 
 export function ProfileScreen({
@@ -68,11 +94,15 @@ export function ProfileScreen({
   joins = {},
   savedIds = [],
   followingCount = 0,
+  signedInEmail = null,
+  onSignOut,
 }: {
   p: Profile;
   joins?: Partial<Record<string, Exclude<JoinState, 'idle'>>>;
   savedIds?: string[];
   followingCount?: number;
+  signedInEmail?: string | null;
+  onSignOut?: () => void;
 }) {
   const { isDesktop, gutter } = useBreakpoint();
   const me = useMe();
@@ -172,6 +202,8 @@ export function ProfileScreen({
                 onEdit={onEdit}
                 onShare={onShare}
                 shareNote={shareNote}
+                signedInEmail={signedInEmail}
+                onSignOut={onSignOut}
               />
               <View style={styles.socialRow}>
                 <SocialStat value={formatCount(followers)} label="Followers" />
@@ -221,6 +253,8 @@ export function ProfileScreen({
       savedEvents={savedEvents}
       gutter={gutter}
       modal={editModal}
+      signedInEmail={signedInEmail}
+      onSignOut={onSignOut}
     />
   );
 }

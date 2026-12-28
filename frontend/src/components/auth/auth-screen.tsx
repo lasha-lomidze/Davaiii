@@ -1,11 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { E, Font } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { Pressable, Text, TextInput } from '@/i18n/ui';
+import { signIn, signOut, signUp, useSession } from '@/lib/auth-client';
+import { getAuthErrorMessage } from '@/lib/auth-config';
 
 type AuthMode = 'sign-in' | 'sign-up';
 
@@ -16,21 +26,75 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const compact = width < 760;
   // Keep "Welcome" / "together" on one line in the narrow columns.
   const tight = compact ? width < 360 : width < 960;
+  const { data: session } = useSession();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  function submit() {
-    if (isSignUp && !name.trim()) {
+  async function submit() {
+    if (submitting) return;
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (isSignUp && !trimmedName) {
       setMessage('Please enter your name.');
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setMessage('Please enter a valid email address.');
-    } else if (password.length < 8) {
+      return;
+    }
+    if (password.length < 8) {
       setMessage('Please enter a password with at least 8 characters.');
-    } else {
-      setMessage('Demo only — no account was created and no sign-in was performed.');
+      return;
+    }
+
+    setMessage('');
+    setSubmitting(true);
+    try {
+      const result = isSignUp
+        ? await signUp.email({ name: trimmedName, email: trimmedEmail, password })
+        : await signIn.email({ email: trimmedEmail, password });
+
+      if (result.error) {
+        setMessage(
+          getAuthErrorMessage(
+            result.error,
+            isSignUp ? 'Could not create your account.' : 'Could not sign you in.',
+          ),
+        );
+        return;
+      }
+
+      router.replace('/you');
+    } catch (error) {
+      setMessage(
+        getAuthErrorMessage(
+          error,
+          isSignUp ? 'Could not create your account.' : 'Could not sign you in.',
+        ),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSignOut() {
+    if (submitting) return;
+    setMessage('');
+    setSubmitting(true);
+    try {
+      const result = await signOut();
+      if (result?.error) {
+        setMessage(getAuthErrorMessage(result.error, 'Could not sign out.'));
+      }
+    } catch (error) {
+      setMessage(getAuthErrorMessage(error, 'Could not sign out.'));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -70,6 +134,37 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             </View>
           )}
 
+          {session?.user ? (
+            <View style={[styles.form, compact && styles.formCompact]}>
+              <View style={styles.eyebrow}>
+                <View style={[styles.eyebrowDot, { backgroundColor: E.limeInk }]} />
+                <Text style={[styles.eyebrowText, { color: E.limeInk }]}>ACTIVE SESSION</Text>
+              </View>
+              <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact, tight && styles.titleTight]}>
+                You’re signed in
+              </Text>
+              <Text raw style={styles.subtitle}>
+                {session.user.name} ({session.user.email})
+              </Text>
+              {!!message && <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>}
+              <Pressable accessibilityRole="button" onPress={() => router.replace('/you')} style={styles.submit}>
+                <Text style={styles.submitText}>Go to profile</Text>
+                <Ionicons name="arrow-forward" size={19} color="#fff" />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={submitting}
+                onPress={handleSignOut}
+                style={[styles.signOutBtn, submitting && styles.disabled]}>
+                {submitting ? (
+                  <ActivityIndicator size="small" color={E.ink} />
+                ) : (
+                  <Ionicons name="log-out-outline" size={18} color={E.ink} />
+                )}
+                <Text style={styles.signOutText}>{submitting ? 'Signing out…' : 'Sign out'}</Text>
+              </Pressable>
+            </View>
+          ) : (
           <View style={[styles.form, compact && styles.formCompact]}>
             <View style={styles.eyebrow}>
               <View style={styles.eyebrowDot} />
@@ -91,6 +186,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                   <TextInput
                     accessibilityLabel="Name"
                     autoComplete="name"
+                    returnKeyType="next"
                     value={name}
                     onChangeText={setName}
                     placeholder="What should we call you?"
@@ -106,6 +202,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                   autoCapitalize="none"
                   autoComplete="email"
                   keyboardType="email-address"
+                  returnKeyType="next"
                   value={email}
                   onChangeText={setEmail}
                   placeholder="you@example.com"
@@ -120,6 +217,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                     accessibilityLabel="Password"
                     autoCapitalize="none"
                     autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                    returnKeyType="done"
+                    onSubmitEditing={submit}
                     secureTextEntry={!showPassword}
                     value={password}
                     onChangeText={setPassword}
@@ -140,9 +239,25 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             </View>
 
             {!!message && <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>}
-            <Pressable accessibilityRole="button" onPress={submit} style={styles.submit}>
-              <Text style={styles.submitText}>{isSignUp ? 'Create account' : 'Sign in'}</Text>
-              <Ionicons name="arrow-forward" size={19} color="#fff" />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: submitting, disabled: submitting }}
+              disabled={submitting}
+              onPress={submit}
+              style={[styles.submit, submitting && styles.disabled]}>
+              {submitting ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : null}
+              <Text style={styles.submitText}>
+                {submitting
+                  ? isSignUp
+                    ? 'Creating account…'
+                    : 'Signing in…'
+                  : isSignUp
+                    ? 'Create account'
+                    : 'Sign in'}
+              </Text>
+              {!submitting && <Ionicons name="arrow-forward" size={19} color="#fff" />}
             </Pressable>
             <Text style={styles.switchText}>
               {isSignUp ? 'Already have an account? ' : 'New around here? '}
@@ -152,11 +267,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                 <Link href="/sign-up"><Text style={styles.switchLink}>Create an account</Text></Link>
               )}
             </Text>
-            <View style={styles.demoNote}>
-              <Ionicons name="information-circle-outline" size={16} color={E.inkMuted} />
-              <Text style={styles.demoText}>Just a preview. Authentication is not connected.</Text>
-            </View>
           </View>
+          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -216,8 +328,9 @@ const styles = StyleSheet.create({
   message: { marginTop: 14, fontFamily: Font.bodySemi, fontSize: 12, lineHeight: 18, color: E.coralInk },
   submit: { marginTop: 24, height: 52, borderRadius: 12, backgroundColor: E.coralFill, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 },
   submitText: { color: '#fff', fontFamily: Font.bodyHeavy, fontSize: 14 },
+  signOutBtn: { marginTop: 12, height: 48, borderRadius: 12, borderWidth: 1, borderColor: E.lineStrong, backgroundColor: E.card, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  signOutText: { color: E.ink, fontFamily: Font.bodyBold, fontSize: 14 },
+  disabled: { opacity: 0.7 },
   switchText: { marginTop: 22, textAlign: 'center', fontFamily: Font.body, fontSize: 13, lineHeight: 21, color: E.inkMuted },
   switchLink: { color: E.coralInk, fontFamily: Font.bodyBold },
-  demoNote: { marginTop: 28, paddingTop: 18, borderTopWidth: 1, borderTopColor: E.line, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  demoText: { flex: 1, fontFamily: Font.body, fontSize: 11, lineHeight: 17, color: E.inkMuted },
 });

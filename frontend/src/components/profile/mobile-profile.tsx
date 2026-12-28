@@ -53,6 +53,8 @@ export function MobileProfile({
   savedEvents,
   gutter,
   modal,
+  signedInEmail,
+  onSignOut,
 }: {
   p: Profile;
   following: boolean;
@@ -70,6 +72,8 @@ export function MobileProfile({
   savedEvents: FeedEvent[];
   gutter: number;
   modal?: ReactNode;
+  signedInEmail?: string | null;
+  onSignOut?: () => void;
 }) {
   const tabBarSpace = useTabBarSpace();
   const where = (p.hood ?? p.city).toUpperCase();
@@ -257,6 +261,29 @@ export function MobileProfile({
             </View>
           ))}
         </View>
+
+        {p.isMe && (
+          onSignOut ? (
+            <View style={styles.authCard}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt variant="caption" color={E.inkMuted}>
+                  You’re signed in
+                </Txt>
+                {signedInEmail ? (
+                  <Txt raw variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                    {signedInEmail}
+                  </Txt>
+                ) : null}
+              </View>
+              <PillButton label="Sign out" icon="log-out-outline" kind="ghost" onPress={onSignOut} />
+            </View>
+          ) : (
+            <View style={styles.authCard}>
+              <PillButton label="Sign in" icon="log-in-outline" kind="ghost" onPress={() => router.push('/sign-in')} />
+              <PillButton label="Create account" icon="person-add-outline" kind="primary" onPress={() => router.push('/sign-up')} />
+            </View>
+          )
+        )}
 
         {p.isMe && <ChallengesCard />}
 
@@ -569,6 +596,18 @@ const styles = StyleSheet.create({
   pillBtnPrimary: { backgroundColor: E.coralFill, boxShadow: '0px 6px 14px -4px rgba(219, 52, 23, 0.55)' },
   pillBtnGhost: { backgroundColor: E.card, borderWidth: 1, borderColor: E.lineStrong },
   pillBtnText: { fontFamily: Font.bodyBold, fontSize: 13 },
+  authCard: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    padding: 12,
+    borderRadius: 18,
+    backgroundColor: E.card,
+    borderWidth: 1,
+    borderColor: E.line,
+  },
 
   name: { fontFamily: Font.display, fontSize: 26, lineHeight: 32, color: E.ink, flexShrink: 1 },
   pronouns: {

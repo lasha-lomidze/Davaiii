@@ -18,6 +18,7 @@ import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
 import { useLanguage } from '@/i18n/language';
 import { Pressable } from '@/i18n/ui';
+import { useSession } from '@/lib/auth-client';
 
 function NavLink({
   label,
@@ -86,11 +87,12 @@ function NeighborhoodPill() {
   );
 }
 
-function MeAvatar() {
+function MeAvatar({ name }: { name?: string }) {
   const theme = useTheme();
   const me = useMe();
+  const displayName = name || me.name;
   const initials =
-    me.name
+    displayName
       .split(' ')
       .map((w) => w[0])
       .slice(0, 2)
@@ -105,6 +107,27 @@ function MeAvatar() {
         <ThemedText raw style={styles.avatarText}>{initials}</ThemedText>
       </Pressable>
     </Link>
+  );
+}
+
+function AuthButtons({ theme }: { theme: ReturnType<typeof useTheme> }) {
+  return (
+    <View style={styles.authRow}>
+      <Link href="/sign-in" asChild>
+        <Pressable
+          accessibilityRole="link"
+          style={StyleSheet.flatten([styles.authBtn, styles.authBtnGhost, { borderColor: theme.backgroundSelected }])}>
+          <ThemedText style={styles.authBtnText}>Sign in</ThemedText>
+        </Pressable>
+      </Link>
+      <Link href="/sign-up" asChild>
+        <Pressable
+          accessibilityRole="link"
+          style={StyleSheet.flatten([styles.authBtn, { backgroundColor: E.ink }])}>
+          <ThemedText style={StyleSheet.flatten([styles.authBtnText, { color: E.canvas }])}>Sign up</ThemedText>
+        </Pressable>
+      </Link>
+    </View>
   );
 }
 
@@ -136,13 +159,15 @@ function NavLinks({ theme, stacked }: { theme: ReturnType<typeof useTheme>; stac
 
 function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: number }) {
   const pathname = usePathname();
+  const { data: session } = useSession();
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   // Georgian labels run longer, so each part of the bar needs more room before it appears.
   const ka = useLanguage() === 'ka';
-  const compact = width < (ka ? 1290 : 1120);
-  const showSearchText = width >= (ka ? 1650 : 1560);
-  const showPill = width >= (ka ? 1470 : 1340);
+  const authExtra = session?.user ? 0 : 140;
+  const compact = width < (ka ? 1290 : 1120) + authExtra;
+  const showSearchText = width >= (ka ? 1650 : 1560) + authExtra;
+  const showPill = width >= (ka ? 1470 : 1340) + authExtra;
   const showBrandText = width >= 385;
   const showHostText = width >= 520;
 
@@ -216,7 +241,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
               )}
             </Link>
             {!compact && (
-              <MeAvatar />
+              session?.user ? <MeAvatar name={session.user.name} /> : <AuthButtons theme={theme} />
             )}
             {compact && (
               <Pressable
@@ -245,7 +270,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
             <NeighborhoodPill />
             <View style={styles.menuFooterRight}>
               <ThemeToggle />
-              <MeAvatar />
+              {session?.user ? <MeAvatar name={session.user.name} /> : <AuthButtons theme={theme} />}
             </View>
           </View>
         </View>
@@ -369,6 +394,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontSize: 11, fontWeight: '700' },
+  authRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  authBtn: { borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
+  authBtnGhost: { borderWidth: 1, backgroundColor: E.card },
+  authBtnText: { fontSize: 12, fontWeight: '700' },
   kbd: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, marginLeft: 4 },
   kbdText: { fontSize: 10, fontWeight: '700', lineHeight: 14 },
 });

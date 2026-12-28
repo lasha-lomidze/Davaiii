@@ -112,6 +112,8 @@ export function IdentityCard({
   onEdit,
   onShare,
   shareNote,
+  signedInEmail,
+  onSignOut,
 }: {
   p: Profile;
   following: boolean;
@@ -119,6 +121,8 @@ export function IdentityCard({
   onEdit: () => void;
   onShare: () => void;
   shareNote: string | null;
+  signedInEmail?: string | null;
+  onSignOut?: () => void;
 }) {
   return (
     <Card style={styles.identity}>
@@ -209,6 +213,29 @@ export function IdentityCard({
           <Ionicons name={shareNote ? 'checkmark' : 'share-outline'} size={18} color={E.ink} />
         </Pressable>
       </View>
+
+      {p.isMe && (
+        onSignOut ? (
+          <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: E.line }}>
+            {signedInEmail ? (
+              <Txt raw variant="caption" color={E.inkMuted} numberOfLines={1}>
+                {signedInEmail}
+              </Txt>
+            ) : null}
+            <Button label="Sign out" kind="ghost" size="sm" icon="log-out-outline" onPress={onSignOut} />
+          </View>
+        ) : (
+          <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: E.line }}>
+            <Txt variant="caption" color={E.inkMuted}>
+              Sign in to sync your profile and plans.
+            </Txt>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button label="Sign in" kind="ghost" size="sm" onPress={() => router.push('/sign-in')} style={{ flex: 1 }} />
+              <Button label="Create account" kind="primary" size="sm" onPress={() => router.push('/sign-up')} style={{ flex: 1 }} />
+            </View>
+          </View>
+        )
+      )}
     </Card>
   );
 }
