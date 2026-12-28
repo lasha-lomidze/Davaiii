@@ -13,5 +13,6 @@ export const auth = betterAuth({
     emailAndPassword: {
         enabled: true,
         minPasswordLength: env.NODE_ENV === "production" ? 8 : 1,
-    }
+    },
+    trustedOrigins: ["http://localhost:8081", "frontend://"]  // TODO: add your deployed web origin(s) too
 });

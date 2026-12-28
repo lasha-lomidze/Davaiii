@@ -18,6 +18,7 @@
     "@types/morgan": "^1.9.10",
     "@types/node": "^26.2.0",
     "drizzle-kit": "^1.0.0-rc.6",
+    "nodemon": "^3.1.10",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
@@ -27,7 +28,7 @@
     "fsevents@2.3.3": true
   },
   "scripts": {
-    "start": "tsx watch index.ts",
+    "start": "nodemon --watch index.ts --watch src --ext ts,json --exec tsx index.ts",
     "db:clear": "tsx scripts/clear.ts",
     "db:delete": "tsx scripts/delete.ts --yes",
     "db:push": "drizzle-kit push --config=src/config/drizzle.config.ts"
