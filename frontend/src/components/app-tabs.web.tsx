@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import { Image, type PressableProps, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useInboxBadge } from '@/components/chat/data';
-import { cityInfo, neighborhoodOptions } from '@/components/discover/data';
-import { Dropdown } from '@/components/dropdown';
 import { LanguageToggle } from '@/components/language-toggle';
 import { NotificationBell } from '@/components/notification-bell';
 import { QuickSearch } from '@/components/quick-search';
@@ -13,7 +11,6 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { E } from '@/constants/electric';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { useLocation, setNeighborhood } from '@/hooks/use-neighborhood';
 import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
 import { useLanguage } from '@/i18n/language';
@@ -57,33 +54,6 @@ function HostButton(props: PressableProps) {
       <ThemedText style={styles.hostText}>Host a Davai</ThemedText>
       <Ionicons name="add" size={16} color="#fff" />
     </Pressable>
-  );
-}
-
-function NeighborhoodPill() {
-  const theme = useTheme();
-  const { city, hood } = useLocation();
-  return (
-    <Dropdown
-      title={`${city} neighborhoods`}
-      options={neighborhoodOptions(city)}
-      value={hood}
-      onSelect={setNeighborhood}>
-      {(open) => (
-        <View style={[styles.pill, { borderColor: open ? theme.primary : theme.backgroundSelected }]}>
-          <View style={[styles.dot, { backgroundColor: theme.accent }]} />
-          <View style={styles.pillText}>
-            <ThemedText style={styles.pillCaption} themeColor="textSecondary" numberOfLines={1}>
-              {`${city}, ${cityInfo(city).country}`.toUpperCase()}
-            </ThemedText>
-            <ThemedText style={styles.pillValue} numberOfLines={1}>
-              {hood ?? 'All Neighborhoods'}
-            </ThemedText>
-          </View>
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={theme.textSecondary} />
-        </View>
-      )}
-    </Dropdown>
   );
 }
 
@@ -167,7 +137,6 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   const authExtra = session?.user ? 0 : 140;
   const compact = width < (ka ? 1290 : 1120) + authExtra;
   const showSearchText = width >= (ka ? 1650 : 1560) + authExtra;
-  const showPill = width >= (ka ? 1470 : 1340) + authExtra;
   const showBrandText = width >= 385;
   const showHostText = width >= 520;
 
@@ -194,7 +163,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: E.line, backgroundColor: E.navBg, backdropFilter: 'saturate(180%) blur(16px)', zIndex: 10 } as object}>
       <View style={styles.header}>
-        <View style={[styles.inner, ka && styles.innerWide]}>
+        <View style={[styles.inner, ka && styles.innerWide, compact && styles.innerCompact]}>
           <View style={styles.left}>
             <Link href="/" asChild>
               <Pressable style={styles.logoWrap}>
@@ -202,7 +171,6 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
                 {showBrandText && <ThemedText style={styles.brand}>Davaiii</ThemedText>}
               </Pressable>
             </Link>
-            {showPill && <NeighborhoodPill />}
           </View>
 
           {!compact && <NavLinks theme={theme} />}
@@ -267,7 +235,6 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
           </Pressable>
           <NavLinks theme={theme} stacked />
           <View style={styles.menuFooter}>
-            <NeighborhoodPill />
             <View style={styles.menuFooterRight}>
               <ThemeToggle />
               {session?.user ? <MeAvatar name={session.user.name} /> : <AuthButtons theme={theme} />}
@@ -300,15 +267,17 @@ const styles = StyleSheet.create({
   },
   inner: {
     width: '100%',
-    // A little wider than page content: the bar holds logo, city pill, links, search and the theme toggle.
+    // A little wider than page content: the bar holds logo, links, search and the theme toggle.
     maxWidth: MaxContentWidth + 120,
     paddingHorizontal: Spacing.three,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
+    // Groups sit together with an even gap and the whole bar centers, instead of spreading out.
+    justifyContent: 'center',
+    gap: Spacing.five,
   },
   innerWide: { maxWidth: MaxContentWidth + 290 },
+  innerCompact: { justifyContent: 'space-between', gap: Spacing.three },
   left: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flexShrink: 1, minWidth: 0 },
   logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
   logo: { width: 40, height: 40, borderRadius: 10 },
@@ -318,27 +287,10 @@ const styles = StyleSheet.create({
   menuBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   menu: { borderTopWidth: 1, padding: Spacing.three, gap: Spacing.three },
   menuSearch: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: 12, padding: 12 },
-  menuFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  menuFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
   menuFooterRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   hostIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   brand: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    backgroundColor: E.card,
-    flexShrink: 1,
-    minWidth: 0,
-    maxWidth: 190,
-  },
-  pillText: { flexShrink: 1, minWidth: 0 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  pillCaption: { fontSize: 9, fontWeight: '700', lineHeight: 11 },
-  pillValue: { fontSize: 11, fontWeight: '600', lineHeight: 13 },
   links: {
     flexShrink: 0,
     flexDirection: 'row',
