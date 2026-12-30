@@ -114,25 +114,6 @@ body {
   background-color: var(--e-canvas);
 }
 
-/* Cross-fade colours only while switching theme, so normal hovers stay snappy. */
-html.theme-anim,
-html.theme-anim *:not([data-tt]),
-html.theme-anim *:not([data-tt])::before,
-html.theme-anim *:not([data-tt])::after {
-  transition:
-    background-color 0.45s ease,
-    border-color 0.45s ease,
-    color 0.3s ease,
-    box-shadow 0.45s ease !important;
-}
-
-/* ---------- Theme switch: the new theme spreads from the toggle (View Transitions) ---------- */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
 /* ---------- Theme switch (web): a little sky in a pill ---------- */
 html [data-tt='track'] {
   position: relative;

@@ -17,6 +17,12 @@ export const AUTH_BASE_URL = (
 export function getAuthErrorMessage(error: unknown, fallback: string): string {
   if (error && typeof error === 'object') {
     const record = error as { message?: unknown; status?: unknown };
+    if (
+      typeof record.message === 'string' &&
+      /failed to fetch|network request failed|load failed|networkerror/i.test(record.message)
+    ) {
+      return 'Couldn’t reach the auth server. Check that the backend is running with CORS and trustedOrigins configured.';
+    }
     if (typeof record.message === 'string' && record.message.trim()) {
       return record.message;
     }
