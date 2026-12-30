@@ -5,8 +5,19 @@ import { UserRouter } from "./routes/users.route";
 import { UserController } from "./controllers/users.controllers";
 import cors from "cors";
 import { isAllowedWebOrigin } from "./lib/origins";
+import env from "./config/env";
 
 export const app = express();
+
+// Development only: "expo start --tunnel" strips the Cookie header, so the app also sends its
+// session as x-dev-cookie (see frontend/src/lib/tunnel-fetch.ts). Never enabled in production.
+const restoreTunnelCookie: express.RequestHandler = (req, _res, next) => {
+    const cookie = req.headers["x-dev-cookie"];
+    if (typeof cookie === "string" && !req.headers.cookie) req.headers.cookie = cookie;
+    next();
+};
+if (env.NODE_ENV === "development") app.use(restoreTunnelCookie);
+
 app.use(cors({
     origin: (origin, done) => done(null, !!origin && isAllowedWebOrigin(origin)),
     credentials: true,
