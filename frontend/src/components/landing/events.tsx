@@ -62,7 +62,7 @@ function toDropIn(e: FeedEvent): DropIn {
   };
 }
 
-function DropInCard({ item }: { item: DropIn }) {
+function DropInCard({ item, index }: { item: DropIn; index: number }) {
   const [saved, toggleSaved] = useSaved(item.id);
   const open = () => router.push({ pathname: '/event/[id]', params: { id: item.id } });
   return (
@@ -70,20 +70,14 @@ function DropInCard({ item }: { item: DropIn }) {
       onPress={open}
       accessibilityRole="link"
       accessibilityLabel={item.title}
-      style={(state) => {
-        const hovered = (state as { hovered?: boolean }).hovered;
-        return [
-          styles.card,
-          hovered && {
-            transform: [{ translateY: -4 }, { rotate: '-0.4deg' }],
-            borderColor: E.lineStrong,
-            boxShadow: Glow.cardHover,
-          },
-        ];
-      }}>
+      // Web: the hover lift, glow and photo zoom are eased in global.css ([data-dropcard]).
+      {...({ dataSet: { dropcard: 'card', dropindex: String(index) } } as object)}
+      style={styles.card}>
       <View style={styles.media}>
-        <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-        <View style={styles.mediaShade} />
+        <View style={StyleSheet.absoluteFill} {...({ dataSet: { dropcard: 'photo' } } as object)}>
+          <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+        </View>
+        <View style={styles.mediaShade} {...({ dataSet: { dropcard: 'shade' } } as object)} />
         <View style={styles.mediaTop}>
           <Chip
             label={item.status.label}
@@ -100,7 +94,8 @@ function DropInCard({ item }: { item: DropIn }) {
             accessibilityRole="button"
             accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
             accessibilityState={{ selected: saved }}
-            style={(state) => [styles.save, { transform: [{ scale: state.pressed ? 0.85 : 1 }] }]}>
+            {...({ dataSet: { dropcard: 'save' } } as object)}
+            style={styles.save}>
             <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
           </Pressable>
         </View>
@@ -179,8 +174,8 @@ export function HappeningTonight() {
         />
       </View>
       <Grid columns={isDesktop ? 3 : isTablet ? 2 : 1}>
-        {picks.map((d) => (
-          <DropInCard key={d.title} item={d} />
+        {picks.map((d, i) => (
+          <DropInCard key={d.title} item={d} index={i} />
         ))}
       </Grid>
     </Container>
