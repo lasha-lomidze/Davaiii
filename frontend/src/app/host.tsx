@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState, useSyncExternalStore } from 'react';
+import { type ComponentRef, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cityInfo, publishEvent } from '@/components/discover/data';
 import { FeedCard } from '@/components/discover/feed-card';
@@ -10,21 +11,30 @@ import {
   clearDraft,
   type Draft,
   EMPTY_DRAFT,
+  type Errors,
   geoFor,
-  progress,
   saveDraft,
   toEvent,
   useSavedDraft,
   validate,
 } from '@/components/host/draft';
-import { MobileHost } from '@/components/host/mobile-host';
-import { PreviewSheet } from '@/components/host/preview-sheet';
-import { Basics, Guestlist, WhenWhere } from '@/components/host/sections';
+import {
+  firstStepWithError,
+  LAST_STEP,
+  StepHead,
+  StepIdea,
+  type StepProps,
+  StepReview,
+  STEPS,
+  StepWhen,
+  StepWhere,
+  StepWho,
+} from '@/components/host/wizard';
 import { Footer } from '@/components/landing/footer';
 import { Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
-import { E, Font, Glow, Radius } from '@/constants/electric';
-import { useCity } from '@/hooks/use-neighborhood';
 import { PageTitle } from '@/components/page-title';
+import { E, Font, Glow, Radius } from '@/constants/electric';
+import { useCity, useNeighborhood } from '@/hooks/use-neighborhood';
 import { Pressable } from '@/i18n/ui';
 
 /** Current minute on the client (0 during server render, so static HTML stays deterministic). */
@@ -38,44 +48,70 @@ function useNow() {
   return new Date(minute * 60_000);
 }
 
-function isPristine(d: Draft) {
-  return JSON.stringify(d) === JSON.stringify(EMPTY_DRAFT);
-}
+const isPristine = (d: Draft) => JSON.stringify(d) === JSON.stringify(EMPTY_DRAFT);
+
+/** RN Web passes `dataSet` through as data-* attributes; motion lives in global.css ([data-host]). */
+const ds = (host: string) => ({ dataSet: { host } }) as object;
 
 function HostScreenPage() {
   const { isDesktop, gutter } = useBreakpoint();
   const [city] = useCity();
+  const [myHood] = useNeighborhood();
   const now = useNow();
   const saved = useSavedDraft();
+  const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
-  const [tried, setTried] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const [reached, setReached] = useState(0);
+  /** Steps where "Next" was pressed with something missing: only those show their errors. */
+  const [tried, setTried] = useState<number[]>([]);
+  const [autoSaved, setAutoSaved] = useState(false);
 
   // A neighborhood from another city is meaningless: drop it when the city changes.
   if (draft.hood && draft.mode !== 'remote' && !cityInfo(city).hoods.includes(draft.hood)) {
     setDraft({ ...draft, hood: null });
   }
 
+  // Quietly keep a draft while they type, so nothing is ever lost.
+  useEffect(() => {
+    if (isPristine(draft)) return;
+    const t = setTimeout(() => setAutoSaved(saveDraft(draft)), 700);
+    return () => clearTimeout(t);
+  }, [draft]);
+
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
-  const errors = tried ? validate(draft, now) : {};
-  const errorCount = Object.keys(errors).length;
-  const prog = progress(draft);
+  const all = validate(draft, now);
+  const errors: Errors = {};
+  for (const i of tried) for (const k of STEPS[i].keys) if (all[k]) errors[k] = all[k];
+  const stepOk = STEPS[step].keys.every((k) => !all[k]);
+  const allOk = Object.keys(all).length === 0;
   const preview = toEvent(draft, city, now);
 
-  const flash = (text: string) => {
-    setNote(text);
-    setTimeout(() => setNote(null), 2200);
+  const goTo = (n: number) => {
+    setStep(n);
+    setReached((r) => Math.max(r, n));
+    scroll.current?.scrollTo({ y: 0, animated: true });
   };
 
-  const onSaveDraft = () => flash(saveDraft(draft) ? 'Draft saved' : 'Couldn’t save on this device');
+  const next = () => {
+    if (!stepOk) {
+      setTried((t) => (t.includes(step) ? t : [...t, step]));
+      return;
+    }
+    goTo(Math.min(LAST_STEP, step + 1));
+  };
+
+  const back = () => (step > 0 ? goTo(step - 1) : router.canGoBack() ? router.back() : router.replace('/'));
 
   const onPublish = () => {
     const at = new Date();
     const errs = validate(draft, at);
-    if (Object.keys(errs).length) {
-      setTried(true);
-      setPreviewOpen(false);
+    const bad = firstStepWithError(errs);
+    if (bad >= 0) {
+      setTried(STEPS.map((_, i) => i));
+      goTo(bad);
       return;
     }
     const id = `you-${Date.now().toString(36)}`;
@@ -83,76 +119,114 @@ function HostScreenPage() {
     registerGeo(id, geoFor(draft, city));
     clearDraft();
     setDraft(EMPTY_DRAFT);
-    setTried(false);
     router.push({ pathname: '/event/[id]', params: { id, created: '1' } });
   };
 
   const restore = saved && isPristine(draft) && (
-    <View style={styles.restore}>
+    <View style={styles.restore} {...ds('reveal')}>
       <Ionicons name="document-text-outline" size={18} color={E.violetInk} />
-      <Txt variant="bodySm" style={{ flex: 1 }}>
-        You have a saved draft{saved.title ? `: “${saved.title}”` : ''}.
+      <Txt variant="bodySm" style={{ flex: 1, minWidth: 160 }}>
+        Pick up where you left off{saved.title ? `: “${saved.title}”` : ''}?
       </Txt>
-      <Button label="Restore" kind="ink" size="sm" onPress={() => setDraft(saved)} />
+      <Button label="Continue" kind="ink" size="sm" onPress={() => setDraft(saved)} />
       <Pressable onPress={clearDraft} accessibilityLabel="Discard draft">
         <Txt variant="caption" color={E.inkMuted} style={{ textDecorationLine: 'underline' }}>
-          Discard
+          Start fresh
         </Txt>
       </Pressable>
     </View>
   );
 
-  const sectionProps = { draft, set, errors };
+  const props: StepProps = { draft, set, errors, compact: !isDesktop, city, now };
+  const body = [
+    <StepIdea key="idea" {...props} onNext={next} />,
+    <StepWhen key="when" {...props} />,
+    <StepWhere key="where" {...props} myHood={myHood} />,
+    <StepWho key="who" {...props} />,
+    <StepReview key="review" {...props} goTo={goTo} />,
+  ][step];
+
+  const isLast = step === LAST_STEP;
+  const nextLabel = isLast ? 'Launch Davai' : step === LAST_STEP - 1 ? 'Review' : `Next: ${STEPS[step + 1].label}`;
+  const onPrimary = isLast ? onPublish : next;
+  const skip = !isLast && step > 0 && allOk && (
+    <Pressable onPress={() => goTo(LAST_STEP)} hitSlop={8}>
+      <Txt variant="caption" color={E.inkMuted} style={{ fontFamily: Font.bodyBold, textDecorationLine: 'underline' }}>
+        Skip to review
+      </Txt>
+    </Pressable>
+  );
+  const savedNote = autoSaved && !isPristine(draft) && (
+    <View style={styles.inline}>
+      <Ionicons name="cloud-done-outline" size={14} color={E.inkFaint} />
+      <Txt variant="caption" color={E.inkFaint}>
+        Saved automatically
+      </Txt>
+    </View>
+  );
+
+  const content = (
+    <View key={step} style={{ gap: 24 }} {...ds('step')}>
+      <StepHead step={step} />
+      {body}
+    </View>
+  );
 
   /* ---------- Desktop ---------- */
   if (isDesktop) {
     return (
-      <ScrollView style={styles.root}>
+      <ScrollView ref={scroll} style={styles.root}>
         <Container style={{ paddingTop: 36, gap: 24 }}>
-          <View style={styles.header}>
-            <View style={{ gap: 12, flexShrink: 1 }}>
-              <Chip label={`Spontaneous mode · ${city}`} tone="live" dot style={{ alignSelf: 'flex-start' }} />
-              <Txt variant="hero">
-                Host a Davai in <Txt variant="hero" color={E.coralFill}>2 Minutes</Txt>
-              </Txt>
-              <Txt variant="bodyXl" color={E.inkMuted}>
-                Spontaneous invites expire in 48 hours. Keep it intimate, visceral, and unscripted.
-              </Txt>
-            </View>
-            <ProgressCard done={prog.done} total={prog.total} />
+          <View style={{ gap: 12 }}>
+            <Chip label={`Spontaneous mode · ${city}`} tone="live" dot style={{ alignSelf: 'flex-start' }} />
+            <Txt variant="hero">
+              Host a Davai in <Txt variant="hero" color={E.coralFill}>2 Minutes</Txt>
+            </Txt>
+            <Txt variant="bodyXl" color={E.inkMuted}>
+              No pressure. Five quick steps, and only the first one really needs you.
+            </Txt>
           </View>
 
           {restore}
 
           <View style={styles.columns}>
-            <View style={styles.main}>
-              <Basics {...sectionProps} />
-              <WhenWhere {...sectionProps} city={city} />
-              <Guestlist {...sectionProps} />
-            </View>
+            <Card style={styles.wizard}>
+              <StepRail step={step} reached={reached} onJump={goTo} />
+              {content}
+              <View style={styles.nav}>
+                {step > 0 ? (
+                  <Button label="Back" kind="ghost" onPress={back} />
+                ) : (
+                  <View />
+                )}
+                <View style={styles.navMid}>
+                  {skip}
+                  {savedNote}
+                </View>
+                <Button
+                  label={nextLabel}
+                  kind="primary"
+                  size="lg"
+                  icon={isLast ? 'rocket' : 'arrow-forward'}
+                  onPress={onPrimary}
+                />
+              </View>
+            </Card>
 
             <View style={styles.side}>
               <Card style={styles.mirror}>
                 <View style={styles.between}>
                   <View style={styles.inline}>
                     <View style={styles.liveDot} />
-                    <Txt variant="label">Live Discover feed mirror</Txt>
+                    <Txt variant="label">Live preview</Txt>
                   </View>
                   <Txt variant="label" color={E.inkFaint}>
-                    Updates as you type
+                    Updates as you go
                   </Txt>
                 </View>
                 <FeedCard item={preview} preview />
               </Card>
-
-              <PublishCard
-                draft={draft}
-                city={city}
-                errorCount={errorCount}
-                note={note}
-                onSave={onSaveDraft}
-                onPublish={onPublish}
-              />
+              <Reassurance />
             </View>
           </View>
         </Container>
@@ -161,112 +235,148 @@ function HostScreenPage() {
     );
   }
 
-  /* ---------- Mobile / tablet ---------- */
+  /* ---------- Phone / tablet ---------- */
+  const barBottom = Platform.OS === 'web' ? 12 : Math.max(insets.bottom, 12);
   return (
     <View style={styles.root}>
-      <MobileHost
-        draft={draft}
-        set={set}
-        errors={errors}
-        errorCount={errorCount}
-        city={city}
-        now={now}
-        restore={restore}
-        note={note}
-        onSaveDraft={onSaveDraft}
-        onPreview={() => setPreviewOpen(true)}
-        onPublish={onPublish}
-        gutter={gutter}
-      />
-
-      <PreviewSheet
-        visible={previewOpen}
-        draft={draft}
-        event={preview}
-        now={now}
-        onClose={() => setPreviewOpen(false)}
-        onPublish={onPublish}
-      />
-    </View>
-  );
-}
-
-function ProgressCard({ done, total, compact }: { done: number; total: number; compact?: boolean }) {
-  const ready = done === total;
-  return (
-    <View style={[styles.progress, compact && { padding: 10 }]}>
-      <View style={[styles.progressIcon, ready && { backgroundColor: E.lime }]}>
-        <Ionicons name={ready ? 'rocket' : 'flag-outline'} size={compact ? 14 : 16} color={ready ? E.onLime : E.ink} />
-      </View>
-      <View style={{ gap: 6, minWidth: compact ? 70 : 120 }}>
-        <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-          {ready ? 'Ready to launch' : `${done} of ${total} ready`}
-        </Txt>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${(done / total) * 100}%` }, ready && { backgroundColor: E.limeInk }]} />
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 14, paddingBottom: 110 + barBottom, gap: 20 }}>
+        <View style={styles.mHeader}>
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            hitSlop={10}
+            style={styles.mClose}
+            accessibilityLabel="Close">
+            <Ionicons name="close" size={20} color={E.ink} />
+          </Pressable>
+          <Txt variant="md" style={{ flex: 1 }}>
+            Host a Davai
+          </Txt>
+          <Txt variant="label" color={E.inkFaint}>
+            Step {step + 1} of {STEPS.length}
+          </Txt>
         </View>
+        <Segments step={step} reached={reached} onJump={goTo} />
+        {restore}
+        {content}
+        <View style={styles.mFoot}>
+          {skip}
+          {savedNote}
+        </View>
+      </ScrollView>
+
+      <View style={[styles.bar, { paddingHorizontal: gutter, paddingBottom: barBottom }]}>
+        {step > 0 && (
+          <Pressable onPress={back} style={styles.barBack} accessibilityRole="button" accessibilityLabel="Back">
+            <Ionicons name="arrow-back" size={18} color={E.ink} />
+          </Pressable>
+        )}
+        <Pressable
+          onPress={onPrimary}
+          accessibilityRole="button"
+          {...ds('cta')}
+          style={({ pressed }) => [styles.barNext, pressed && { transform: [{ scale: 0.98 }] }]}>
+          <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyHeavy }}>
+            {nextLabel}
+          </Txt>
+          <Ionicons name={isLast ? 'rocket' : 'arrow-forward'} size={16} color="#fff" />
+        </Pressable>
       </View>
     </View>
   );
 }
 
-function ErrorBanner({ count }: { count: number }) {
+/** Desktop: numbered steps with labels; finished ones get a check and can be revisited. */
+function StepRail({ step, reached, onJump }: { step: number; reached: number; onJump: (n: number) => void }) {
   return (
-    <View style={styles.errorBanner}>
-      <Ionicons name="alert-circle" size={16} color={E.coralInk} />
-      <Txt variant="caption" color={E.coralInk} style={{ fontFamily: Font.bodyBold, flex: 1 }}>
-        {count === 1 ? 'One thing needs your attention' : `${count} things need your attention`} before launching.
+    <View style={styles.rail}>
+      {STEPS.map((s, i) => {
+        const current = i === step;
+        const done = i < step || (i <= reached && i !== step);
+        const reachable = i <= reached;
+        return (
+          <View key={s.label} style={styles.railItem}>
+            {i > 0 && <View style={[styles.railLine, i <= reached && styles.railLineOn]} {...ds('rail')} />}
+            <Pressable
+              onPress={() => reachable && onJump(i)}
+              disabled={!reachable}
+              accessibilityLabel={s.label}
+              accessibilityState={{ selected: current, disabled: !reachable }}
+              style={styles.railHit}>
+              <View style={[styles.railDot, done && styles.railDotDone, current && styles.railDotOn]} {...ds('dot')}>
+                {done && !current ? (
+                  <Ionicons name="checkmark" size={14} color={E.onLime} />
+                ) : (
+                  <Ionicons name={s.icon} size={14} color={current ? '#fff' : E.inkFaint} />
+                )}
+              </View>
+              <Txt
+                variant="caption"
+                color={current ? E.ink : reachable ? E.inkMuted : E.inkFaint}
+                style={{ fontFamily: current ? Font.bodyHeavy : Font.bodyBold }}>
+                {s.label}
+              </Txt>
+            </Pressable>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Phone: a slim segmented progress bar (tap a filled one to go back). */
+function Segments({ step, reached, onJump }: { step: number; reached: number; onJump: (n: number) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={styles.segments}>
+        {STEPS.map((s, i) => (
+          <Pressable
+            key={s.label}
+            onPress={() => i <= reached && onJump(i)}
+            disabled={i > reached}
+            hitSlop={{ top: 10, bottom: 10 }}
+            accessibilityLabel={s.label}
+            style={styles.segmentHit}>
+            <View style={styles.segment}>
+              <View style={[styles.segmentFill, { width: i <= step ? '100%' : '0%' }]} {...ds('seg')} />
+            </View>
+          </Pressable>
+        ))}
+      </View>
+      <Txt variant="label" color={E.coralInk}>
+        {STEPS[step].label}
       </Txt>
     </View>
   );
 }
 
-function PublishCard({
-  draft,
-  city,
-  errorCount,
-  note,
-  onSave,
-  onPublish,
-}: {
-  draft: Draft;
-  city: string;
-  errorCount: number;
-  note: string | null;
-  onSave: () => void;
-  onPublish: () => void;
-}) {
-  const reach = draft.mode === 'remote' ? 'everyone in the city' : `people near ${draft.hood ?? city}`;
-  const rsvpMin = draft.instant ? 6 + Math.round(draft.capacity / 2) : 12 + draft.capacity;
+function Reassurance() {
+  const items: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string }[] = [
+    { icon: 'create-outline', text: 'Edit or cancel anytime, even after launching' },
+    { icon: 'lock-closed-outline', text: 'Your exact spot is only shown to guests' },
+    { icon: 'hourglass-outline', text: 'Invites expire by themselves after 48 hours' },
+    { icon: 'cloud-done-outline', text: 'Your draft saves automatically' },
+  ];
   return (
-    <Card style={styles.publish}>
-      <View style={styles.inline}>
-        <Ionicons name="radio-outline" size={16} color={E.violetInk} />
-        <Txt variant="caption" color={E.inkMuted} style={{ flex: 1 }}>
-          Goes live instantly on the radar for {reach}.
-        </Txt>
-        <Chip label="Instant ping" tone="live" />
-      </View>
-
-      {errorCount > 0 && <ErrorBanner count={errorCount} />}
-
-      <View style={styles.publishRow}>
-        <Button label={note ?? 'Save Draft'} kind="ghost" icon={note ? 'checkmark' : 'bookmark-outline'} onPress={onSave} />
-        <Button label="Publish & Go Live" kind="primary" size="lg" icon="flash" onPress={onPublish} style={{ flex: 1 }} />
-      </View>
-      <Txt variant="caption" color={E.inkFaint} style={{ textAlign: 'center' }}>
-        By publishing you agree to the Davai Safety Guidelines. Invites expire after 48 hours.
+    <Card style={styles.reassure}>
+      <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
+        Hosting is easy
       </Txt>
-
-      <View style={styles.rsvp}>
-        <Ionicons name="time-outline" size={16} color={E.coralInk} />
-        <Txt variant="caption" style={{ fontFamily: Font.bodyBold, flex: 1 }}>
-          Estimated time to fill
-        </Txt>
-        <Txt variant="label" color={E.coralInk}>
-          ~{rsvpMin} minutes
-        </Txt>
-      </View>
+      {items.map((it) => (
+        <View key={it.text} style={styles.inline}>
+          <View style={styles.reassureIcon}>
+            <Ionicons name={it.icon} size={14} color={E.limeInk} />
+          </View>
+          <Txt variant="caption" color={E.inkMuted} style={{ flex: 1 }}>
+            {it.text}
+          </Txt>
+        </View>
+      ))}
     </Card>
   );
 }
@@ -276,9 +386,8 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
 
-  header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24 },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 28, paddingBottom: 48 },
-  main: { flex: 1, minWidth: 0, gap: 20 },
+  wizard: { flex: 1, minWidth: 0, padding: 28, gap: 28 },
   side: {
     width: 380,
     gap: 16,
@@ -286,38 +395,37 @@ const styles = StyleSheet.create({
   },
   mirror: { padding: 14, gap: 12 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
-  publish: { padding: 20, gap: 14 },
-  publishRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  rsvp: {
+  nav: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingTop: 14,
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingTop: 20,
     borderTopWidth: 1,
     borderTopColor: E.line,
   },
+  navMid: { flex: 1, alignItems: 'center', gap: 6 },
 
-  progress: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: Radius.lg,
-    backgroundColor: E.card,
-    borderWidth: 1,
-    borderColor: E.line,
-    boxShadow: Glow.card,
-  },
-  progressIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: E.inkTint,
+  rail: { flexDirection: 'row', alignItems: 'flex-start' },
+  railItem: { flex: 1, alignItems: 'center' },
+  railHit: { alignItems: 'center', gap: 6, zIndex: 1 },
+  railLine: { position: 'absolute', top: 15, right: '50%', width: '100%', height: 2, backgroundColor: E.line },
+  railLineOn: { backgroundColor: E.limeInk },
+  railDot: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: E.inkTint,
+    borderWidth: 3,
+    borderColor: E.card,
   },
-  progressTrack: { height: 6, borderRadius: 3, backgroundColor: E.inkTint, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 3, backgroundColor: E.coralFill },
+  railDotDone: { backgroundColor: E.lime },
+  railDotOn: { backgroundColor: E.coralFill, boxShadow: Glow.coral },
+
+  reassure: { padding: 18, gap: 12 },
+  reassureIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: E.limeSoft, alignItems: 'center', justifyContent: 'center' },
 
   restore: {
     flexDirection: 'row',
@@ -328,15 +436,48 @@ const styles = StyleSheet.create({
     backgroundColor: E.violetSoft,
     flexWrap: 'wrap',
   },
-  errorBanner: {
+
+  mHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  mClose: { width: 36, height: 36, borderRadius: 18, backgroundColor: E.inkTint, alignItems: 'center', justifyContent: 'center' },
+  mFoot: { alignItems: 'center', gap: 8 },
+  segments: { flexDirection: 'row', gap: 6 },
+  segmentHit: { flex: 1 },
+  segment: { height: 6, borderRadius: 3, backgroundColor: E.inkTint, overflow: 'hidden' },
+  segmentFill: { height: '100%', borderRadius: 3, backgroundColor: E.coralFill },
+
+  bar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: Radius.md,
-    backgroundColor: E.coralSoft,
+    gap: 10,
+    paddingTop: 12,
+    backgroundColor: E.navBg,
+    backdropFilter: 'saturate(180%) blur(16px)',
+    borderTopWidth: 1,
+    borderTopColor: E.line,
   },
-
+  barBack: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: E.inkTint,
+  },
+  barNext: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 52,
+    borderRadius: Radius.full,
+    backgroundColor: E.coralFill,
+    boxShadow: Glow.coral,
+  },
 });
 
 export default function HostScreen() {

@@ -177,6 +177,76 @@ body {
   }
 }
 
+/* ---------- Host a Davai: step-by-step flow ---------- */
+/* Each step slides in softly. */
+[data-host='step'] {
+  animation: host-step 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes host-step {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+}
+/* Extra fields that appear after a choice (date picker, price, map…) ease in. */
+[data-host='reveal'] {
+  animation: host-reveal 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes host-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+}
+[data-host='error'] {
+  animation: host-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes host-shake {
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+}
+/* Option cards, pills and chips: gentle hover / press feedback. */
+[data-host='opt'] {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (hover: hover) {
+  [data-host='opt']:hover {
+    transform: translateY(-1px);
+  }
+}
+[data-host='opt']:active {
+  transform: scale(0.97) !important;
+}
+[data-host='track'] {
+  transition: background-color 0.25s ease;
+}
+[data-host='thumb'] {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Progress: the bar fills and the step dots switch smoothly. */
+[data-host='seg'] {
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-host='rail'],
+[data-host='dot'] {
+  transition:
+    background-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+[data-host='cta'] {
+  transition: transform 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-host] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ---------- Landing "Peak Spontaneity Hours" chart ---------- */
 /* Bars grow up from the baseline, one after another, once the chart scrolls into view. */
 [data-peak='bar'] {

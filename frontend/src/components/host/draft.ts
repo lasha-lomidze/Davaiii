@@ -54,6 +54,7 @@ export const EMPTY_DRAFT: Draft = {
   question: '',
 };
 
+export const TITLE_MIN = 3;
 export const TITLE_MAX = 80;
 export const RUNDOWN_MAX = 400;
 export const MIN_CAPACITY = 2;
@@ -93,6 +94,58 @@ export const RUNDOWN_PROMPTS = [
   { label: 'Skill level', text: 'Skill level: all welcome, zero experience needed. ' },
 ];
 
+/** One-tap starters per vibe: fill the name (and the description, if it's still empty). */
+export const IDEAS: Record<VibeKey, { title: string; rundown: string }[]> = {
+  music: [
+    { title: 'Vinyl swap & listening night', rundown: 'Bring 2–3 records you love, we take turns playing a track and talking about it.' },
+    { title: 'Open jam in the park', rundown: 'Any instrument, any level. We find a sunny spot and see what happens.' },
+    { title: 'Karaoke, no judgement', rundown: 'Small room, big songs. Terrible singers especially welcome.' },
+  ],
+  food: [
+    { title: 'Dumpling folding party', rundown: 'I bring dough and fillings, we fold, cook and eat together.' },
+    { title: 'Street food crawl', rundown: 'Three stops, small plates at each. We split as we go.' },
+    { title: 'Sunday brunch, new faces', rundown: 'Easy brunch at a cosy café. Come hungry and curious.' },
+  ],
+  arts: [
+    { title: 'Sketch & coffee', rundown: 'Bring a notebook, we draw whatever is around us. Zero skill needed.' },
+    { title: 'Indie film + chat after', rundown: 'We watch a short indie film, then grab a drink and talk about it.' },
+    { title: 'Gallery hop', rundown: 'A slow walk through two or three small galleries nearby.' },
+  ],
+  outdoors: [
+    { title: 'Easy sunset run', rundown: 'A relaxed 5 km at chatting pace. Nobody gets left behind.' },
+    { title: 'Frisbee in the park', rundown: 'Casual throws, a picnic blanket and snacks. Just show up.' },
+    { title: 'Bouldering for beginners', rundown: 'First time? Perfect. We help each other figure out the routes.' },
+  ],
+  tech: [
+    { title: 'Side-project co-working', rundown: 'Bring your laptop and that project you keep postponing. Coffee on the side.' },
+    { title: 'Chess & coffee', rundown: 'Casual games, all levels. I bring two boards.' },
+    { title: 'AI tinkering night', rundown: 'Show what you are building or just come to learn. Very relaxed.' },
+  ],
+  nightlife: [
+    { title: 'Spontaneous dance night', rundown: 'We meet for a drink first, then head to a club together.' },
+    { title: 'Bar quiz squad', rundown: 'Looking for teammates for tonight’s pub quiz. Trivia nerds welcome.' },
+    { title: 'Rooftop drinks', rundown: 'Chill drinks with a view. Come solo, leave with friends.' },
+  ],
+};
+
+/** What the feed card says when the host skips the description. */
+export const DEFAULT_BLURB: Record<VibeKey, string> = {
+  music: 'A relaxed get-together around music. Come as you are.',
+  food: 'Good food, new people, easy conversation.',
+  arts: 'A low-key creative hangout. No experience needed.',
+  outdoors: 'Fresh air and good company. All levels welcome.',
+  tech: 'Curious minds, laptops optional. Very relaxed.',
+  nightlife: 'A spontaneous night out with new people.',
+};
+
+/** Quick group sizes; the stepper fine-tunes. */
+export const GROUP_SIZES = [
+  { n: 4, label: 'Tiny', icon: 'cafe-outline' },
+  { n: 8, label: 'Cozy', icon: 'people-outline' },
+  { n: 14, label: 'Lively', icon: 'happy-outline' },
+  { n: 25, label: 'Party', icon: 'sparkles-outline' },
+] as const;
+
 export function capacityHint(n: number) {
   if (n <= 4) return 'Tiny table, big conversations';
   if (n <= 8) return 'Sweet spot for deep banter';
@@ -112,7 +165,7 @@ export function costLabel(d: Draft) {
   return p ? `€${p}` : '€';
 }
 
-export type Errors = Partial<Record<'title' | 'vibe' | 'rundown' | 'hood' | 'price' | 'start' | 'date', string>>;
+export type Errors = Partial<Record<'title' | 'vibe' | 'hood' | 'price' | 'start' | 'date', string>>;
 
 /* ---------- calendar dates (local time, 'YYYY-MM-DD') ---------- */
 
@@ -172,10 +225,9 @@ export function schedule(d: Draft, now: Date) {
 
 export function validate(d: Draft, now: Date): Errors {
   const e: Errors = {};
-  if (d.title.trim().length < 6) e.title = 'Give it a name of at least 6 characters.';
-  if (!d.vibe) e.vibe = 'Pick the vibe so the right people find it.';
-  if (d.rundown.trim().length < 20) e.rundown = 'Tell people what to expect (20+ characters).';
-  if (d.mode !== 'remote' && !d.hood) e.hood = 'Choose the neighborhood you’re meeting in.';
+  if (!d.vibe) e.vibe = 'Pick a vibe so the right people find it.';
+  if (d.title.trim().length < TITLE_MIN) e.title = 'Give it a short name (a few words is plenty).';
+  if (d.mode !== 'remote' && !d.hood) e.hood = 'Pick the area you’re meeting in.';
   if (d.cost !== 'free' && !(Number(d.price) > 0)) e.price = 'Enter an amount, or switch to Free.';
   if (d.when === 'date') {
     if (!d.date) e.date = 'Pick the day on the calendar.';
@@ -187,17 +239,6 @@ export function validate(d: Draft, now: Date): Errors {
   return e;
 }
 
-/** Required steps done, for the progress meter. */
-export function progress(d: Draft) {
-  const steps = [
-    d.title.trim().length >= 6,
-    !!d.vibe,
-    d.rundown.trim().length >= 20,
-    d.mode === 'remote' || !!d.hood,
-    d.cost === 'free' || Number(d.price) > 0,
-  ];
-  return { done: steps.filter(Boolean).length, total: steps.length };
-}
 
 /** Which Discover tab a draft lands in. */
 export function feedBucket(d: Draft, now: Date): When {
@@ -220,7 +261,7 @@ export function toEvent(d: Draft, city: City, now: Date, id = 'preview'): FeedEv
     id,
     city,
     title: d.title.trim() || 'Your Davai title',
-    blurb: d.rundown.trim() || 'Tell people what to expect…',
+    blurb: d.rundown.trim() || DEFAULT_BLURB[d.vibe ?? 'music'],
     image: d.cover ?? coverUrl(COVERS[d.vibe ?? 'music'][0]),
     vibe: d.vibe ?? 'music',
     when: feedBucket(d, now),
