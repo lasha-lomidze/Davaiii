@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { cityEvents, cityInfo, type FeedEvent, vibeLabel } from '@/components/discover/data';
@@ -376,65 +376,176 @@ function HeroEventCard({ e }: { e: FeedEvent }) {
   );
 }
 
-/** Dark card that rotates through top-rated hosts; you can send them kudos. */
+const KUDOS_ICONS: Record<string, IconName> = {
+  'Great Vibes': 'sparkles',
+  'Always On Time': 'time',
+  'Welcoming Host': 'happy',
+};
+const ROTATE_MS = 6000;
+
+/** RN Web passes `dataSet` through as data-* attributes; the card's motion lives in global.css. */
+const kd = (part: string, extra?: Record<string, string>) => ({ dataSet: { kudos: part, ...extra } }) as object;
+
+/** How a host's kudos split across the three tags (stable per host, so it doesn't flicker). */
+function tagCounts(host: FeedEvent) {
+  const total = host.reviews * 3;
+  const seed = [...host.host].reduce((s, ch) => s + ch.charCodeAt(0), 0);
+  const shares = [0.42 + (seed % 7) / 100, 0.31 + (seed % 5) / 100];
+  const a = Math.round(total * shares[0]);
+  const b = Math.round(total * shares[1]);
+  return [a, b, total - a - b];
+}
+
+/**
+ * Dark card that rotates through top-rated hosts (pauses while hovered).
+ * Tap a kudos tag to send it: the count bumps and a "+1" floats away.
+ */
 function KudosSpotlight({ hosts, style }: { hosts: FeedEvent[]; style?: object }) {
   const [i, setI] = useState(0);
-  const [given, setGiven] = useState<string[]>([]);
-  const host = hosts[i % Math.max(1, hosts.length)];
+  const [paused, setPaused] = useState(false);
+  /** host name → the tag you sent them */
+  const [given, setGiven] = useState<Record<string, string>>({});
+  const n = hosts.length;
+
+  useEffect(() => {
+    if (paused || n < 2) return;
+    const t = setInterval(() => setI((x) => (x + 1) % n), ROTATE_MS);
+    return () => clearInterval(t);
+  }, [paused, n, i]);
+
+  const host = hosts[i % Math.max(1, n)];
   if (!host) return null;
-  const gave = given.includes(host.host);
-  const kudos = host.reviews * 3 + (gave ? 1 : 0);
+  const sent = given[host.host];
+  const counts = tagCounts(host).map((c, k) => c + (sent === KUDOS_TAGS[k] ? 1 : 0));
+  const total = counts.reduce((s, c) => s + c, 0);
+  const first = host.host.split(' ')[0];
+  const go = (k: number) => setI(((k % n) + n) % n);
 
   return (
-    <View style={[styles.kudos, style]}>
-      <View pointerEvents="none" style={styles.kudosGlow} />
-      <Chip label="Kudos spotlight" tone="live" dot style={{ alignSelf: 'flex-start' }} />
-      <Txt variant="xl" color="#fff" style={{ fontSize: 30, lineHeight: 36 }}>
-        Good energy{'\n'}compounds.
-      </Txt>
-      <Txt variant="bodySm" color="rgba(255,255,255,0.7)">
-        After every Davai, people leave quick kudos like{' '}
-        {KUDOS_TAGS.map((t, k) => (
-          <Txt key={t} variant="bodySm" color={E.lime} style={{ fontFamily: Font.bodyBold }}>
-            “{t}”{k < KUDOS_TAGS.length - 1 ? ', ' : ''}
-          </Txt>
-        ))}
-        .
-      </Txt>
+    <View
+      style={[styles.kudos, style]}
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      {...kd('card', { paused: String(paused) })}>
+      <View pointerEvents="none" style={styles.kudosGlow} {...kd('glow')} />
+      <View pointerEvents="none" style={styles.kudosGlow2} {...kd('glow2')} />
 
-      <View style={styles.kudosHost}>
-        <Avatar name={host.host} size={42} ring="rgba(255,255,255,0.2)" />
-        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 }}>
-          <View style={styles.inline}>
-            <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-              {host.host}
-            </Txt>
-            {host.superhost && <Ionicons name="checkmark-circle" size={13} color={E.lime} />}
-          </View>
-          <Txt variant="caption" color="rgba(255,255,255,0.6)" numberOfLines={2}>
-            ★ {host.rating.toFixed(1)} · {kudos} kudos · {host.hood}
+      <View style={styles.kudosTop}>
+        <Chip label="Kudos spotlight" tone="live" dot />
+        <View style={styles.inline}>
+          <Ionicons name="heart" size={12} color={E.lime} />
+          <Txt variant="caption" color="rgba(255,255,255,0.6)">
+            Top hosts this week
           </Txt>
         </View>
-        <Pressable
-          onPress={() => setGiven((g) => (gave ? g.filter((x) => x !== host.host) : [...g, host.host]))}
-          style={[styles.kudosBtn, gave && { backgroundColor: E.lime }]}
-          accessibilityLabel={gave ? 'Take back kudos' : `Give ${host.host} kudos`}>
-          <Ionicons name={gave ? 'heart' : 'heart-outline'} size={14} color={E.onLime} />
-          <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyBold }}>
-            {gave ? 'Sent' : 'Kudos'}
-          </Txt>
-        </Pressable>
       </View>
 
-      {hosts.length > 1 && (
-        <View style={[styles.inline, { gap: 6 }]}>
-          {hosts.map((h, k) => (
-            <Pressable key={h.host} onPress={() => setI(k)} hitSlop={6} accessibilityLabel={`Show ${h.host}`}>
-              <View style={[styles.dot, k === i % hosts.length && styles.dotOn]} />
-            </Pressable>
-          ))}
-          <View style={{ flex: 1 }} />
-          <Pressable onPress={() => setI((x) => (x + 1) % hosts.length)} style={styles.nextBtn} accessibilityLabel="Next host">
+      <View style={{ gap: 8 }}>
+        <Txt variant="xl" color="#fff" style={{ fontSize: 30, lineHeight: 36 }}>
+          Good energy{'\n'}compounds.
+        </Txt>
+        <Txt variant="bodySm" color="rgba(255,255,255,0.65)">
+          After every Davai, guests leave the host a quick kudos. Try it: tap one below.
+        </Txt>
+      </View>
+
+      {/* Re-keyed per host, so each one fades in fresh. */}
+      <View key={host.host} style={styles.kudosHost} {...kd('host')}>
+        <View style={styles.kudosHostTop}>
+          <View style={styles.kudosAvatar}>
+            <Avatar name={host.host} size={48} ring={E.lime} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <View style={styles.inline}>
+              <Txt variant="bodySm" color="#fff" style={{ fontFamily: Font.bodyBold, fontSize: 16 }} numberOfLines={1}>
+                {host.host}
+              </Txt>
+              {host.superhost && <Ionicons name="checkmark-circle" size={14} color={E.lime} />}
+            </View>
+            <Txt variant="caption" color="rgba(255,255,255,0.55)" numberOfLines={1}>
+              ★ {host.rating.toFixed(1)} · {host.hood}
+              {host.superhost ? ' · Superhost' : ''}
+            </Txt>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Txt key={total} variant="md" color={E.lime} style={{ fontSize: 22, lineHeight: 26 }} {...kd('bump')}>
+              {total}
+            </Txt>
+            <Txt variant="label" color="rgba(255,255,255,0.5)">
+              kudos
+            </Txt>
+          </View>
+        </View>
+
+        <View style={styles.kudosTags}>
+          {KUDOS_TAGS.map((tag, k) => {
+            const on = sent === tag;
+            return (
+              <Pressable
+                key={tag}
+                onPress={() =>
+                  setGiven((g) => {
+                    const next = { ...g };
+                    if (on) delete next[host.host];
+                    else next[host.host] = tag;
+                    return next;
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={on ? `Take back “${tag}”` : `Send ${first} “${tag}”`}
+                {...kd('tag', { on: String(on) })}
+                style={[styles.kudosTag, on && styles.kudosTagOn]}>
+                <Ionicons name={KUDOS_ICONS[tag]} size={13} color={on ? E.onLime : E.lime} />
+                <Txt variant="caption" color={on ? E.onLime : '#fff'} style={{ fontFamily: Font.bodyBold }}>
+                  {tag}
+                </Txt>
+                <Txt variant="caption" color={on ? E.onLime : 'rgba(255,255,255,0.5)'} style={{ fontFamily: Font.bodyBold }}>
+                  {counts[k]}
+                </Txt>
+                {on && (
+                  <View pointerEvents="none" style={styles.plusOne} {...kd('plus')}>
+                    <Txt variant="caption" color={E.lime} style={{ fontFamily: Font.bodyHeavy }}>
+                      +1
+                    </Txt>
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View key={sent ?? 'none'} style={styles.inline} {...kd('note')}>
+          <Ionicons
+            name={sent ? 'checkmark-circle' : 'hand-left-outline'}
+            size={13}
+            color={sent ? E.lime : 'rgba(255,255,255,0.45)'}
+          />
+          <Txt variant="caption" color={sent ? E.lime : 'rgba(255,255,255,0.45)'}>
+            {sent ? `You sent ${first} “${sent}”` : `Tap a kudos to send it to ${first}`}
+          </Txt>
+        </View>
+      </View>
+
+      {n > 1 && (
+        <View style={styles.kudosFoot}>
+          <View style={[styles.inline, { gap: 6, flex: 1 }]}>
+            {hosts.map((h, k) => {
+              const on = k === i % n;
+              return (
+                <Pressable key={h.host} onPress={() => go(k)} hitSlop={8} accessibilityLabel={`Show ${h.host}`}>
+                  <View style={[styles.dot, on && styles.dotOn]} {...kd('dot')}>
+                    {/* The active dot fills up like a timer until the next host. */}
+                    {on && <View key={i} style={styles.dotFill} {...kd('fill')} />}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable onPress={() => go(i - 1)} style={styles.nextBtn} accessibilityLabel="Previous host" {...kd('nav')}>
+            <Ionicons name="arrow-back" size={14} color="#fff" />
+          </Pressable>
+          <Pressable onPress={() => go(i + 1)} style={styles.nextBtn} accessibilityLabel="Next host" {...kd('nav')}>
             <Ionicons name="arrow-forward" size={14} color="#fff" />
           </Pressable>
         </View>
@@ -556,21 +667,46 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(210, 255, 58, 0.18)',
     filter: 'blur(60px)',
   } as object,
+  kudosGlow2: {
+    position: 'absolute',
+    bottom: -160,
+    left: -120,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(139, 99, 255, 0.16)',
+    filter: 'blur(70px)',
+  } as object,
+  kudosTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   kudosHost: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    gap: 14,
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.06)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
-  kudosBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: '#fff' },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
-  dotOn: { width: 20, backgroundColor: E.lime },
-  nextBtn: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
+  kudosHostTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  kudosAvatar: { borderRadius: 999, boxShadow: '0 0 0 4px rgba(210, 255, 58, 0.12), 0 0 22px rgba(210, 255, 58, 0.25)' },
+  kudosTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  kudosTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(210, 255, 58, 0.35)',
+  },
+  kudosTagOn: { backgroundColor: E.lime, borderColor: E.lime, boxShadow: '0 6px 18px -6px rgba(210, 255, 58, 0.7)' },
+  plusOne: { position: 'absolute', top: -4, right: 6 },
+  kudosFoot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
+  dotOn: { width: 32, backgroundColor: 'rgba(255,255,255,0.18)' },
+  dotFill: { height: '100%', width: '100%', borderRadius: 4, backgroundColor: E.lime },
+  nextBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
 
   hubCard: { borderRadius: Radius.card, overflow: 'hidden', backgroundColor: E.card, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card, height: '100%' },
   hubMedia: { height: 180, backgroundColor: E.media, overflow: 'hidden' },

@@ -120,6 +120,122 @@ body {
   transition: min-height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ---------- About: Kudos spotlight ---------- */
+/* Two soft glows drift slowly behind the card. */
+[data-kudos='glow'] {
+  animation: kudos-drift 14s ease-in-out infinite alternate;
+}
+[data-kudos='glow2'] {
+  animation: kudos-drift 18s ease-in-out infinite alternate-reverse;
+}
+@keyframes kudos-drift {
+  to {
+    transform: translate3d(-60px, 40px, 0) scale(1.15);
+  }
+}
+/* Each host fades in. */
+[data-kudos='host'] {
+  animation: kudos-in 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes kudos-in {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+}
+/* Kudos pills: hover lift, springy select, "+1" floats up and fades. */
+[data-kudos='tag'] {
+  transition:
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+@media (hover: hover) {
+  [data-kudos='tag'][data-on='false']:hover {
+    transform: translateY(-2px);
+    border-color: rgba(210, 255, 58, 0.75);
+    background-color: rgba(210, 255, 58, 0.1);
+  }
+}
+[data-kudos='tag']:active {
+  transform: scale(0.94);
+  transition-duration: 0.1s;
+}
+[data-kudos='tag'][data-on='true'] {
+  animation: kudos-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes kudos-pop {
+  40% {
+    transform: scale(1.1);
+  }
+}
+[data-kudos='plus'] {
+  animation: kudos-plus 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes kudos-plus {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+[data-kudos='bump'] {
+  display: inline-block;
+  animation: kudos-bump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes kudos-bump {
+  40% {
+    transform: scale(1.25);
+  }
+}
+[data-kudos='note'] {
+  animation: kudos-in 0.35s ease;
+}
+/* Progress dots: the active one grows, then fills like a timer (paused while hovered). */
+[data-kudos='dot'] {
+  transition:
+    width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease;
+}
+[data-kudos='fill'] {
+  transform-origin: left center;
+  animation: kudos-fill 6s linear forwards;
+}
+@keyframes kudos-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+[data-paused='true'] [data-kudos='fill'] {
+  animation-play-state: paused;
+}
+[data-kudos='nav'] {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (hover: hover) {
+  [data-kudos='nav']:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: scale(1.08);
+  }
+}
+[data-kudos='nav']:active {
+  transform: scale(0.92);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-kudos] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ---------- Buttons: soft, springy motion (web) ----------
  * Every <Button> carries data-btn="<kind>" and, with an icon, data-btnicon="<motion>".
  * Hover: lifts a little, glow deepens, a light sweep crosses it, the icon moves.

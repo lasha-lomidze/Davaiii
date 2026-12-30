@@ -884,6 +884,11 @@ export const EXACT: Record<string, string> = {
   'After every Davai, people leave quick kudos like': 'ყოველი დავაის შემდეგ ხალხი მოკლე მადლობებს ტოვებს, მაგალითად:',
   'Take back kudos': 'მადლობის უკან დაბრუნება',
   'Next host': 'შემდეგი მასპინძელი',
+  'Previous host': 'წინა მასპინძელი',
+  'Top hosts this week': 'კვირის საუკეთესო მასპინძლები',
+  'After every Davai, guests leave the host a quick kudos. Try it: tap one below.':
+    'ყოველი დავაის შემდეგ სტუმრები მასპინძელს მოკლე მადლობას უტოვებენ. სცადე: შეეხე ერთ-ერთს ქვემოთ.',
+  'kudos': 'მადლობა',
 
   // Feed
   'Saved for later': 'შენახულია მოგვიანებისთვის',
@@ -1161,6 +1166,10 @@ export const PATTERNS: [string, string][] = [
   ],
   ['Give {0} kudos', 'გადაუხადე მადლობა: {0}'],
   ['Show {0}', 'ჩვენება: {0}'],
+  ['Tap a kudos to send it to {0}', 'შეეხე მადლობას და გაუგზავნე: {0}'],
+  ['You sent {0} “{1}”', 'გაუგზავნე {0}: „{1}“'],
+  ['Send {0} “{1}”', 'გაუგზავნე {0}: „{1}“'],
+  ['Take back “{0}”', 'გაუქმება: „{0}“'],
 
   // Events
   [
