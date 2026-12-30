@@ -448,8 +448,12 @@ export const EXACT: Record<string, string> = {
   'Could not create your account.': 'ანგარიში ვერ შეიქმნა.',
   'Could not sign you in.': 'შესვლა ვერ მოხერხდა.',
   'Could not sign out.': 'გასვლა ვერ მოხერხდა.',
-  'Couldn’t reach the auth server. Check that the backend is running with CORS and trustedOrigins configured.':
-    'სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე, რომ ბექენდი გაშვებულია და CORS / trustedOrigins კონფიგურირებულია.',
+  'Couldn’t reach the server. Check your connection and try again.':
+    'სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე თავიდან.',
+  'Invalid email or password': 'ელფოსტა ან პაროლი არასწორია.',
+  'User already exists. Use another email.': 'ეს ელფოსტა უკვე რეგისტრირებულია. სცადე შესვლა.',
+  'Create your account': 'შექმენი შენი ანგარიში',
+  'I already have an account': 'უკვე მაქვს ანგარიში',
   'Already have an account?': 'უკვე გაქვს ანგარიში?',
   'New around here?': 'პირველად ხარ აქ?',
   'Just a preview. Authentication is not connected.': 'ეს მხოლოდ დემოა. ავტორიზაცია ჯერ არ არის ჩართული.',

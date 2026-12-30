@@ -15,6 +15,7 @@ import { toggleSaved, useSaved } from '@/hooks/use-saved';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { type JoinState, setJoinState, useJoin } from '@/hooks/use-social';
 import { Pressable, Text } from '@/i18n/ui';
+import { useSession } from '@/lib/auth-client';
 
 /*
  * Phone home: a swipe deck.
@@ -71,6 +72,7 @@ function cardRect(area: Area) {
 
 export function SwipeFeed() {
   const tabBarSpace = useTabBarSpace();
+  const { data: session, isPending } = useSession();
   const { city, hood } = useLocation();
   const [category, setCategory] = useState<Category>(null);
   const [passed, setPassed] = useState<string[]>([]);
@@ -115,21 +117,27 @@ export function SwipeFeed() {
             </Text>
             <Ionicons name="sparkles" size={15} color={E.coral} />
           </View>
-          <View style={styles.locationWrap}>
-            <Dropdown title="Pick a neighborhood" options={neighborhoodOptions(city)} value={hood} onSelect={setNeighborhood} width={260}>
-              {(open) => (
-                <View style={[styles.pill, open && { borderColor: E.coral }]}>
-                  <Ionicons name="location" size={14} color={E.coral} />
-                  <Txt variant="caption" color={E.ink} style={styles.locationText} numberOfLines={1}>
-                    {hood ?? city}
-                  </Txt>
-                  <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={E.inkMuted} />
-                </View>
-              )}
-            </Dropdown>
-          </View>
+          {!session?.user && !isPending && (
+            <Pressable onPress={() => router.push('/sign-in')} accessibilityRole="link" style={styles.signIn}>
+              <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold }}>
+                Sign in
+              </Txt>
+            </Pressable>
+          )}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          {/* The place leads the scrolling row, so its name always shows in full. */}
+          <Dropdown title="Pick a neighborhood" options={neighborhoodOptions(city)} value={hood} onSelect={setNeighborhood} width={260}>
+            {(open) => (
+              <View style={[styles.pill, open && { borderColor: E.coral }]}>
+                <Ionicons name="location" size={14} color={E.coral} />
+                <Txt variant="caption" color={E.ink} style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                  {hood ?? city}
+                </Txt>
+                <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={E.inkMuted} />
+              </View>
+            )}
+          </Dropdown>
           <CategoryChip label="All" icon="flame" on={!category} onPress={() => pickCategory(null)} />
           {VIBES.map((v) => (
             <CategoryChip
@@ -467,12 +475,11 @@ const styles = StyleSheet.create({
 
   /* Top: brand, place, categories */
   top: { paddingTop: 8, paddingBottom: 12, gap: 10 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
+  header: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
   logo: { flexDirection: 'row', alignItems: 'flex-start', gap: 2, flexShrink: 0 },
   // No negative letterSpacing: iOS under-measures the wide display font with it and clips the word.
   logoText: { fontFamily: Font.display, fontSize: 24, lineHeight: 32, paddingRight: 2, color: E.ink },
-  locationWrap: { flexShrink: 1, minWidth: 0 },
-  locationText: { fontFamily: Font.bodyBold, flexShrink: 1, maxWidth: 150 },
+  signIn: { height: 34, paddingHorizontal: 14, borderRadius: Radius.full, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   chips: { gap: 8, paddingHorizontal: 16 },
   pill: {
     flexDirection: 'row',

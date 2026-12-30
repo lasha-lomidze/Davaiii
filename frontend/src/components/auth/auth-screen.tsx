@@ -11,13 +11,18 @@ import {
   View,
 } from 'react-native';
 
+import { type AuthError, type AuthMode, MobileAuth } from '@/components/auth/mobile-auth';
 import { E, Font } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { Pressable, Text, TextInput } from '@/i18n/ui';
 import { signIn, signOut, signUp, useSession } from '@/lib/auth-client';
 import { getAuthErrorMessage } from '@/lib/auth-config';
 
-type AuthMode = 'sign-in' | 'sign-up';
+/** Kept while switching between the two forms, so the email isn't typed twice. Never stored. */
+let carriedEmail = '';
+const carryEmail = (v: string) => {
+  carriedEmail = v;
+};
 
 export function AuthScreen({ mode }: { mode: AuthMode }) {
   const tabBarSpace = useTabBarSpace();
@@ -25,14 +30,25 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const { width } = useWindowDimensions();
   const compact = width < 760;
   // Keep "Welcome" / "together" on one line in the narrow columns.
-  const tight = compact ? width < 360 : width < 960;
+  const tight = width < 960;
   const { data: session } = useSession();
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(carriedEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState<AuthError | null>(null);
+  const message = error?.text;
   const [submitting, setSubmitting] = useState(false);
+
+  const changeEmail = (v: string) => {
+    carryEmail(v);
+    setEmail(v);
+  };
+  // Correcting a field clears the complaint about it.
+  const editing = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setError(null);
+  };
 
   async function submit() {
     if (submitting) return;
@@ -40,19 +56,19 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     const trimmedEmail = email.trim();
 
     if (isSignUp && !trimmedName) {
-      setMessage('Please enter your name.');
+      setError({ field: 'name', text: 'Please enter your name.' });
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setMessage('Please enter a valid email address.');
+      setError({ field: 'email', text: 'Please enter a valid email address.' });
       return;
     }
     if (password.length < 8) {
-      setMessage('Please enter a password with at least 8 characters.');
+      setError({ field: 'password', text: 'Please enter a password with at least 8 characters.' });
       return;
     }
 
-    setMessage('');
+    setError(null);
     setSubmitting(true);
     try {
       const result = isSignUp
@@ -60,23 +76,24 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         : await signIn.email({ email: trimmedEmail, password });
 
       if (result.error) {
-        setMessage(
-          getAuthErrorMessage(
+        setError({
+          text: getAuthErrorMessage(
             result.error,
             isSignUp ? 'Could not create your account.' : 'Could not sign you in.',
           ),
-        );
+        });
         return;
       }
 
+      carryEmail('');
       router.replace('/you');
     } catch (error) {
-      setMessage(
-        getAuthErrorMessage(
+      setError({
+        text: getAuthErrorMessage(
           error,
           isSignUp ? 'Could not create your account.' : 'Could not sign you in.',
         ),
-      );
+      });
     } finally {
       setSubmitting(false);
     }
@@ -84,18 +101,37 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   async function handleSignOut() {
     if (submitting) return;
-    setMessage('');
+    setError(null);
     setSubmitting(true);
     try {
       const result = await signOut();
       if (result?.error) {
-        setMessage(getAuthErrorMessage(result.error, 'Could not sign out.'));
+        setError({ text: getAuthErrorMessage(result.error, 'Could not sign out.') });
       }
     } catch (error) {
-      setMessage(getAuthErrorMessage(error, 'Could not sign out.'));
+      setError({ text: getAuthErrorMessage(error, 'Could not sign out.') });
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (compact) {
+    return (
+      <MobileAuth
+        mode={mode}
+        user={session?.user ?? null}
+        name={name}
+        email={email}
+        password={password}
+        onName={editing(setName)}
+        onEmail={editing(changeEmail)}
+        onPassword={editing(setPassword)}
+        error={error}
+        submitting={submitting}
+        onSubmit={submit}
+        onSignOut={handleSignOut}
+      />
+    );
   }
 
   return (
@@ -106,11 +142,9 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.page,
-          compact && styles.pageCompact,
           Platform.OS !== 'web' && { paddingBottom: tabBarSpace + 24 },
         ]}>
-        <View style={[styles.card, compact && styles.cardCompact]}>
-          {!compact && (
+        <View style={styles.card}>
             <View style={styles.story}>
               <View style={styles.storyTop}>
                 <View style={styles.storyIcon}>
@@ -132,15 +166,14 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                 <Text style={styles.storyFootnote}>A little more spontaneity, please.</Text>
               </View>
             </View>
-          )}
 
           {session?.user ? (
-            <View style={[styles.form, compact && styles.formCompact]}>
+            <View style={styles.form}>
               <View style={styles.eyebrow}>
                 <View style={[styles.eyebrowDot, { backgroundColor: E.limeInk }]} />
                 <Text style={[styles.eyebrowText, { color: E.limeInk }]}>ACTIVE SESSION</Text>
               </View>
-              <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact, tight && styles.titleTight]}>
+              <Text accessibilityRole="header" style={[styles.title, tight && styles.titleTight]}>
                 You’re signed in
               </Text>
               <Text raw style={styles.subtitle}>
@@ -165,12 +198,12 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
               </Pressable>
             </View>
           ) : (
-          <View style={[styles.form, compact && styles.formCompact]}>
+          <View style={styles.form}>
             <View style={styles.eyebrow}>
               <View style={styles.eyebrowDot} />
               <Text style={styles.eyebrowText}>YOUR NEXT GOOD PLAN STARTS HERE</Text>
             </View>
-            <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact, tight && styles.titleTight]}>
+            <Text accessibilityRole="header" style={[styles.title, tight && styles.titleTight]}>
               {isSignUp ? 'Come on in.' : 'Welcome back.'}
             </Text>
             <Text style={styles.subtitle}>
@@ -204,7 +237,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                   keyboardType="email-address"
                   returnKeyType="next"
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={changeEmail}
                   placeholder="you@example.com"
                   placeholderTextColor={E.inkFaint}
                   style={styles.input}
@@ -278,7 +311,6 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: E.canvas },
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  pageCompact: { paddingHorizontal: 16, paddingVertical: 24 },
   card: {
     flexDirection: 'row',
     width: '100%',
@@ -289,7 +321,6 @@ const styles = StyleSheet.create({
     borderColor: E.lineStrong,
     overflow: 'hidden',
   },
-  cardCompact: { maxWidth: 480, borderRadius: 24 },
   story: {
     flex: 1,
     minHeight: 610,
@@ -310,12 +341,10 @@ const styles = StyleSheet.create({
   storyBadgeText: { fontFamily: Font.bodyBold, fontSize: 12, color: E.ink },
   storyFootnote: { fontFamily: Font.body, fontSize: 12, color: E.inkMuted },
   form: { flex: 1, justifyContent: 'center', padding: 48 },
-  formCompact: { padding: 24 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 18 },
   eyebrowDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: E.coral },
   eyebrowText: { fontFamily: Font.bodyHeavy, fontSize: 10, letterSpacing: 0.9, color: E.coralInk, flexShrink: 1 },
   title: { fontFamily: Font.display, fontSize: 38, lineHeight: 46, letterSpacing: -1.2, color: E.ink },
-  titleCompact: { fontSize: 32, lineHeight: 39 },
   titleTight: { fontSize: 28, lineHeight: 35 },
   subtitle: { marginTop: 8, fontFamily: Font.body, fontSize: 14, lineHeight: 22, color: E.inkMuted },
   fields: { gap: 16, marginTop: 28 },

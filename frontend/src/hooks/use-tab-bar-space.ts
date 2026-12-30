@@ -18,6 +18,8 @@ export function hidesTabBar(pathname: string) {
   return (
     pathname.startsWith('/chat/') ||
     pathname === '/host' ||
+    pathname === '/sign-in' ||
+    pathname === '/sign-up' ||
     // Every challenge screen except the hub itself.
     pathname.startsWith('/challenges/')
   );

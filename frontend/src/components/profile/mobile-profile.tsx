@@ -218,6 +218,23 @@ export function MobileProfile({
           </Txt>
         </View>
 
+        {p.isMe && !onSignOut && (
+          <View style={styles.joinCard}>
+            <View style={{ gap: 2 }}>
+              <Txt variant="md">Create your account</Txt>
+              <Txt variant="bodySm" color={E.inkMuted}>
+                Find your people, make a plan, and see where the night takes you.
+              </Txt>
+            </View>
+            <Pressable onPress={() => router.push('/sign-up')} accessibilityRole="button" style={styles.joinBtn}>
+              <Text style={[styles.joinText, { color: '#fff' }]}>Create account</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/sign-in')} accessibilityRole="button" style={styles.joinAlt}>
+              <Text style={styles.joinText}>I already have an account</Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* Bio */}
         {p.bio ? (
           <View>
@@ -262,29 +279,6 @@ export function MobileProfile({
           ))}
         </View>
 
-        {p.isMe && (
-          onSignOut ? (
-            <View style={styles.authCard}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt variant="caption" color={E.inkMuted}>
-                  You’re signed in
-                </Txt>
-                {signedInEmail ? (
-                  <Txt raw variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-                    {signedInEmail}
-                  </Txt>
-                ) : null}
-              </View>
-              <PillButton label="Sign out" icon="log-out-outline" kind="ghost" onPress={onSignOut} />
-            </View>
-          ) : (
-            <View style={styles.authCard}>
-              <PillButton label="Sign in" icon="log-in-outline" kind="ghost" onPress={() => router.push('/sign-in')} />
-              <PillButton label="Create account" icon="person-add-outline" kind="primary" onPress={() => router.push('/sign-up')} />
-            </View>
-          )
-        )}
-
         {p.isMe && <ChallengesCard />}
 
         {/* Tabs */}
@@ -310,6 +304,22 @@ export function MobileProfile({
         <View style={{ gap: 12 }}>{list()}</View>
 
         <Kudos p={p} />
+
+        {p.isMe && onSignOut && (
+          <View style={styles.authCard}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Txt variant="caption" color={E.inkMuted}>
+                You’re signed in
+              </Txt>
+              {signedInEmail ? (
+                <Txt raw variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                  {signedInEmail}
+                </Txt>
+              ) : null}
+            </View>
+            <PillButton label="Sign out" icon="log-out-outline" kind="ghost" onPress={onSignOut} />
+          </View>
+        )}
       </View>
       {modal}
     </ScrollView>
@@ -594,6 +604,10 @@ const styles = StyleSheet.create({
   pillBtnPrimary: { backgroundColor: E.coralFill },
   pillBtnGhost: { backgroundColor: E.card, borderWidth: 1, borderColor: E.lineStrong },
   pillBtnText: { fontFamily: Font.bodyBold, fontSize: 13 },
+  joinCard: { gap: 12, padding: 18, borderRadius: 24, backgroundColor: E.peach },
+  joinBtn: { height: 50, borderRadius: Radius.full, backgroundColor: E.coralFill, alignItems: 'center', justifyContent: 'center' },
+  joinAlt: { height: 40, alignItems: 'center', justifyContent: 'center' },
+  joinText: { fontFamily: Font.bodyBold, fontSize: 15, color: E.ink },
   authCard: {
     flexDirection: 'row',
     flexWrap: 'wrap',

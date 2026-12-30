@@ -129,7 +129,7 @@ function NavLinks({ theme, stacked }: { theme: ReturnType<typeof useTheme>; stac
 
 function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: number }) {
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   // Georgian labels run longer, so each part of the bar needs more room before it appears.
@@ -139,6 +139,8 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
   const showSearchText = width >= (ka ? 1650 : 1560) + authExtra;
   const showBrandText = width >= 385;
   const showHostText = width >= 520;
+  // Phones, signed out: "Sign in" takes the language switch's place in the bar; the switch is in the menu.
+  const showSignIn = width < 520 && !isPending && !session?.user;
 
   // Close the mobile menu after navigating or resizing (adjusting state during render, no effect needed).
   const [menuKey, setMenuKey] = useState(`${pathname}|${compact}`);
@@ -196,7 +198,15 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
                 )}
               </Pressable>
             )}
-            <LanguageToggle />
+            {showSignIn ? (
+              <Link href="/sign-in" asChild>
+                <Pressable accessibilityRole="link" style={StyleSheet.flatten([styles.authBtn, { backgroundColor: E.ink }])}>
+                  <ThemedText style={StyleSheet.flatten([styles.authBtnText, { color: E.canvas }])}>Sign in</ThemedText>
+                </Pressable>
+              </Link>
+            ) : (
+              <LanguageToggle />
+            )}
             {!compact && <ThemeToggle />}
             <NotificationBell />
             <Link href="/host" asChild>
@@ -236,6 +246,7 @@ function Navbar({ theme, width }: { theme: ReturnType<typeof useTheme>; width: n
           <NavLinks theme={theme} stacked />
           <View style={styles.menuFooter}>
             <View style={styles.menuFooterRight}>
+              {showSignIn && <LanguageToggle />}
               <ThemeToggle />
               {session?.user ? <MeAvatar name={session.user.name} /> : <AuthButtons theme={theme} />}
             </View>
