@@ -450,6 +450,9 @@ export const EXACT: Record<string, string> = {
   'Could not sign out.': 'გასვლა ვერ მოხერხდა.',
   'Couldn’t reach the server. Check your connection and try again.':
     'სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე თავიდან.',
+  'The server isn’t running. Start the backend and try again.': 'სერვერი გამორთულია. ჩართე backend და სცადე ხელახლა.',
+  'You’re registered, but we couldn’t sign you in. Please try signing in.':
+    'ანგარიში არსებობს, მაგრამ შესვლა ვერ მოხერხდა. სცადე შესვლა თავიდან.',
   'Invalid email or password': 'ელფოსტა ან პაროლი არასწორია.',
   'User already exists. Use another email.': 'ეს ელფოსტა უკვე რეგისტრირებულია. სცადე შესვლა.',
   'Create your account': 'შექმენი შენი ანგარიში',

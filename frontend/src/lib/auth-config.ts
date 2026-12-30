@@ -11,15 +11,19 @@ export const AUTH_STORAGE_PREFIX = 'davai';
 const API_PORT = 58417;
 
 /**
- * Development: the backend runs on the same computer as the Expo dev server, so use the address the
- * app itself was loaded from. On a real phone "localhost" would be the phone.
+ * Development: on a phone "localhost" is the phone itself, so call the address the app was loaded
+ * from. The Expo dev server passes /api on to the backend (see metro.config.js).
  */
 function defaultApiUrl() {
-  const host =
-    Platform.OS === 'web'
-      ? typeof window === 'undefined' ? undefined : window.location?.hostname
-      : Constants.expoConfig?.hostUri?.split(':')[0];
-  if (__DEV__ && host && /^(\d{1,3}\.){3}\d{1,3}$/.test(host) && host !== '127.0.0.1') return `http://${host}:${API_PORT}`;
+  if (__DEV__ && Platform.OS === 'web' && typeof window !== 'undefined') {
+    const { hostname, origin } = window.location;
+    if (hostname !== 'localhost') return origin;
+  }
+  if (__DEV__ && Platform.OS !== 'web') {
+    const host = Constants.expoConfig?.hostUri?.split('/')[0];
+    // On Wi-Fi the address has a port and is plain http. A tunnel has no port and redirects to https.
+    if (host) return `${/:\d+$/.test(host) ? 'http' : 'https'}://${host}`;
+  }
   return `http://${Platform.OS === 'android' ? '10.0.2.2' : 'localhost'}:${API_PORT}`;
 }
 

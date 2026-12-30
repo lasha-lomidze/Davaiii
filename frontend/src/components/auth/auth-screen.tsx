@@ -15,7 +15,7 @@ import { type AuthError, type AuthMode, MobileAuth } from '@/components/auth/mob
 import { E, Font } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { Pressable, Text, TextInput } from '@/i18n/ui';
-import { signIn, signOut, signUp, useSession } from '@/lib/auth-client';
+import { getSession, signIn, signOut, signUp, useSession } from '@/lib/auth-client';
 import { getAuthErrorMessage } from '@/lib/auth-config';
 
 /** Kept while switching between the two forms, so the email isn't typed twice. Never stored. */
@@ -23,6 +23,8 @@ let carriedEmail = '';
 const carryEmail = (v: string) => {
   carriedEmail = v;
 };
+
+const NOT_KEPT = 'You’re registered, but we couldn’t sign you in. Please try signing in.';
 
 export function AuthScreen({ mode }: { mode: AuthMode }) {
   const tabBarSpace = useTabBarSpace();
@@ -82,6 +84,14 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             isSignUp ? 'Could not create your account.' : 'Could not sign you in.',
           ),
         });
+        return;
+      }
+
+      // Only leave once the server recognises this device as signed in, so a login that didn't stick
+      // shows up here instead of as a signed-out profile.
+      const check = await getSession();
+      if (!check.data?.user) {
+        setError({ text: check.error ? getAuthErrorMessage(check.error, NOT_KEPT) : NOT_KEPT });
         return;
       }
 
