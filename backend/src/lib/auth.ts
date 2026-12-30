@@ -3,6 +3,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "../db/db";
 import * as schema from "../db/schema";
 import env from "../config/env";
+import { expo } from "@better-auth/expo";
+import { isAllowedWebOrigin, WEB_ORIGINS } from "./origins";
 
 export const auth = betterAuth({
     database: drizzleAdapter(db, {
@@ -14,5 +16,11 @@ export const auth = betterAuth({
         enabled: true,
         minPasswordLength: env.NODE_ENV === "production" ? 8 : 1,
     },
-    trustedOrigins: ["http://localhost:8081", "frontend://"]  // TODO: add your deployed web origin(s) too
+    // Lets the iOS / Android app through the origin check (it has no browser Origin header).
+    plugins: [expo()],
+    trustedOrigins: (request) => {
+        const origin = request?.headers.get("origin");
+        const extra = origin && isAllowedWebOrigin(origin) ? [origin] : [];
+        return [...WEB_ORIGINS, "frontend://", ...extra];
+    },
 });

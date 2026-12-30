@@ -4,10 +4,11 @@ import { auth } from "./lib/auth";
 import { UserRouter } from "./routes/users.route";
 import { UserController } from "./controllers/users.controllers";
 import cors from "cors";
+import { isAllowedWebOrigin } from "./lib/origins";
 
 export const app = express();
 app.use(cors({
-    origin: ["http://localhost:8081"], // TODO: add your deployed web origin(s) too
+    origin: (origin, done) => done(null, !!origin && isAllowedWebOrigin(origin)),
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
