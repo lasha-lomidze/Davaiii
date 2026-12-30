@@ -13,6 +13,9 @@ import { ArrowLink, AvatarStack, Chip, type IconName, Txt, useBreakpoint } from 
 import { E, Font, Glow, Radius } from '@/constants/electric';
 import { Pressable } from '@/i18n/ui';
 
+/** RN Web passes `dataSet` through as data-* attributes; the card motion lives in global.css. */
+const fx = (part: string, extra?: Record<string, string>) => ({ dataSet: { fx: part, ...extra } }) as object;
+
 /** Where a challenge card leads: lobby, live board or results. */
 export function challengeHref(c: Challenge) {
   if (c.status === 'lobby') return { pathname: '/challenges/[id]/lobby' as const, params: { id: c.id } };
@@ -123,9 +126,14 @@ function ActionCard({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
-      style={(s) => [styles.action, (s as { hovered?: boolean }).hovered && { transform: [{ translateY: -2 }] }]}>
+      // Web: lift, colour glow, light sweep and icon spring live in global.css ([data-fx]).
+      {...fx('card', { fxtone: 'bright' })}
+      style={styles.action}>
       <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={[styles.actionIcon, { backgroundColor: fg === '#fff' ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.08)' }]}>
+      <View style={StyleSheet.absoluteFill} {...fx('sheen')} />
+      <View
+        style={[styles.actionIcon, { backgroundColor: fg === '#fff' ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.08)' }]}
+        {...fx('icon')}>
         <Ionicons name={icon} size={22} color={fg} />
       </View>
       <View style={{ gap: 6, flex: 1 }}>
@@ -146,7 +154,7 @@ function ActionCard({
             </View>
           ))}
         </View>
-        <View style={[styles.go, { backgroundColor: fg }]}>
+        <View style={[styles.go, { backgroundColor: fg }]} {...fx('go')}>
           <Ionicons name="arrow-forward" size={18} color={fg === '#fff' ? E.ink : '#fff'} />
         </View>
       </View>
@@ -168,6 +176,7 @@ export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now
       onPress={() => router.push(challengeHref(c))}
       accessibilityRole="link"
       accessibilityLabel={c.title}
+      {...fx('card', { fxtone: 'flat' })}
       style={(s) => [styles.card, (s as { hovered?: boolean }).hovered && { backgroundColor: E.hover }]}>
       <View style={styles.thumb}>
         <RouteSketch challenge={c} width={92} height={92} stroke={1.6} />
@@ -220,7 +229,9 @@ export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now
           )}
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={E.inkFaint} />
+      <View {...fx('go')}>
+        <Ionicons name="chevron-forward" size={18} color={E.inkFaint} />
+      </View>
     </Pressable>
   );
 }

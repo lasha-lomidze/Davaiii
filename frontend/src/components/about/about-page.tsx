@@ -244,11 +244,15 @@ export function AboutPage() {
                   setNeighborhood(h.hood);
                   router.push('/map');
                 }}
-                style={({ hovered }) => [styles.hubCard, hovered && styles.hubHover]}
+                // Web: entrance, hover lift and photo zoom live in global.css ([data-fx]).
+                {...({ dataSet: { fx: 'card' } } as object)}
+                style={styles.hubCard}
                 accessibilityRole="link"
                 accessibilityLabel={`See ${h.hood} on the live map`}>
                 <View style={styles.hubMedia}>
-                  <Image source={h.list[0].image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                  <View style={StyleSheet.absoluteFill} {...({ dataSet: { fx: 'photo' } } as object)}>
+                    <Image source={h.list[0].image} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+                  </View>
                   <View style={[styles.hubBadge, h.live > 0 && { backgroundColor: E.lime }]}>
                     {h.live > 0 && <View style={[styles.liveDot, { backgroundColor: E.onLime }]} />}
                     <Txt variant="caption" color={h.live > 0 ? E.onLime : E.ink} style={{ fontFamily: Font.bodyHeavy, fontSize: 10 }}>
@@ -273,7 +277,9 @@ export function AboutPage() {
                     <Txt variant="caption" color={E.inkFaint} style={{ flex: 1, fontSize: 11 }}>
                       {h.list.reduce((s, e) => s + e.goingCount, 0)} going
                     </Txt>
-                    <Ionicons name="arrow-forward" size={14} color={E.ink} />
+                    <View {...({ dataSet: { fx: 'go' } } as object)}>
+                      <Ionicons name="arrow-forward" size={14} color={E.ink} />
+                    </View>
                   </View>
                 </View>
               </Pressable>
@@ -567,8 +573,7 @@ const styles = StyleSheet.create({
   nextBtn: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
 
   hubCard: { borderRadius: Radius.card, overflow: 'hidden', backgroundColor: E.card, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card, height: '100%' },
-  hubHover: { boxShadow: Glow.cardHover, transform: [{ translateY: -3 }] },
-  hubMedia: { height: 180, backgroundColor: E.media },
+  hubMedia: { height: 180, backgroundColor: E.media, overflow: 'hidden' },
   hubBadge: {
     position: 'absolute',
     top: 12,

@@ -10,6 +10,9 @@ import { E, Font, Glow, Radius } from '@/constants/electric';
 import { useSaved } from '@/hooks/use-saved';
 import { Pressable } from '@/i18n/ui';
 
+/** RN Web passes `dataSet` through as data-* attributes; the card motion lives in global.css. */
+const fx = (part: string) => ({ dataSet: { fx: part } }) as object;
+
 export function FeedCard({
   item,
   horizontal,
@@ -39,21 +42,14 @@ export function FeedCard({
       onPress={open}
       accessibilityRole="link"
       accessibilityLabel={item.title}
-      style={(state) => {
-        const hovered = (state as { hovered?: boolean }).hovered;
-        return [
-          styles.card,
-          horizontal && styles.cardRow,
-          hovered && {
-            transform: [{ translateY: -4 }],
-            borderColor: E.lineStrong,
-            boxShadow: Glow.cardHover,
-          },
-        ];
-      }}>
+      // Web: entrance, hover lift, glow and photo zoom live in global.css ([data-fx]).
+      {...fx('card')}
+      style={[styles.card, horizontal && styles.cardRow]}>
       <View style={[styles.media, horizontal && styles.mediaRow]}>
-        <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-        <View style={styles.mediaShade} />
+        <View style={StyleSheet.absoluteFill} {...fx('photo')}>
+          <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+        </View>
+        <View style={styles.mediaShade} {...fx('shade')} />
         <View style={styles.mediaTop}>
           <Chip label={vibeLabel(item.vibe)} tone="glass" />
           {live ? (
@@ -72,14 +68,8 @@ export function FeedCard({
           accessibilityState={{ selected: saved }}
           onPress={onHeart}
           hitSlop={8}
-          style={(state) => {
-            const { pressed, hovered } = state as { pressed: boolean; hovered?: boolean };
-            return [
-              styles.save,
-              saved && styles.saveOn,
-              { transform: [{ scale: pressed ? 0.85 : hovered ? 1.1 : 1 }] },
-            ];
-          }}>
+          {...fx('save')}
+          style={[styles.save, saved && styles.saveOn]}>
           <Ionicons name={saved ? 'heart' : 'heart-outline'} size={17} color={saved ? E.coralFill : E.ink} />
         </Pressable>
       </View>
@@ -137,7 +127,7 @@ export function FeedCard({
                 Free
               </Txt>
             )}
-            <Button label={live ? 'Drop in' : 'Join'} kind="primary" size="sm" icon="arrow-forward" onPress={open} style={{ flexGrow: 1 }} />
+            <Button label={live ? 'Drop in' : 'Join'} kind="primary" size="sm" icon="arrow-forward" onPress={open} style={{ flexGrow: 1 }} {...fx('go')} />
           </View>
         </View>
       </View>

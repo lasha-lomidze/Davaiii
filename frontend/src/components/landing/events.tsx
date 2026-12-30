@@ -62,7 +62,7 @@ function toDropIn(e: FeedEvent): DropIn {
   };
 }
 
-function DropInCard({ item, index }: { item: DropIn; index: number }) {
+function DropInCard({ item }: { item: DropIn }) {
   const [saved, toggleSaved] = useSaved(item.id);
   const open = () => router.push({ pathname: '/event/[id]', params: { id: item.id } });
   return (
@@ -70,14 +70,14 @@ function DropInCard({ item, index }: { item: DropIn; index: number }) {
       onPress={open}
       accessibilityRole="link"
       accessibilityLabel={item.title}
-      // Web: the hover lift, glow and photo zoom are eased in global.css ([data-dropcard]).
-      {...({ dataSet: { dropcard: 'card', dropindex: String(index) } } as object)}
+      // Web: entrance, hover lift, glow and photo zoom live in global.css ([data-fx]).
+      {...({ dataSet: { fx: 'card' } } as object)}
       style={styles.card}>
       <View style={styles.media}>
-        <View style={StyleSheet.absoluteFill} {...({ dataSet: { dropcard: 'photo' } } as object)}>
+        <View style={StyleSheet.absoluteFill} {...({ dataSet: { fx: 'photo' } } as object)}>
           <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
         </View>
-        <View style={styles.mediaShade} {...({ dataSet: { dropcard: 'shade' } } as object)} />
+        <View style={styles.mediaShade} {...({ dataSet: { fx: 'shade' } } as object)} />
         <View style={styles.mediaTop}>
           <Chip
             label={item.status.label}
@@ -94,7 +94,7 @@ function DropInCard({ item, index }: { item: DropIn; index: number }) {
             accessibilityRole="button"
             accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
             accessibilityState={{ selected: saved }}
-            {...({ dataSet: { dropcard: 'save' } } as object)}
+            {...({ dataSet: { fx: 'save' } } as object)}
             style={styles.save}>
             <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
           </Pressable>
@@ -148,6 +148,7 @@ function DropInCard({ item, index }: { item: DropIn; index: number }) {
             size="sm"
             icon="arrow-forward"
             onPress={open}
+            {...({ dataSet: { fx: 'go' } } as object)}
             style={styles.cta}
           />
         </View>
@@ -174,8 +175,8 @@ export function HappeningTonight() {
         />
       </View>
       <Grid columns={isDesktop ? 3 : isTablet ? 2 : 1}>
-        {picks.map((d, i) => (
-          <DropInCard key={d.title} item={d} index={i} />
+        {picks.map((d) => (
+          <DropInCard key={d.title} item={d} />
         ))}
       </Grid>
     </Container>

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { type ReactNode, useState } from 'react';
+import { type ComponentRef, type ReactNode, type Ref, useRef, useState } from 'react';
 import { Platform, type StyleProp, StyleSheet, type TextInputProps, View, type ViewStyle } from 'react-native';
 
 import { type City, cityInfo, EVENTS, VIBES } from '@/components/discover/data';
@@ -8,6 +8,7 @@ import { MobileEventCard } from '@/components/discover/mobile-discover';
 import { hoodCenter } from '@/components/discover/geo';
 import { formatClock } from '@/components/event/details';
 import { DatePicker, pickImageWeb } from '@/components/host/date-picker';
+import { useScrollOnMount } from '@/components/host/scroll';
 import {
   capacityHint,
   type Cost,
@@ -46,14 +47,14 @@ export const STEPS: { label: string; icon: IconName; title: string; sub: string;
   {
     label: 'Idea',
     icon: 'bulb-outline',
-    title: 'What’s the plan?',
-    sub: 'Pick a vibe and give it a name. That’s the only must-do: everything else already has good defaults.',
+    title: 'Whatâ€™s the plan?',
+    sub: 'Pick a vibe and give it a name. Thatâ€™s the only must-do: everything else already has good defaults.',
     keys: ['vibe', 'title'],
   },
   {
     label: 'When',
     icon: 'time-outline',
-    title: 'When’s it happening?',
+    title: 'Whenâ€™s it happening?',
     sub: 'Spontaneous works best. You can change it later.',
     keys: ['date', 'start'],
   },
@@ -67,7 +68,7 @@ export const STEPS: { label: string; icon: IconName; title: string; sub: string;
   {
     label: 'Who',
     icon: 'people-outline',
-    title: 'Who’s coming?',
+    title: 'Whoâ€™s coming?',
     sub: 'Small groups make it easy for everyone to talk.',
     keys: ['price'],
   },
@@ -128,10 +129,25 @@ function Label({ text, hint }: { text: string; hint?: string }) {
   );
 }
 
-function ErrorLine({ text }: { text?: string }) {
-  if (!text) return null;
+/** Fields that appear after a choice: they ease in and scroll into view if they land off-screen. */
+function Reveal({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const ref = useScrollOnMount<ComponentRef<typeof View>>('reveal');
   return (
-    <View style={styles.inline} {...ds('error')}>
+    <View ref={ref} style={style} {...ds('reveal')}>
+      {children}
+    </View>
+  );
+}
+
+function ErrorLine({ text }: { text?: string }) {
+  return text ? <ErrorText text={text} /> : null;
+}
+
+/** A problem found on "Next": shakes once and is brought to the middle of the screen. */
+function ErrorText({ text }: { text: string }) {
+  const ref = useScrollOnMount<ComponentRef<typeof View>>('error');
+  return (
+    <View ref={ref} style={styles.inline} {...ds('error')}>
       <Ionicons name="alert-circle" size={14} color={E.coralInk} />
       <Txt variant="caption" color={E.coralInk} style={{ flexShrink: 1, fontFamily: Font.bodyBold }}>
         {text}
@@ -205,11 +221,20 @@ function Pill({ on, onPress, label, icon }: { on: boolean; onPress: () => void; 
   );
 }
 
-function Input({ error, multiline, style, ...props }: TextInputProps & { error?: boolean }) {
+type InputRef = ComponentRef<typeof TextInput>;
+
+function Input({
+  error,
+  multiline,
+  style,
+  inputRef,
+  ...props
+}: TextInputProps & { error?: boolean; inputRef?: Ref<InputRef> }) {
   const [focused, setFocused] = useState(false);
   return (
     <TextInput
       {...props}
+      ref={inputRef}
       multiline={multiline}
       placeholderTextColor={E.inkFaint}
       onFocus={(e) => {
@@ -296,6 +321,13 @@ const tile = (cols: number): ViewStyle => ({ flexBasis: `${100 / cols - 3}%`, fl
 
 export function StepIdea({ draft, set, errors, compact, onNext }: StepProps & { onNext: () => void }) {
   const [details, setDetails] = useState(!!draft.rundown);
+  const titleRef = useRef<InputRef>(null);
+  // Desktop: after picking a vibe, the cursor jumps to the name, so they can just start typing.
+  // (Phones skip this: a keyboard popping up on its own is jarring.)
+  const pickVibe = (vibe: Draft['vibe']) => {
+    set({ vibe });
+    if (!compact && !draft.title.trim()) titleRef.current?.focus();
+  };
   const ideas = draft.vibe ? IDEAS[draft.vibe] : [IDEAS.food[0], IDEAS.outdoors[0], IDEAS.music[1]];
   const cols = compact ? 2 : 3;
 
@@ -313,7 +345,7 @@ export function StepIdea({ draft, set, errors, compact, onNext }: StepProps & { 
             <Option
               key={v.key}
               on={draft.vibe === v.key}
-              onPress={() => set({ vibe: v.key })}
+              onPress={() => pickVibe(v.key)}
               icon={v.icon}
               label={v.label}
               style={tile(cols)}
@@ -328,6 +360,7 @@ export function StepIdea({ draft, set, errors, compact, onNext }: StepProps & { 
         <Input
           value={draft.title}
           onChangeText={(v) => set({ title: v.slice(0, TITLE_MAX) })}
+          inputRef={titleRef}
           placeholder={t(ideas[0].title)}
           error={!!errors.title}
           returnKeyType="next"
@@ -355,7 +388,7 @@ export function StepIdea({ draft, set, errors, compact, onNext }: StepProps & { 
       </View>
 
       {details ? (
-        <View style={styles.group} {...ds('reveal')}>
+        <Reveal style={styles.group}>
           <Label text="A few words about it" hint="Optional" />
           <View style={styles.wrap}>
             {RUNDOWN_PROMPTS.map((p) => (
@@ -378,7 +411,7 @@ export function StepIdea({ draft, set, errors, compact, onNext }: StepProps & { 
             placeholder="What will you do? What should people bring?"
             multiline
           />
-        </View>
+        </Reveal>
       ) : (
         <Pressable onPress={() => setDetails(true)} style={styles.addMore} {...ds('opt')}>
           <Ionicons name="add-circle-outline" size={18} color={E.inkMuted} />
@@ -429,10 +462,10 @@ export function StepWhen({ draft, set, errors, compact, now }: StepProps) {
       </View>
 
       {draft.when === 'date' && (
-        <View style={styles.group} {...ds('reveal')}>
+        <Reveal style={styles.group}>
           <DatePicker value={draft.date} onChange={(date) => set({ date })} />
           <ErrorLine text={errors.date} />
-        </View>
+        </Reveal>
       )}
 
       {draft.when !== 'now' && (
@@ -480,7 +513,7 @@ export function StepWhen({ draft, set, errors, compact, now }: StepProps) {
           {time}
         </Txt>
         <Txt variant="caption" color={E.inkMuted}>
-          · until {endLabel(startMin, draft.durationMin)}
+          Â· until {endLabel(startMin, draft.durationMin)}
         </Txt>
       </View>
     </View>
@@ -519,12 +552,12 @@ export function StepWhere({ draft, set, errors, compact, city, myHood }: StepPro
       </Tiles>
 
       {draft.mode === 'remote' ? (
-        <View style={styles.note} {...ds('reveal')}>
+        <Reveal style={styles.note}>
           <Ionicons name="videocam" size={16} color={E.violetInk} />
           <Txt variant="caption" color={E.inkMuted} style={{ flex: 1 }}>
-            Video link is shared with guests once they’re in
+            Video link is shared with guests once theyâ€™re in
           </Txt>
-        </View>
+        </Reveal>
       ) : (
         <>
           <View style={styles.group}>
@@ -544,7 +577,7 @@ export function StepWhere({ draft, set, errors, compact, city, myHood }: StepPro
           </View>
 
           {draft.hood && (
-            <View style={styles.group} {...ds('reveal')}>
+            <Reveal style={styles.group}>
               <StreetMap
                 key={`${city}-${draft.hood}`}
                 center={center}
@@ -552,11 +585,11 @@ export function StepWhere({ draft, set, errors, compact, city, myHood }: StepPro
                 height={compact ? 160 : 200}
                 markers={[{ kind: 'area', at: center, radiusMeters: 350 }]}
               />
-              <Label text="Exact spot" hint="Optional · only guests see it" />
+              <Label text="Exact spot" hint="Optional Â· only guests see it" />
               <Input
                 value={draft.address}
                 onChangeText={(address) => set({ address })}
-                placeholder="e.g. the café on the corner, or a street address"
+                placeholder="e.g. the cafÃ© on the corner, or a street address"
               />
               <Toggle
                 value={draft.doorCode}
@@ -564,7 +597,7 @@ export function StepWhere({ draft, set, errors, compact, city, myHood }: StepPro
                 title="Keep it private until people join"
                 text="Strangers only see the area. Guests get the exact spot."
               />
-            </View>
+            </Reveal>
           )}
         </>
       )}
@@ -625,15 +658,16 @@ export function StepWho({ draft, set, errors, compact }: StepProps) {
           ))}
         </Tiles>
         {draft.cost !== 'free' && (
-          <View {...ds('reveal')}>
+          <Reveal>
             <Input
               value={draft.price}
               onChangeText={(v) => set({ price: v.replace(/[^\d.]/g, '').slice(0, 6) })}
-              placeholder={draft.cost === 'split' ? 'Rough € per person' : '€ per person'}
+              placeholder={draft.cost === 'split' ? 'Rough â‚¬ per person' : 'â‚¬ per person'}
               keyboardType="decimal-pad"
               error={!!errors.price}
+              autoFocus={Platform.OS === 'web'}
             />
-          </View>
+          </Reveal>
         )}
         <ErrorLine text={errors.price} />
       </View>
@@ -653,20 +687,20 @@ export function StepWho({ draft, set, errors, compact }: StepProps) {
             on={!draft.instant}
             onPress={() => set({ instant: false })}
             icon="shield-checkmark"
-            label="I’ll approve people"
-            sub="You check each request before they’re in."
+            label="Iâ€™ll approve people"
+            sub="You check each request before theyâ€™re in."
             style={tile(compact ? 1 : 2)}
           />
         </Tiles>
         {!draft.instant && (
-          <View style={styles.group} {...ds('reveal')}>
+          <Reveal style={styles.group}>
             <Label text="Ask joiners a question" hint="Optional" />
             <Input
               value={draft.question}
               onChangeText={(question) => set({ question: question.slice(0, 120) })}
-              placeholder="What’s the last song you had on repeat?"
+              placeholder="Whatâ€™s the last song you had on repeat?"
             />
-          </View>
+          </Reveal>
         )}
       </View>
     </View>
@@ -683,18 +717,18 @@ export function StepReview({ draft, set, compact, city, now, goTo }: StepProps &
   const vibe = VIBES.find((v) => v.key === draft.vibe);
 
   const rows: { icon: IconName; label: string; value: string; step: number }[] = [
-    { icon: vibe?.icon ?? 'bulb-outline', label: 'The plan', value: draft.title.trim() || '—', step: 0 },
+    { icon: vibe?.icon ?? 'bulb-outline', label: 'The plan', value: draft.title.trim() || 'â€”', step: 0 },
     { icon: 'time-outline', label: 'When', value: schedule(draft, now).time, step: 1 },
     {
       icon: 'location-outline',
       label: 'Where',
-      value: draft.mode === 'remote' ? 'Online' : draft.hood ? `${draft.hood}, ${city}` : '—',
+      value: draft.mode === 'remote' ? 'Online' : draft.hood ? `${draft.hood}, ${city}` : 'â€”',
       step: 2,
     },
     {
       icon: 'people-outline',
       label: 'Group',
-      value: `${draft.capacity} people · ${draft.instant ? 'instant join' : 'you approve'}`,
+      value: `${draft.capacity} people Â· ${draft.instant ? 'instant join' : 'you approve'}`,
       step: 3,
     },
     { icon: 'wallet-outline', label: 'Cost', value: costLabel(draft), step: 3 },

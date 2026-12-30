@@ -30,6 +30,7 @@ import {
   StepWhere,
   StepWho,
 } from '@/components/host/wizard';
+import { scrollStepIntoView } from '@/components/host/scroll';
 import { Footer } from '@/components/landing/footer';
 import { Button, Card, Chip, Container, Txt, useBreakpoint } from '@/components/landing/ui';
 import { PageTitle } from '@/components/page-title';
@@ -61,6 +62,7 @@ function HostScreenPage() {
   const saved = useSavedDraft();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const wizardTop = useRef<ComponentRef<typeof View>>(null);
 
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [step, setStep] = useState(0);
@@ -92,7 +94,9 @@ function HostScreenPage() {
   const goTo = (n: number) => {
     setStep(n);
     setReached((r) => Math.max(r, n));
-    scroll.current?.scrollTo({ y: 0, animated: true });
+    // Desktop: line the steps card up with the top of the screen (only if it has scrolled away),
+    // never the page header above it. Phones: back to the top, where the step starts.
+    if (!scrollStepIntoView(isDesktop ? wizardTop.current : null)) scroll.current?.scrollTo({ y: 0, animated: true });
   };
 
   const next = () => {
@@ -191,25 +195,33 @@ function HostScreenPage() {
 
           <View style={styles.columns}>
             <Card style={styles.wizard}>
+              <View ref={wizardTop} style={styles.anchor} {...ds('anchor')} />
               <StepRail step={step} reached={reached} onJump={goTo} />
               {content}
-              <View style={styles.nav}>
+              <View style={styles.nav} {...ds('nav')}>
                 {step > 0 ? (
-                  <Button label="Back" kind="ghost" onPress={back} />
+                  <Pressable
+                    onPress={back}
+                    accessibilityRole="button"
+                    {...ds('back')}
+                    style={(state) => [styles.back, (state as { hovered?: boolean }).hovered && styles.backHover]}>
+                    <Ionicons name="arrow-back" size={16} color={E.inkMuted} />
+                    <Txt variant="bodySm" color={E.inkMuted} style={{ fontFamily: Font.bodyBold }}>
+                      Back
+                    </Txt>
+                  </Pressable>
                 ) : (
-                  <View />
+                  <View style={styles.navStepTag}>
+                    <Txt variant="caption" color={E.inkFaint} style={{ fontFamily: Font.bodyBold }}>
+                      Step {step + 1} of {STEPS.length}
+                    </Txt>
+                  </View>
                 )}
                 <View style={styles.navMid}>
                   {skip}
                   {savedNote}
                 </View>
-                <Button
-                  label={nextLabel}
-                  kind="primary"
-                  size="lg"
-                  icon={isLast ? 'rocket' : 'arrow-forward'}
-                  onPress={onPrimary}
-                />
+                <Button label={nextLabel} kind="primary" icon={isLast ? 'rocket' : 'arrow-forward'} onPress={onPrimary} />
               </View>
             </Card>
 
@@ -395,16 +407,36 @@ const styles = StyleSheet.create({
   },
   mirror: { padding: 14, gap: 12 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
+  // Zero-height marker at the very top of the card: where "Next" scrolls to.
+  anchor: { position: 'absolute', top: 0, left: 0, height: 0, width: 0 },
+  // A slim frosted pill that floats just above the bottom of the screen while the step is taller
+  // than the window, so Back / Next are always one click away.
   nav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    paddingTop: 20,
-    borderTopWidth: 1,
-    borderTopColor: E.line,
+    padding: 6,
+    paddingLeft: 8,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: E.line,
+    backgroundColor: E.navBg,
+    backdropFilter: 'saturate(180%) blur(14px)',
+    zIndex: 2,
+    ...(Platform.OS === 'web' ? { position: 'sticky' as 'relative', bottom: 16 } : null),
   },
-  navMid: { flex: 1, alignItems: 'center', gap: 6 },
+  navMid: { flex: 1, alignItems: 'center', gap: 4 },
+  navStepTag: { paddingHorizontal: 12 },
+  back: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: Radius.full,
+  },
+  backHover: { backgroundColor: E.inkTint },
 
   rail: { flexDirection: 'row', alignItems: 'flex-start' },
   railItem: { flex: 1, alignItems: 'center' },
