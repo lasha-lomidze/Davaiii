@@ -127,12 +127,7 @@ function WinnerBanner({ challenge, winner, topRunner }: { challenge: Challenge; 
   const teams = teamStandings(challenge);
   const color = winner?.team.color ?? SOLO_COLOR;
   const tie = winner && teams.length > 1 && teams[1].score === winner.score;
-  const margin =
-    winner && teams[1] && Number.isFinite(teams[1].score)
-      ? challenge.metric === 'pace'
-        ? `${Math.round(teams[1].score - winner.score)} s/km faster`
-        : `by ${fmtScore(challenge.metric, Math.abs(winner.score - teams[1].score))}`
-      : null;
+  const margin = winMargin(challenge, winner, teams);
   return (
     <View style={styles.banner}>
       <LinearGradient colors={[color, withAlpha(color, 0.75)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -228,48 +223,124 @@ function Podium({ challenge, runners }: { challenge: Challenge; runners: RunnerS
   );
 }
 
-/** The shareable card: dark, branded, with a sketch of all the routes. */
+/** "by 10.0 km" / "12 s/km faster", or null when there's no runner-up to compare with. */
+function winMargin(challenge: Challenge, winner: TeamStanding | null, teams: TeamStanding[]) {
+  const second = teams[1];
+  if (!winner || !second || !Number.isFinite(second.score) || second.score === winner.score) return null;
+  return challenge.metric === 'pace'
+    ? `${Math.round(second.score - winner.score)} s/km faster`
+    : `by ${fmtScore(challenge.metric, Math.abs(winner.score - second.score))}`;
+}
+
+/**
+ * The shareable card: a night-themed poster tinted with the winner's colour: trophy and winner up
+ * top, every route on a dark mini map, the score split and three quick stats.
+ */
 export function ResultCard({ challenge, winner, topRunner }: { challenge: Challenge; winner: TeamStanding | null; topRunner?: RunnerStanding }) {
+  const [width, setWidth] = useState(0);
   const teams = teamStandings(challenge);
-  const totalKm = challenge.runs.reduce((s, r) => s + r.distanceM, 0);
+  const accent = winner?.team.color ?? SOLO_COLOR;
+  const totalM = challenge.runs.reduce((s, r) => s + r.distanceM, 0);
+  const margin = winMargin(challenge, winner, teams);
+  const name = winner ? winner.team.name : (topRunner?.runner.name ?? null);
+  const [a, b] = teams;
+  const sum = a && b && Number.isFinite(a.score) && Number.isFinite(b.score) ? a.score + b.score : 0;
+  // For pace the lower (faster) score deserves the bigger share.
+  const shareA = !sum ? 0.5 : challenge.metric === 'pace' ? b.score / sum : a.score / sum;
+
+  const stats = [
+    { icon: 'footsteps' as const, value: fmtKm(totalM), label: 'together' },
+    { icon: 'repeat' as const, value: String(challenge.runs.length), label: 'runs' },
+    { icon: 'people' as const, value: String(challenge.participantIds.length), label: 'runners' },
+  ];
+
   return (
     <View style={styles.card}>
-      <LinearGradient colors={['#14121F', '#241B45']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['#0E0D18', '#1B1633']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      {/* The winner's colour glows through the night. */}
+      <View pointerEvents="none" style={[styles.cardGlow, { backgroundColor: withAlpha(accent, 0.45) }]} />
+      <View pointerEvents="none" style={[styles.cardGlow2, { backgroundColor: 'rgba(210,255,58,0.12)' }]} />
+
       <View style={styles.cardTop}>
         <Txt raw style={styles.brand}>
           Davaiii
         </Txt>
-        <Txt variant="label" color="rgba(255,255,255,0.6)">
-          {fmtDay(challenge.endsAt)}
-        </Txt>
-      </View>
-      <View style={styles.sketch}>
-        <RouteSketch challenge={challenge} width={260} height={130} stroke={2} />
-      </View>
-      <Txt variant="label" color="rgba(255,255,255,0.6)" raw>
-        {challenge.title}
-      </Txt>
-      <Txt variant="lg" color="#fff" raw={!!winner}>
-        {winner ? `${winner.team.name} wins` : topRunner ? `${topRunner.runner.name} wins` : 'Challenge complete'}
-      </Txt>
-      <View style={styles.cardStats}>
-        {teams.length ? (
-          teams.map((t) => (
-            <View key={t.team.id} style={styles.cardStat}>
-              <View style={[styles.cardSwatch, { backgroundColor: t.team.color }]} />
-              <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold }}>
-                {fmtScore(challenge.metric, t.score)}
-              </Txt>
-            </View>
-          ))
-        ) : (
-          <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold }}>
-            {`${fmtKm(totalKm)} together`}
+        <View style={styles.finalPill}>
+          <Ionicons name="flag" size={10} color="#fff" />
+          <Txt variant="label" color="#fff">
+            {`Final · ${fmtDay(challenge.endsAt)}`}
           </Txt>
-        )}
-        <View style={{ flex: 1 }} />
-        <Txt variant="caption" color="rgba(255,255,255,0.6)">
-          {`${challenge.runs.length} runs`}
+        </View>
+      </View>
+
+      <View style={styles.cardHero}>
+        <View style={[styles.cardTrophy, { boxShadow: `0 0 0 6px ${withAlpha('#F5B800', 0.15)}, 0 10px 30px ${withAlpha('#F5B800', 0.35)}` }]}>
+          <Ionicons name="trophy" size={24} color="#F5B800" />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Txt variant="label" color="rgba(255,255,255,0.55)" raw numberOfLines={1}>
+            {challenge.title}
+          </Txt>
+          <Txt variant="lg" color="#fff" raw={!!name} numberOfLines={2} style={{ fontSize: 24, lineHeight: 29 }}>
+            {name ? `${name} wins` : 'Challenge complete'}
+          </Txt>
+          {margin && (
+            <Txt variant="caption" color={E.lime} style={{ fontFamily: Font.bodyBold }}>
+              {`Won ${margin}`}
+            </Txt>
+          )}
+        </View>
+      </View>
+
+      <View style={styles.sketch} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+        {width > 0 && <RouteSketch challenge={challenge} width={width} height={150} stroke={2} variant="map" tone="dark" />}
+      </View>
+
+      {a && b && (
+        <View style={{ gap: 6 }}>
+          <View style={styles.cardScoreHead}>
+            <Txt variant="caption" raw color="#fff" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
+              {a.team.name}
+            </Txt>
+            <Txt variant="caption" raw color="#fff" style={{ fontFamily: Font.bodyBold, flexShrink: 1, textAlign: 'right' }} numberOfLines={1}>
+              {b.team.name}
+            </Txt>
+          </View>
+          <View style={styles.cardBar}>
+            <View style={{ flex: Math.max(0.04, shareA), backgroundColor: a.team.color }} />
+            <View style={{ flex: Math.max(0.04, 1 - shareA), backgroundColor: b.team.color }} />
+          </View>
+          <View style={styles.cardScoreHead}>
+            <Txt variant="caption" color={a.team.color} style={{ fontFamily: Font.bodyHeavy }}>
+              {fmtScore(challenge.metric, a.score)}
+            </Txt>
+            <Txt variant="caption" color={b.team.color} style={{ fontFamily: Font.bodyHeavy }}>
+              {fmtScore(challenge.metric, b.score)}
+            </Txt>
+          </View>
+        </View>
+      )}
+
+      <View style={styles.cardStats}>
+        {stats.map((st) => (
+          <View key={st.label} style={styles.cardStat}>
+            <Ionicons name={st.icon} size={13} color={E.lime} />
+            <Txt variant="md" color="#fff" style={{ fontSize: 17, lineHeight: 22 }}>
+              {st.value}
+            </Txt>
+            <Txt variant="label" color="rgba(255,255,255,0.5)">
+              {st.label}
+            </Txt>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.cardFoot}>
+        <Txt variant="caption" color="rgba(255,255,255,0.45)">
+          Run together, compete together
+        </Txt>
+        <Txt variant="caption" color="rgba(255,255,255,0.45)" raw style={{ fontFamily: Font.bodyBold }}>
+          davaiii.app
         </Txt>
       </View>
     </View>
@@ -296,12 +367,38 @@ const styles = StyleSheet.create({
   podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 10 },
   podiumCol: { flex: 1, maxWidth: 130, alignItems: 'center', gap: 4 },
   block: { alignSelf: 'stretch', marginTop: 6, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderTopWidth: 4, alignItems: 'center', justifyContent: 'center' },
-  card: { borderRadius: 24, overflow: 'hidden', padding: 18, gap: 8 },
+  card: { borderRadius: 26, overflow: 'hidden', padding: 20, gap: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  cardGlow: { position: 'absolute', top: -120, right: -100, width: 280, height: 280, borderRadius: 140, filter: 'blur(70px)' } as object,
+  cardGlow2: { position: 'absolute', bottom: -140, left: -110, width: 260, height: 260, borderRadius: 130, filter: 'blur(70px)' } as object,
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { fontFamily: Font.display, fontSize: 18, color: '#D2FF3A' },
-  sketch: { alignItems: 'center', paddingVertical: 6, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)' },
-  cardStats: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4 },
-  cardStat: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  cardSwatch: { width: 14, height: 5, borderRadius: 3 },
+  finalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  cardHero: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  cardTrophy: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  sketch: { height: 150, borderRadius: 18, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  cardScoreHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  cardBar: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 3 },
+  cardStats: { flexDirection: 'row', gap: 8 },
+  cardStat: {
+    flex: 1,
+    gap: 2,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  cardFoot: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
   shareRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
 });

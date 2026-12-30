@@ -156,9 +156,22 @@ export function Legend({ challenge, mode }: { challenge: Challenge; mode: MapMod
 }
 
 /** A small stylised city behind the routes: streets, a park and a river, laid out per challenge. */
-function MiniCity({ seed, width, height }: { seed: number; width: number; height: number }) {
+/** Colours for the stylised city: light (thumbnails) or night (dark share card). */
+const CITY = {
+  light: { road: E.card, park: E.limeSoft, river: E.violetSoft, casing: E.card, pin: E.card },
+  dark: {
+    road: 'rgba(255,255,255,0.07)',
+    park: 'rgba(210,255,58,0.07)',
+    river: 'rgba(139,99,255,0.2)',
+    casing: 'rgba(10,9,20,0.85)',
+    pin: '#14121F',
+  },
+};
+
+function MiniCity({ seed, width, height, tone }: { seed: number; width: number; height: number; tone: 'light' | 'dark' }) {
   const r = (n: number) => ((seed * (n + 7) * 9301 + 49297) % 233280) / 233280; // stable 0–1
-  const road = E.card;
+  const c = CITY[tone];
+  const road = c.road;
   const streets = [
     // Two avenues across, two down, one diagonal boulevard.
     [{ x: -4, y: height * (0.25 + r(1) * 0.1) }, { x: width + 4, y: height * (0.2 + r(2) * 0.1) }],
@@ -180,12 +193,12 @@ function MiniCity({ seed, width, height }: { seed: number; width: number; height
           width: width * 0.34,
           height: height * 0.3,
           borderRadius: 12,
-          backgroundColor: E.limeSoft,
+          backgroundColor: c.park,
           top: height * 0.06,
           ...(parkLeft ? { left: width * 0.04 } : { right: width * 0.04 }),
         }}
       />
-      <Polyline points={river} color={E.violetSoft} width={Math.max(5, width / 14)} />
+      <Polyline points={river} color={c.river} width={Math.max(5, width / 14)} />
       {streets.map((s, i) => (
         <Polyline key={i} points={s} color={road} width={Math.max(2.5, width / 34)} opacity={0.9} />
       ))}
@@ -205,6 +218,7 @@ export function RouteSketch({
   stroke = 2,
   background = 'transparent',
   variant = 'plain',
+  tone = 'light',
 }: {
   challenge: Challenge;
   width: number;
@@ -212,14 +226,17 @@ export function RouteSketch({
   stroke?: number;
   background?: string;
   variant?: 'plain' | 'map';
+  /** Colours of the `map` variant: light for thumbnails, dark for the night-themed share card. */
+  tone?: 'light' | 'dark';
 }) {
   const isMap = variant === 'map';
+  const city = CITY[tone];
   const seed = [...challenge.id].reduce((s, ch) => s + ch.charCodeAt(0), 0);
   const all = challenge.runs.flatMap((r) => r.route);
   if (!all.length) {
     return (
       <View style={{ width, height, backgroundColor: background, overflow: 'hidden' }} pointerEvents="none">
-        {isMap && <MiniCity seed={seed} width={width} height={height} />}
+        {isMap && <MiniCity seed={seed} width={width} height={height} tone={tone} />}
       </View>
     );
   }
@@ -251,9 +268,9 @@ export function RouteSketch({
   const line = Math.max(2.4, stroke * 1.5);
   return (
     <View style={{ width, height, backgroundColor: background, overflow: 'hidden' }} pointerEvents="none">
-      <MiniCity seed={seed} width={width} height={height} />
+      <MiniCity seed={seed} width={width} height={height} tone={tone} />
       {runs.map((r) => (
-        <Polyline key={`${r.id}-casing`} points={visibleRoute(r).map(toXY)} color={E.card} width={line + 3} />
+        <Polyline key={`${r.id}-casing`} points={visibleRoute(r).map(toXY)} color={city.casing} width={line + 3} />
       ))}
       {runs.map((r) => (
         <Polyline key={r.id} points={visibleRoute(r).map(toXY)} color={runColor(challenge, r)} width={line} />
@@ -267,9 +284,9 @@ export function RouteSketch({
         const live = isLive(r);
         return (
           <View key={`${r.id}-pins`} style={StyleSheet.absoluteFill}>
-            <View style={[styles.sketchStart, { left: start.x - 3, top: start.y - 3, borderColor: color }]} />
+            <View style={[styles.sketchStart, { left: start.x - 3, top: start.y - 3, borderColor: color, backgroundColor: city.pin }]} />
             {live && (
-              <View style={[styles.sketchNow, { left: end.x - 6, top: end.y - 6 }]}>
+              <View style={[styles.sketchNow, { left: end.x - 6, top: end.y - 6, backgroundColor: city.pin }]}>
                 <PulseDot color={color} size={8} />
               </View>
             )}
