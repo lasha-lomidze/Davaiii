@@ -404,28 +404,6 @@ function RoomPane({ room, hasDetails }: { room: LiveRoom; hasDetails: boolean })
         </View>
       )}
 
-      <View style={styles.pinned}>
-        <View style={styles.pinIcon}>
-          <Ionicons name="location" size={16} color="#fff" />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt variant="caption" color={E.violetInk} style={{ fontFamily: Font.bodyHeavy, fontSize: 10, letterSpacing: 0.6 }}>
-            PINNED MEETUP SPOT · {room.countdown}
-          </Txt>
-          <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
-            Meet at {room.place}
-            <Txt variant="caption" color={E.inkMuted}>
-              {'  '}· {room.placeHint}
-            </Txt>
-          </Txt>
-        </View>
-        <Pressable onPress={() => router.push('/map')} hitSlop={6}>
-          <Txt variant="caption" color={E.violetInk} style={{ fontFamily: Font.bodyBold }}>
-            Open Map
-          </Txt>
-        </Pressable>
-      </View>
-
       <ScrollView
         ref={scroll}
         style={{ flex: 1 }}
@@ -546,19 +524,6 @@ const styles = StyleSheet.create({
   ghostBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, backgroundColor: LAVENDER },
   members: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: E.card, borderBottomWidth: 1, borderBottomColor: E.line },
   memberChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 3, paddingRight: 10, paddingVertical: 3, borderRadius: Radius.full, backgroundColor: LAVENDER_BG },
-  pinned: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginHorizontal: 20,
-    marginTop: 14,
-    padding: 12,
-    borderRadius: 18,
-    backgroundColor: E.violetSoft,
-    borderWidth: 1,
-    borderColor: 'rgba(123, 77, 255, 0.18)',
-  },
-  pinIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: E.violet, alignItems: 'center', justifyContent: 'center' },
   feed: { padding: 20, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' },
   quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 20, paddingBottom: 8 },
   quickChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.card, borderWidth: 1, borderColor: E.line },
