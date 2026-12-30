@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { cityEvents, type FeedEvent } from '@/components/discover/data';
 import { CITY_CENTER, eventGeo, fuzzedCenter } from '@/components/discover/geo';
@@ -134,11 +134,41 @@ function barColor(v: number) {
   return E.ground;
 }
 
+/** RN Web passes `dataSet` through as data-* attributes; the chart's motion lives in global.css. */
+const ds = (data: Record<string, string>) => ({ dataSet: data }) as object;
+
+/** True once the element has scrolled into view (web); always true on native. */
+function useInView<T>() {
+  const ref = useRef<T>(null);
+  const [inView, setInView] = useState(Platform.OS !== 'web');
+  useEffect(() => {
+    const node = ref.current as unknown as Element | null;
+    if (Platform.OS !== 'web' || !node || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+  return [ref, inView] as const;
+}
+
 function PeakHours() {
   const t = useT();
   const [hover, setHover] = useState<string | null>(null);
   const [city] = useCity();
+  const [plotRef, inView] = useInView<ComponentRef<typeof View>>();
   const shown = HOURS.find((d) => d.h === hover);
+  const label = shown ? `${shown.v} drops at ${shown.h}:00` : '19:00 – 23:30';
 
   return (
     <View style={styles.chartCard}>
@@ -151,15 +181,23 @@ function PeakHours() {
             Typical Friday in {city} · illustrative
           </Txt>
         </View>
-        <Txt variant="label" color={E.coralInk}>
-          {shown ? `${shown.v} drops at ${shown.h}:00` : '19:00 – 23:30'}
-        </Txt>
+        {/* Re-keyed per label, so each change fades in fresh. */}
+        <View key={label} {...ds({ peak: 'label' })}>
+          <Txt variant="label" color={E.coralInk}>
+            {label}
+          </Txt>
+        </View>
       </View>
 
-      <View style={styles.plot} accessibilityLabel={t('Bar chart of spontaneous drops per hour, peaking at 22:00')}>
+      <View
+        ref={plotRef}
+        style={styles.plot}
+        accessibilityLabel={t('Bar chart of spontaneous drops per hour, peaking at 22:00')}
+        {...ds({ peak: 'plot', peakin: String(inView), peakhover: String(!!hover) })}>
         {HOURS.map((d) => {
           const active = hover === d.h;
           const color = barColor(d.v);
+          const pct = (d.v / MAX) * 100;
           return (
             <Pressable
               key={d.h}
@@ -170,24 +208,33 @@ function PeakHours() {
               <View
                 style={[
                   styles.bar,
-                  {
-                    height: `${(d.v / MAX) * 100}%`,
-                    backgroundColor: color,
-                    opacity: hover && !active ? 0.5 : 1,
-                  },
+                  { height: `${pct}%`, backgroundColor: color },
                   color === E.lime && { boxShadow: Glow.lime },
                 ]}
+                {...ds({ peak: 'bar', active: String(active), top: String(d.v === MAX) })}
               />
+              <View
+                pointerEvents="none"
+                // Web fades it in via CSS; native just shows / hides it.
+                style={[styles.bubble, { bottom: `${pct}%` }, Platform.OS !== 'web' && { opacity: active ? 1 : 0 }]}
+                {...ds({ peak: 'bubble', active: String(active) })}>
+                <Txt variant="label" color="#fff" style={{ fontFamily: Font.bodyHeavy }}>
+                  {d.v}
+                </Txt>
+              </View>
             </Pressable>
           );
         })}
       </View>
       <View style={styles.axis}>
-        {HOURS.map((d) => (
-          <Txt key={d.h} variant="label" color={E.inkFaint} style={styles.tick}>
-            {AXIS.has(d.h) ? `${d.h}:00` : ''}
-          </Txt>
-        ))}
+        {HOURS.map((d) => {
+          const active = hover === d.h;
+          return (
+            <Txt key={d.h} variant="label" color={active ? E.coralInk : E.inkFaint} style={styles.tick}>
+              {AXIS.has(d.h) || active ? `${d.h}:00` : ''}
+            </Txt>
+          );
+        })}
       </View>
     </View>
   );
@@ -272,9 +319,19 @@ const styles = StyleSheet.create({
     backgroundColor: E.card,
   },
   chartHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
-  plot: { height: 72, flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { width: '100%', borderRadius: 4 },
+  // Top margin leaves room for the value bubble over the tallest bar.
+  plot: { height: 72, marginTop: 14, flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
+  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end', cursor: 'pointer' },
+  bar: { width: '100%', borderRadius: 6 },
+  bubble: {
+    position: 'absolute',
+    alignSelf: 'center',
+    marginBottom: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
+    backgroundColor: E.coralFill,
+  },
   axis: { flexDirection: 'row', gap: 6 },
   tick: { flex: 1 },
   social: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
