@@ -179,8 +179,12 @@ export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now
       {...fx('card', { fxtone: 'flat' })}
       style={(s) => [styles.card, (s as { hovered?: boolean }).hovered && { backgroundColor: E.hover }]}>
       <View style={styles.thumb}>
-        <RouteSketch challenge={c} width={92} height={92} stroke={1.6} />
-        {!c.runs.length && <Ionicons name="map-outline" size={22} color={E.inkFaint} style={{ position: 'absolute' }} />}
+        <RouteSketch challenge={c} width={92} height={92} stroke={1.6} variant="map" />
+        {!c.runs.length && (
+          <View style={styles.thumbEmpty}>
+            <Ionicons name="footsteps-outline" size={18} color={E.inkMuted} />
+          </View>
+        )}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
         <View style={styles.chips}>
@@ -294,11 +298,23 @@ const styles = StyleSheet.create({
   thumb: {
     width: 92,
     height: 92,
-    borderRadius: 18,
+    borderRadius: 20,
     backgroundColor: E.lavenderBg,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: E.line,
+  },
+  thumbEmpty: {
+    position: 'absolute',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: E.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: Glow.card,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tug: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 },
