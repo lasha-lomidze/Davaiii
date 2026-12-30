@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -8,7 +7,7 @@ import { BrandHeader } from '@/components/brand-header';
 import { lastTime, ME, preview, roomForRequest, useRooms } from '@/components/chat/data';
 import { decide, type JoinRequest, REQUESTS, sendMessage, useInbox } from '@/components/inbox/data';
 import { Avatar, AvatarStack, Txt } from '@/components/landing/ui';
-import { E, Font, Glow, Radius, Raw } from '@/constants/electric';
+import { E, Font, Radius } from '@/constants/electric';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { Pressable, TextInput } from '@/i18n/ui';
 
@@ -71,37 +70,31 @@ export function InboxScreen() {
       <BrandHeader />
 
       <View style={styles.page}>
-        <LinearGradient colors={[Raw.coral, Raw.coralFill]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
-          <View style={styles.bannerIcon}>
-            <Ionicons name="flash" size={20} color={E.onLime} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt variant="md" color="#fff" style={{ fontFamily: Font.displayBold }}>
-              Incoming Vibes
-            </Txt>
-            <Txt variant="caption" color="rgba(255,255,255,0.9)">
-              {pending.length
-                ? `${pending.length} eager soul${pending.length === 1 ? '' : 's'} want${pending.length === 1 ? 's' : ''} to sync up with you`
-                : 'All caught up — no one waiting on you'}
-            </Txt>
-          </View>
-        </LinearGradient>
+        <View style={{ gap: 2 }}>
+          <Txt variant="lg">Incoming Vibes</Txt>
+          <Txt variant="caption" color={E.inkMuted}>
+            {pending.length
+              ? `${pending.length} eager soul${pending.length === 1 ? '' : 's'} want${pending.length === 1 ? 's' : ''} to sync up with you`
+              : 'All caught up — no one waiting on you'}
+          </Txt>
+        </View>
 
         <View style={styles.tabs}>
           {tabs.map((t) => {
             const on = tab === t.key;
             return (
-              <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
-                <Txt variant="caption" color={on ? E.coralInk : E.inkMuted} style={styles.tabLabel} numberOfLines={2}>
-                  {t.label}
-                </Txt>
-                {t.count !== undefined && t.count > 0 && (
-                  <View style={[styles.tabCount, on && { backgroundColor: E.coralFill }]}>
-                    <Txt variant="caption" color={on ? '#fff' : E.inkMuted} style={styles.tabCountText}>
+              <Pressable key={t.key} onPress={() => setTab(t.key)} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                <View style={styles.inline}>
+                  <Txt variant="bodySm" color={on ? E.ink : E.inkFaint} style={{ fontFamily: on ? Font.bodyBold : Font.bodySemi }} numberOfLines={1}>
+                    {t.label}
+                  </Txt>
+                  {t.count !== undefined && t.count > 0 && (
+                    <Txt variant="caption" color={on ? E.coralInk : E.inkFaint} style={{ fontFamily: Font.bodyBold }}>
                       {t.count}
                     </Txt>
-                  </View>
-                )}
+                  )}
+                </View>
+                <View style={[styles.tabLine, on && { backgroundColor: E.ink }]} />
               </Pressable>
             );
           })}
@@ -347,6 +340,7 @@ export function RequestCard({
   replying,
   onReply,
   onAccepted,
+  detailed,
 }: {
   r: JoinRequest;
   sent: string[];
@@ -354,88 +348,126 @@ export function RequestCard({
   onReply: () => void;
   /** Called right after Accept, e.g. to open the group chat. */
   onAccepted?: () => void;
+  /** Desktop: adds spots, attendance and profile tags. */
+  detailed?: boolean;
 }) {
   const first = r.name.split(' ')[0];
 
   return (
     <View style={styles.card}>
-      <View style={styles.forRow}>
-        <View style={styles.forTag}>
-          <Ionicons name="calendar" size={11} color={E.violetInk} />
-          <Txt variant="caption" color={E.violetInk} style={styles.smallBold} numberOfLines={1}>
-            For: {r.event}
-          </Txt>
-        </View>
-        <View style={styles.spots}>
-          <View style={styles.spotsDot} />
-          <Txt variant="caption" color={E.limeInk} style={styles.smallBold}>
-            {r.spotsOpen} spots open
-          </Txt>
-        </View>
-      </View>
+      {detailed ? (
+        <>
+          <View style={styles.forRowWide}>
+            <View style={styles.forTag}>
+              <Ionicons name="calendar" size={11} color={E.violetInk} />
+              <Txt variant="caption" color={E.violetInk} style={styles.smallBold} numberOfLines={1}>
+                For: {r.event}
+              </Txt>
+            </View>
+            <View style={styles.spots}>
+              <View style={styles.spotsDot} />
+              <Txt variant="caption" color={E.limeInk} style={styles.smallBold}>
+                {r.spotsOpen} spots open
+              </Txt>
+            </View>
+          </View>
 
-      <View style={styles.person}>
-        <View>
-          <Avatar name={r.name} size={48} ring={E.card} />
-          <View style={styles.online} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Txt variant="md" style={{ fontFamily: Font.displayBold, fontSize: 17, lineHeight: 22 }} numberOfLines={1}>
-            {r.name}
+          <View style={styles.personWide}>
+            <View>
+              <Avatar name={r.name} size={48} ring={E.card} />
+              <View style={styles.online} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Txt variant="md" style={{ fontFamily: Font.displayBold, fontSize: 17, lineHeight: 22 }} numberOfLines={1}>
+                {r.name}
+              </Txt>
+              <View style={styles.inline}>
+                <Ionicons name="star" size={12} color="#F5A524" />
+                <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+                  {r.rating.toFixed(1)}
+                </Txt>
+                <Txt variant="caption" color={E.inkFaint}>
+                  ({r.attended} attended)
+                </Txt>
+              </View>
+              {r.frequentHost ? (
+                <View style={styles.inline}>
+                  <Ionicons name="ribbon" size={12} color={E.coralFill} />
+                  <Txt variant="caption" color={E.coralInk} style={{ fontFamily: Font.bodyBold }}>
+                    Frequent Host
+                  </Txt>
+                </View>
+              ) : r.mutual ? (
+                <View style={styles.inline}>
+                  <Ionicons name="people" size={12} color={E.violet} />
+                  <Txt variant="caption" color={E.violetInk} style={{ fontFamily: Font.bodyBold }}>
+                    {r.mutual} mutual davai{r.mutual === 1 ? '' : 's'}
+                  </Txt>
+                </View>
+              ) : null}
+            </View>
+            <Txt variant="caption" color={E.inkFaint}>
+              {r.ago}
+            </Txt>
+          </View>
+
+          <View style={styles.quote}>
+            <Ionicons name="chatbubble-ellipses" size={14} color={E.inkFaint} style={{ marginTop: 2 }} />
+            <Txt variant="bodySm" color={E.ink} style={{ flex: 1, lineHeight: 20 }}>
+              {r.message}
+            </Txt>
+          </View>
+
+          <View style={styles.tags}>
+            {r.tags.map((t) => (
+              <View
+                key={t.label}
+                style={[
+                  styles.tag,
+                  t.tone === 'lime' && { backgroundColor: E.limeSoft },
+                  t.tone === 'violet' && { backgroundColor: E.violetSoft },
+                ]}>
+                <Ionicons name={t.icon} size={11} color={t.tone === 'lime' ? E.limeInk : t.tone === 'violet' ? E.violetInk : E.inkMuted} />
+                <Txt variant="caption" style={styles.smallBold}>
+                  {t.label}
+                </Txt>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={styles.person}>
+            <Avatar name={r.name} size={42} />
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }} numberOfLines={1}>
+                {r.name}
+              </Txt>
+              <Txt variant="caption" color={E.inkMuted} numberOfLines={1}>
+                ★ {r.rating.toFixed(1)}
+                {r.frequentHost ? ' · Frequent Host' : r.mutual ? ` · ${r.mutual} mutual davai${r.mutual === 1 ? '' : 's'}` : ''}
+              </Txt>
+            </View>
+            <Txt variant="caption" color={E.inkFaint}>
+              {r.ago}
+            </Txt>
+          </View>
+
+          <Txt variant="bodySm" color={E.ink} style={{ lineHeight: 21 }}>
+            {r.message}
           </Txt>
-          <View style={styles.inline}>
-            <Ionicons name="star" size={12} color="#F5A524" />
-            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-              {r.rating.toFixed(1)}
+
+          <View style={styles.forRow}>
+            <Ionicons name="calendar-outline" size={13} color={E.inkMuted} />
+            <Txt variant="caption" color={E.inkMuted} style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>
+              {r.event}
             </Txt>
             <Txt variant="caption" color={E.inkFaint}>
-              ({r.attended} attended)
+              {r.spotsOpen} spots open
             </Txt>
           </View>
-          {r.frequentHost ? (
-            <View style={styles.inline}>
-              <Ionicons name="ribbon" size={12} color={E.coralFill} />
-              <Txt variant="caption" color={E.coralInk} style={{ fontFamily: Font.bodyBold }}>
-                Frequent Host
-              </Txt>
-            </View>
-          ) : r.mutual ? (
-            <View style={styles.inline}>
-              <Ionicons name="people" size={12} color={E.violet} />
-              <Txt variant="caption" color={E.violetInk} style={{ fontFamily: Font.bodyBold }}>
-                {r.mutual} mutual davai{r.mutual === 1 ? '' : 's'}
-              </Txt>
-            </View>
-          ) : null}
-        </View>
-        <Txt variant="caption" color={E.inkFaint}>
-          {r.ago}
-        </Txt>
-      </View>
-
-      <View style={styles.quote}>
-        <Ionicons name="chatbubble-ellipses" size={14} color={E.inkFaint} style={{ marginTop: 2 }} />
-        <Txt variant="bodySm" color={E.ink} style={{ flex: 1, lineHeight: 20 }}>
-          {r.message}
-        </Txt>
-      </View>
-
-      <View style={styles.tags}>
-        {r.tags.map((t) => (
-          <View
-            key={t.label}
-            style={[
-              styles.tag,
-              t.tone === 'lime' && { backgroundColor: E.limeSoft },
-              t.tone === 'violet' && { backgroundColor: E.violetSoft },
-            ]}>
-            <Ionicons name={t.icon} size={11} color={t.tone === 'lime' ? E.limeInk : t.tone === 'violet' ? E.violetInk : E.inkMuted} />
-            <Txt variant="caption" style={styles.smallBold}>
-              {t.label}
-            </Txt>
-          </View>
-        ))}
-      </View>
+        </>
+      )}
 
       {sent.length > 0 && (
         <View style={styles.inline}>
@@ -459,9 +491,6 @@ export function RequestCard({
           <Ionicons name={replying ? 'chatbubble' : 'chatbubble-outline'} size={17} color={replying ? E.coralFill : E.ink} />
         </Pressable>
         <Pressable onPress={() => { decide(r.id, 'accepted'); onAccepted?.(); }} style={styles.accept} accessibilityRole="button" accessibilityLabel="Accept into Davai">
-          <View style={styles.acceptIcon}>
-            <Ionicons name="checkmark" size={13} color={E.coralFill} />
-          </View>
           <Txt variant="caption" color="#fff" style={[styles.actionText, { flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
             Accept into Davai
           </Txt>
@@ -487,28 +516,25 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: LAVENDER_BG },
   content: { paddingTop: 12, gap: 14 },
   page: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, gap: 14 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, boxShadow: Glow.coral },
-  bannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: E.lime, alignItems: 'center', justifyContent: 'center' },
-  tabs: { flexDirection: 'row', padding: 5, borderRadius: 22, backgroundColor: LAVENDER, gap: 4 },
-  // Sized by label, so a long one gets more room than a short one.
-  tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4, minHeight: 46, borderRadius: 18 },
-  tabLabel: { fontFamily: Font.bodyBold, textAlign: 'center', flexShrink: 1 },
-  tabOn: { backgroundColor: E.card, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.08)' },
-  tabCount: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: E.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  tabs: { flexDirection: 'row', gap: 22, borderBottomWidth: 1, borderBottomColor: E.line },
+  tab: { gap: 8, paddingTop: 2 },
+  tabLine: { height: 2, borderRadius: 1, marginBottom: -1, backgroundColor: 'transparent' },
   tabCountText: { fontFamily: Font.bodyBold, fontSize: 10, lineHeight: 13 },
 
-  card: { backgroundColor: E.card, borderRadius: 24, padding: 12, gap: 12, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card },
-  forRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  card: { backgroundColor: E.card, borderRadius: 22, padding: 16, gap: 12, borderWidth: 1, borderColor: E.line },
+  forRowWide: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  personWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   forTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, backgroundColor: E.violetSoft, flexShrink: 1 },
   spots: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: E.limeSoft },
   spotsDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: E.limeInk },
   smallBold: { fontFamily: Font.bodyBold, fontSize: 11 },
-  person: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   online: { position: 'absolute', right: 0, bottom: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: E.card },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   quote: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: 16, backgroundColor: LAVENDER_BG, borderLeftWidth: 3, borderLeftColor: E.coral },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: Radius.full, backgroundColor: E.inkTint },
+  forRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   bubble: { alignSelf: 'flex-end', maxWidth: '85%', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderBottomRightRadius: 4, backgroundColor: E.violet },
   reply: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, paddingRight: 5, height: 44, borderRadius: Radius.full, backgroundColor: LAVENDER_BG, borderWidth: 1, borderColor: E.line },
   replyInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 14, color: E.ink, outlineStyle: 'none' } as object,
@@ -529,9 +555,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: Radius.full,
     backgroundColor: E.coralFill,
-    boxShadow: '0px 6px 14px -4px rgba(219, 52, 23, 0.55)',
   },
-  acceptIcon: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   composer: {
     marginHorizontal: 12,
     padding: 10,

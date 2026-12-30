@@ -23,7 +23,6 @@ import { searchable } from '@/i18n/translate';
 type Tab = 'davais' | 'people' | 'categories';
 
 /** Soft lavender tones of the mobile Discover design. */
-const LAVENDER = E.lavender;
 const LAVENDER_BG = E.lavenderBg;
 
 const SORT_LABEL: Record<Sort, string> = {
@@ -86,11 +85,11 @@ export function MobileDiscover({
   }, [events]);
 
   const chips: { key: string; label: string; icon?: IconName; on: boolean; toggle: () => void }[] = [
-    { key: 'now', label: 'Happening Now', icon: 'flash', on: when === 'now', toggle: () => onWhen(when === 'now' ? 'all' : 'now') },
-    { key: 'tonight', label: 'Tonight', icon: 'moon', on: when === 'tonight', toggle: () => onWhen(when === 'tonight' ? 'all' : 'tonight') },
-    { key: 'weekend', label: 'This Weekend', icon: 'calendar', on: when === 'weekend', toggle: () => onWhen(when === 'weekend' ? 'all' : 'weekend') },
-    { key: 'free', label: 'Free', icon: 'pricetag', on: filters.free, toggle: () => onFilters({ ...filters, free: !filters.free }) },
-    { key: 'instant', label: 'Instant join', icon: 'checkmark-done', on: filters.instant, toggle: () => onFilters({ ...filters, instant: !filters.instant }) },
+    { key: 'now', label: 'Live now', on: when === 'now', toggle: () => onWhen(when === 'now' ? 'all' : 'now') },
+    { key: 'tonight', label: 'Tonight', on: when === 'tonight', toggle: () => onWhen(when === 'tonight' ? 'all' : 'tonight') },
+    { key: 'weekend', label: 'This Weekend', on: when === 'weekend', toggle: () => onWhen(when === 'weekend' ? 'all' : 'weekend') },
+    { key: 'free', label: 'Free', on: filters.free, toggle: () => onFilters({ ...filters, free: !filters.free }) },
+    { key: 'instant', label: 'Instant join', on: filters.instant, toggle: () => onFilters({ ...filters, instant: !filters.instant }) },
   ];
 
   const pickVibe = (v: VibeKey) => {
@@ -98,57 +97,69 @@ export function MobileDiscover({
     setTab('davais');
   };
 
-  // On small phones the result count gets its own line above sort and filters.
-  const { width } = useWindowDimensions();
-
-  const tabs: { key: Tab; label: string; count: number }[] = [
-    { key: 'davais', label: 'Davais', count: results.length },
-    { key: 'people', label: 'People', count: people.length },
-    { key: 'categories', label: 'Categories', count: VIBES.length },
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'davais', label: 'Davais' },
+    { key: 'people', label: 'People' },
+    { key: 'categories', label: 'Categories' },
   ];
 
   const topSection = (
     <View style={styles.top}>
       <BrandHeader />
-      <View style={styles.search}>
-        <Ionicons name="search" size={22} color={E.ink} />
-        <TextInput
-          value={query}
-          onChangeText={onQuery}
-          placeholder={`Search ${city}…`}
-          placeholderTextColor={E.inkFaint}
-          style={styles.searchInput}
-          returnKeyType="search"
-        />
-        {query.length > 0 && (
-          <Pressable onPress={() => onQuery('')} accessibilityLabel="Clear search" hitSlop={8} style={styles.clearBtn}>
-            <Ionicons name="close" size={16} color={E.inkMuted} />
+      <View style={styles.searchRow}>
+        <View style={styles.search}>
+          <Ionicons name="search" size={18} color={E.inkMuted} />
+          <TextInput
+            value={query}
+            onChangeText={onQuery}
+            placeholder={`Search ${city}…`}
+            placeholderTextColor={E.inkFaint}
+            style={styles.searchInput}
+            returnKeyType="search"
+          />
+          {query.length > 0 && (
+            <Pressable onPress={() => onQuery('')} accessibilityLabel="Clear search" hitSlop={8} style={styles.clearBtn}>
+              <Ionicons name="close" size={14} color={E.inkMuted} />
+            </Pressable>
+          )}
+        </View>
+        {tab === 'davais' && (
+          <Pressable
+            onPress={() => setShowFilters((v) => !v)}
+            style={[styles.filterBtn, showFilters && styles.filterBtnOn]}
+            accessibilityLabel="Filters"
+            accessibilityState={{ expanded: showFilters }}>
+            <Ionicons name="options-outline" size={18} color={showFilters ? '#fff' : E.ink} />
+            {filterCount > 0 && (
+              <View style={styles.filterBadge}>
+                <Txt variant="caption" color="#fff" style={{ fontFamily: Font.bodyBold, fontSize: 10, lineHeight: 12 }}>
+                  {filterCount}
+                </Txt>
+              </View>
+            )}
           </Pressable>
         )}
       </View>
+
       <View style={styles.tabs}>
         {tabs.map((t) => {
           const on = tab === t.key;
           return (
-            <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
-              <Txt variant="bodySm" color={on ? E.coralInk : E.inkMuted} numberOfLines={1} style={{ fontFamily: Font.bodyBold, flexShrink: 1 }}>
+            <Pressable key={t.key} onPress={() => setTab(t.key)} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+              <Txt variant="bodySm" color={on ? E.ink : E.inkFaint} numberOfLines={1} style={{ fontFamily: on ? Font.bodyBold : Font.bodySemi }}>
                 {t.label}
               </Txt>
-              {t.key !== 'categories' && (
-                <Txt variant="bodySm" color={E.inkFaint}>
-                  ({t.count})
-                </Txt>
-              )}
+              <View style={[styles.tabLine, on && styles.tabLineOn]} />
             </Pressable>
           );
         })}
       </View>
+
       {tab === 'davais' && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {chips.map((c) => (
-            <Pressable key={c.key} onPress={c.toggle} style={[styles.chip, c.on && styles.chipOn]}>
-              {c.icon && <Ionicons name={c.icon} size={16} color={c.on ? '#fff' : E.coralInk} />}
-              <Txt variant="bodySm" color={c.on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
+            <Pressable key={c.key} onPress={c.toggle} style={[styles.chip, c.on && styles.chipOn]} accessibilityState={{ selected: c.on }}>
+              <Txt variant="caption" color={c.on ? '#fff' : E.ink} style={{ fontFamily: Font.bodyBold }}>
                 {c.label}
               </Txt>
             </Pressable>
@@ -160,33 +171,18 @@ export function MobileDiscover({
 
   const resultsBar = (
     <>
+      {showFilters && <Filters value={filters} onChange={onFilters} />}
       <View style={styles.resultsRow}>
-        <View style={[styles.resultsLeft, width < 400 && { flexBasis: '100%' }]}>
-          <View style={styles.liveDot} />
-          <Txt variant="caption" color={E.inkMuted} numberOfLines={2} style={{ flexShrink: 1 }}>
-            Showing{' '}
-            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
-              {results.length} Davai{results.length === 1 ? '' : 's'}
-            </Txt>{' '}
-            in {city}
-          </Txt>
-        </View>
-        <Pressable onPress={onCycleSort} style={styles.sort} hitSlop={6}>
-          <Ionicons name="flame" size={14} color={E.coralFill} />
-          <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+        <Txt variant="caption" color={E.inkMuted}>
+          {results.length} Davai{results.length === 1 ? '' : 's'}
+        </Txt>
+        <Pressable onPress={onCycleSort} style={styles.sort} hitSlop={8} accessibilityLabel="Change sort">
+          <Txt variant="caption" color={E.ink} style={{ fontFamily: Font.bodyBold }}>
             {SORT_LABEL[sort]}
           </Txt>
-          <Ionicons name="chevron-down" size={14} color={E.ink} />
-        </Pressable>
-        <Pressable
-          onPress={() => setShowFilters((s) => !s)}
-          style={[styles.filterBtn, showFilters && styles.filterBtnOn]}
-          accessibilityLabel="Filters">
-          <Ionicons name="options-outline" size={20} color={showFilters ? '#fff' : E.ink} />
-          {filterCount > 0 && !showFilters && <View style={styles.filterDot} />}
+          <Ionicons name="swap-vertical" size={13} color={E.inkMuted} />
         </Pressable>
       </View>
-      {showFilters && <Filters value={filters} onChange={onFilters} />}
     </>
   );
 
@@ -504,91 +500,58 @@ export function MobileEventCard({ e, preview }: { e: FeedEvent; preview?: boolea
     toggleSaved();
   };
 
-  // One status badge, most pressing first: live, last spots, instant join, starting soon, else the vibe.
+  // At most one badge on the photo, and only when it matters: live, last spots or starting soon.
   const tag = live
-    ? { label: 'ACTIVE NOW', bg: E.lime, fg: E.onLime, icon: 'radio-button-on' as IconName }
+    ? { label: 'Live now', bg: E.lime, fg: E.onLime }
     : urgent
-      ? { label: `${e.spotsLeft} spot${e.spotsLeft === 1 ? '' : 's'} left!`, bg: E.coralFill, fg: '#fff', icon: 'flame' as IconName }
-      : e.instant
-        ? { label: 'INSTANT JOIN', bg: E.violet, fg: '#fff', icon: 'flash' as IconName }
-        : soon
-          ? { label: 'STARTING SOON', bg: E.lime, fg: E.onLime, icon: 'flash' as IconName }
-          : { label: vibeLabel(e.vibe), bg: 'rgba(255,255,255,0.92)', fg: E.onLime, icon: undefined };
-  const capacity = e.goingCount + e.spotsLeft;
+      ? { label: `${e.spotsLeft} spot${e.spotsLeft === 1 ? '' : 's'} left`, bg: E.coralFill, fg: '#fff' }
+      : soon
+        ? { label: 'Starting soon', bg: '#fff', fg: E.onLime }
+        : null;
+  const price = e.free ? 'Free' : (e.price ?? 'Paid');
 
   return (
     <Pressable onPress={open} style={styles.card} accessibilityRole="link" accessibilityLabel={e.title}>
       <View style={styles.media}>
         <Image source={e.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-        <View style={styles.mediaTop}>
+        {tag && (
           <View style={[styles.tag, { backgroundColor: tag.bg }]}>
-            {tag.icon && <Ionicons name={tag.icon} size={10} color={tag.fg} />}
+            {live && <View style={[styles.tagDot, { backgroundColor: tag.fg }]} />}
             <Txt variant="caption" color={tag.fg} style={styles.tagText}>
               {tag.label}
             </Txt>
           </View>
-          <View style={[styles.tag, { backgroundColor: 'rgba(13,14,21,0.6)' }]}>
-            <Ionicons name="people" size={11} color="#fff" />
-            <Txt variant="caption" color="#fff" style={styles.tagText}>
-              {e.goingCount} / {capacity} going
-            </Txt>
-          </View>
-        </View>
-        <View style={styles.mediaBottom}>
-          <View style={[styles.tag, { backgroundColor: 'rgba(13,14,21,0.7)' }]}>
-            <Ionicons name="time-outline" size={11} color="#fff" />
-            <Txt variant="caption" color="#fff" style={styles.tagText}>
-              {e.time}
-            </Txt>
-          </View>
-          <View style={[styles.tag, { backgroundColor: e.free ? E.lime : '#fff' }]}>
-            <Txt variant="caption" color={E.onLime} style={styles.tagText}>
-              {e.free ? 'FREE' : `${e.price ?? 'Paid'} contribution`}
-            </Txt>
-          </View>
-        </View>
+        )}
+        <Pressable
+          onPress={onSave}
+          hitSlop={8}
+          accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
+          style={[styles.saveBtn, saved && { backgroundColor: E.lime }]}>
+          <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={15} color={E.onLime} />
+        </Pressable>
       </View>
 
       <View style={styles.cardBody}>
-        <View style={styles.titleRow}>
-          <Txt variant="bodySm" numberOfLines={2} style={styles.title}>
-            {e.title}
-          </Txt>
-          <Pressable onPress={onSave} hitSlop={8} accessibilityLabel={saved ? 'Remove from saved' : 'Save'} style={[styles.saveBtn, saved && { backgroundColor: E.lime }]}>
-            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={15} color={saved ? E.onLime : E.ink} />
-          </Pressable>
-        </View>
-        <View style={styles.inline}>
-          <Ionicons name="location" size={12} color={E.coralFill} />
-          <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {e.place} · {e.hood}
-          </Txt>
-          <Txt variant="caption" color={E.inkFaint} numberOfLines={1} style={{ flexShrink: 2 }}>
-            · {vibeLabel(e.vibe)}
-          </Txt>
-        </View>
+        <Txt variant="bodySm" numberOfLines={2} style={styles.title}>
+          {e.title}
+        </Txt>
+        <Txt variant="caption" color={E.inkMuted} numberOfLines={1}>
+          {e.time} · {e.hood} · {price}
+        </Txt>
 
         <View style={styles.cardFoot}>
-          <Avatar name={e.host} size={26} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={styles.inline}>
-              <Txt variant="caption" style={{ fontFamily: Font.bodyBold, flexShrink: 1 }} numberOfLines={1}>
-                {e.host}
-              </Txt>
-              {e.superhost && <Ionicons name="checkmark-circle" size={12} color={E.violet} />}
-            </View>
-            <View style={styles.inline}>
-              <Ionicons name="star" size={11} color="#F5A524" />
-              <Txt variant="caption" style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
-                {e.rating.toFixed(1)}
-              </Txt>
-              <Txt variant="caption" color={E.inkFaint} style={{ fontSize: 11 }}>
-                ({e.reviews} reviews)
-              </Txt>
-            </View>
-          </View>
+          <Avatar name={e.host} size={24} />
+          <Txt variant="caption" color={E.inkMuted} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+            <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>
+              {e.host}
+            </Txt>
+            {'  '}★ {e.rating.toFixed(1)}
+          </Txt>
+          <Txt variant="caption" color={E.inkFaint}>
+            {e.goingCount} going
+          </Txt>
           <Pressable onPress={onJoin} style={[styles.joinBtn, join !== 'idle' && styles.joinBtnDone]} accessibilityRole="button">
-            {join !== 'idle' && <Ionicons name={join === 'joined' ? 'checkmark' : 'hourglass-outline'} size={13} color={E.onLime} />}
+            {join !== 'idle' && <Ionicons name={join === 'joined' ? 'checkmark' : 'hourglass-outline'} size={12} color={E.onLime} />}
             <Txt variant="caption" color={join === 'idle' ? '#fff' : E.onLime} style={{ fontFamily: Font.bodyBold }}>
               {isMine ? 'Manage' : join === 'joined' ? 'You’re in' : join === 'requested' ? 'Requested' : 'I’m in'}
             </Txt>
@@ -601,39 +564,39 @@ export function MobileEventCard({ e, preview }: { e: FeedEvent; preview?: boolea
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: LAVENDER_BG },
-  top: { paddingTop: 12, paddingBottom: 4, gap: 14 },
+  top: { paddingTop: 12, gap: 14 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16 },
   search: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    height: 58,
-    marginHorizontal: 16,
-    paddingLeft: 20,
-    paddingRight: 10,
+    gap: 8,
+    height: 46,
+    paddingLeft: 16,
+    paddingRight: 8,
     borderRadius: Radius.full,
     backgroundColor: E.card,
-    boxShadow: '0px 4px 16px rgba(13, 14, 21, 0.06)',
+    borderWidth: 1,
+    borderColor: E.line,
   },
-  searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 17, color: E.ink, outlineStyle: 'none' } as object,
-  clearBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
-  tabs: { flexDirection: 'row', marginHorizontal: 16, padding: 6, borderRadius: 24, backgroundColor: LAVENDER, gap: 4 },
-  // Sized by label, so a long one gets more room than a short one.
-  tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 11, borderRadius: 20 },
-  tabOn: { backgroundColor: E.card, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.08)' },
-  chips: { gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
+  searchInput: { flex: 1, height: '100%', fontFamily: Font.body, fontSize: 15, color: E.ink, outlineStyle: 'none' } as object,
+  clearBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: E.inkTint, alignItems: 'center', justifyContent: 'center' },
+  tabs: { flexDirection: 'row', gap: 22, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: E.line },
+  tab: { alignItems: 'center', gap: 8, paddingTop: 2 },
+  tabLine: { height: 2, alignSelf: 'stretch', borderRadius: 1, backgroundColor: 'transparent', marginBottom: -1 },
+  tabLineOn: { backgroundColor: E.ink },
+  chips: { gap: 6, paddingHorizontal: 16 },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: E.line,
     backgroundColor: E.card,
-    boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.05)',
   },
-  chipOn: { backgroundColor: E.coralFill, boxShadow: '0px 6px 14px -4px rgba(219, 52, 23, 0.55)' },
+  chipOn: { backgroundColor: E.inkFill, borderColor: E.inkFill },
 
-  body: { paddingHorizontal: 16, paddingTop: 16, gap: 16 },
+  body: { paddingHorizontal: 16, paddingTop: 14, gap: 14 },
   mapFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 96 },
   mapChips: { position: 'absolute', top: 12, left: 0, right: 0, flexGrow: 0 },
   mapChip: { paddingHorizontal: 14, paddingVertical: 9, boxShadow: '0px 3px 10px rgba(13, 14, 21, 0.1)' },
@@ -663,41 +626,70 @@ const styles = StyleSheet.create({
   mapCardOn: { borderColor: E.inkFill },
   mapCardImg: { width: 84, height: '100%', borderRadius: 14, backgroundColor: E.media },
   miniJoin: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: E.coralFill },
-  filterBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: LAVENDER, alignItems: 'center', justifyContent: 'center' },
-  filterBtnOn: { backgroundColor: E.inkFill },
-  filterDot: { position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
-  resultsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  resultsLeft: { flexGrow: 1, flexShrink: 1, flexBasis: 110, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: E.coralFill },
-  sort: {
+  filterBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: E.card,
+    borderWidth: 1,
+    borderColor: E.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterBtnOn: { backgroundColor: E.inkFill, borderColor: E.inkFill },
+  filterBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    backgroundColor: E.coralFill,
+    borderWidth: 2,
+    borderColor: LAVENDER_BG,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resultsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  sort: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+
+  card: { backgroundColor: E.card, borderRadius: 22, borderWidth: 1, borderColor: E.line, overflow: 'hidden' },
+  media: { height: 168, backgroundColor: E.media },
+  tag: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: Radius.full,
-    backgroundColor: E.card,
-    boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.05)',
   },
-
-  card: { backgroundColor: E.card, borderRadius: 22, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card, overflow: 'hidden' },
-  media: { height: 170, backgroundColor: E.media },
-  mediaTop: { position: 'absolute', top: 10, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  mediaBottom: { position: 'absolute', bottom: 10, left: 10, right: 10, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.full },
+  tagDot: { width: 6, height: 6, borderRadius: 3 },
   tagText: { fontFamily: Font.bodyBold, fontSize: 11 },
-  cardBody: { padding: 14, gap: 8 },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  title: { flex: 1, fontFamily: Font.displayBold, fontSize: 16, lineHeight: 21 },
-  saveBtn: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: E.inkTint },
+  cardBody: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 4 },
+  title: { fontFamily: Font.displayBold, fontSize: 16, lineHeight: 21 },
+  saveBtn: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  cardFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   joinBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: Radius.full,
     backgroundColor: E.coralFill,
   },

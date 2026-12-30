@@ -460,7 +460,7 @@ function RequestPane({ id, sent, onAccepted }: { id: string; sent: string[]; onA
       <Txt variant="caption" color={E.inkFaint} style={{ fontFamily: Font.bodyHeavy, letterSpacing: 0.6, fontSize: 10 }}>
         JOIN REQUEST
       </Txt>
-      <RequestCard r={r} sent={sent} replying={replying} onReply={() => setReplying((v) => !v)} onAccepted={onAccepted} />
+      <RequestCard detailed r={r} sent={sent} replying={replying} onReply={() => setReplying((v) => !v)} onAccepted={onAccepted} />
       {replying && <Composer r={r} sent={sent} onClose={() => setReplying(false)} style={{ marginBottom: 0 }} />}
     </ScrollView>
   );

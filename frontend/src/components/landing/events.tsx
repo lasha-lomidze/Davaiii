@@ -64,6 +64,7 @@ function toDropIn(e: FeedEvent): DropIn {
 
 function DropInCard({ item }: { item: DropIn }) {
   const [saved, toggleSaved] = useSaved(item.id);
+  const { isMobile } = useBreakpoint();
   const open = () => router.push({ pathname: '/event/[id]', params: { id: item.id } });
   return (
     <Pressable
@@ -99,13 +100,15 @@ function DropInCard({ item }: { item: DropIn }) {
             <Ionicons name={saved ? 'heart' : 'heart-outline'} size={16} color={saved ? E.coralFill : E.ink} />
           </Pressable>
         </View>
-        <View style={styles.mediaBottom}>
-          <Chip label={item.hood} tone="glass" icon="location" />
-        </View>
+        {!isMobile && (
+          <View style={styles.mediaBottom}>
+            <Chip label={item.hood} tone="glass" icon="location" />
+          </View>
+        )}
       </View>
 
-      <View style={styles.body}>
-        <View style={styles.hostRow}>
+      <View style={[styles.body, isMobile && { gap: 6 }]}>
+        {!isMobile && <View style={styles.hostRow}>
           <Avatar name={item.host} size={26} />
           <Txt variant="caption" color={E.inkMuted}>
             Hosted by <Txt variant="caption" style={{ fontFamily: Font.bodyBold }}>{item.host}</Txt>
@@ -116,31 +119,38 @@ function DropInCard({ item }: { item: DropIn }) {
               {item.time}
             </Txt>
           </View>
-        </View>
+        </View>}
 
-        <Txt variant="md" numberOfLines={2} style={{ minHeight: 52 }}>
+        <Txt variant="md" numberOfLines={2} style={!isMobile && { minHeight: 52 }}>
           {item.title}
         </Txt>
+        {isMobile && (
+          <Txt variant="caption" color={E.inkMuted} numberOfLines={1}>
+            {item.time} · {item.hood}
+          </Txt>
+        )}
 
-        <View style={styles.vibes}>
+        {!isMobile && <View style={styles.vibes}>
           {item.vibes.map((v) => (
             <Chip key={v} label={v} tone="vibe" />
           ))}
-        </View>
+        </View>}
 
-        <View style={styles.going}>
+        {!isMobile && <View style={styles.going}>
           <AvatarStack names={item.going} size={24} />
           <Txt variant="caption" color={E.inkMuted}>
             +{item.goingCount} going
           </Txt>
-        </View>
+        </View>}
 
-        <View style={styles.footer}>
+        <View style={[styles.footer, isMobile && styles.footerPhone]}>
           <View style={styles.price}>
-            <Txt variant="label" color={E.inkFaint}>
-              {item.priceNote}
-            </Txt>
-            <Txt variant="lg">{item.price}</Txt>
+            {!isMobile && (
+              <Txt variant="label" color={E.inkFaint}>
+                {item.priceNote}
+              </Txt>
+            )}
+            <Txt variant={isMobile ? 'md' : 'lg'}>{item.price}</Txt>
           </View>
           <Button
             label={item.cta === 'primary' ? 'Drop in' : 'Request Spot'}
@@ -149,7 +159,7 @@ function DropInCard({ item }: { item: DropIn }) {
             icon="arrow-forward"
             onPress={open}
             {...({ dataSet: { fx: 'go' } } as object)}
-            style={styles.cta}
+            style={!isMobile && styles.cta}
           />
         </View>
       </View>
@@ -224,6 +234,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { paddingHorizontal: 8, paddingBottom: 8, gap: 14, flexGrow: 1 },
+  footerPhone: { paddingTop: 6, borderTopWidth: 0 },
   hostRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   time: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
   vibes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

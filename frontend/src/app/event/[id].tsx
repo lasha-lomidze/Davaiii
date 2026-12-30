@@ -162,7 +162,7 @@ function EventDetail({ e, justCreated }: { e: FeedEvent; justCreated: boolean })
 
         <View style={{ paddingHorizontal: gutter, gap: 16 }}>
           {justCreated && <CreatedBanner e={e} onShare={onShare} shareNote={shareNote} />}
-          <Hero e={e} height={260} />
+          <Hero e={e} height={240} compact />
           <TitleBlock e={e} details={details} compact />
 
           <Card style={styles.mCard}>
@@ -178,6 +178,11 @@ function EventDetail({ e, justCreated }: { e: FeedEvent; justCreated: boolean })
             </View>
             <CapacityBar taken={taken} total={details.capacity} />
             <GoingStrip e={e} joined={join === 'joined'} />
+            {!e.free && (
+              <Txt variant="caption" color={E.inkMuted}>
+                Pay at the door, card or cash.
+              </Txt>
+            )}
             {join !== 'idle' && (
               <Pressable onPress={onCancel}>
                 <Txt variant="caption" color={E.inkMuted} style={{ textDecorationLine: 'underline' }}>
@@ -188,22 +193,6 @@ function EventDetail({ e, justCreated }: { e: FeedEvent; justCreated: boolean })
           </Card>
 
           <HostCard e={e} details={details} compact />
-
-          <View style={[styles.priceNote, e.free && { backgroundColor: E.limeSoft }]}>
-            <Ionicons
-              name={e.free ? 'gift-outline' : 'card-outline'}
-              size={18}
-              color={e.free ? E.limeInk : E.coralInk}
-            />
-            <View style={{ flex: 1 }}>
-              <Txt variant="bodySm" style={{ fontFamily: Font.bodyBold }}>
-                {e.free ? 'Free Davai' : `${priceLabel(e)} per person`}
-              </Txt>
-              <Txt variant="caption" color={E.inkMuted}>
-                {e.free ? 'Community hosted, just show up on time.' : 'Pay at the door, card or cash.'}
-              </Txt>
-            </View>
-          </View>
 
           <RunOfShow details={details} />
           <GroundRules details={details} />
@@ -266,7 +255,7 @@ function Breadcrumb({ e }: { e: FeedEvent }) {
   );
 }
 
-function Hero({ e, height }: { e: FeedEvent; height: number }) {
+function Hero({ e, height, compact }: { e: FeedEvent; height: number; compact?: boolean }) {
   const live = e.startsIn <= 0;
   const soon = !live && e.startsIn <= 60;
   return (
@@ -284,16 +273,16 @@ function Hero({ e, height }: { e: FeedEvent; height: number }) {
         ) : (
           <Chip label={soon ? `Starts in ${e.startsIn} min` : e.time} tone={soon ? 'live' : 'ink'} icon="time" />
         )}
-        <Chip label={vibeLabel(e.vibe)} tone="glass" />
+        {!compact && <Chip label={vibeLabel(e.vibe)} tone="glass" />}
       </View>
-      <View style={styles.heroBottom}>
+      {!compact && <View style={styles.heroBottom}>
         <Txt variant="label" color={E.lime}>
           Meeting point
         </Txt>
         <Txt variant="md" color="#fff">
           {e.place}, {e.hood}
         </Txt>
-      </View>
+      </View>}
     </View>
   );
 }
@@ -309,12 +298,12 @@ function TitleBlock({
 }) {
   return (
     <View style={{ gap: 12 }}>
-      <View style={styles.tags}>
+      {!compact && <View style={styles.tags}>
         <Chip label={details.tagline} tone="coral" />
         <Chip label={e.hood} tone="soft" icon="location" />
         {e.instant && <Chip label="Instant join" tone="vibe" icon="flash" />}
         {e.superhost && <Chip label="Superhost" tone="live" />}
-      </View>
+      </View>}
       <Txt variant={compact ? 'xl' : 'hero'}>{e.title}</Txt>
       {!compact && (
         <Txt variant="bodyXl" color={E.inkMuted}>

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ChallengesCard } from '@/components/challenges/challenges-card';
 import type { FeedEvent } from '@/components/discover/data';
@@ -135,8 +135,8 @@ export function MobileProfile({
       style={styles.root}
       contentContainerStyle={{ paddingBottom: 32 + tabBarSpace }}
       showsVerticalScrollIndicator={false}>
-      {/* App bar */}
-      <View style={[styles.appBar, { paddingHorizontal: gutter }]}>
+      {/* App bar. The website already has its own navbar with the same controls. */}
+      {Platform.OS !== 'web' && <View style={[styles.appBar, { paddingHorizontal: gutter }]}>
         <Text style={[styles.logoText, narrow && { fontSize: 19 }]} maxFontSizeMultiplier={1}>
           Davaiii
         </Text>
@@ -147,7 +147,7 @@ export function MobileProfile({
             <ThemeToggle />
           </View>
         )}
-      </View>
+      </View>}
 
       {/* Cover */}
       <LinearGradient
@@ -213,21 +213,21 @@ export function MobileProfile({
               </View>
             ) : null}
           </View>
-          <Txt variant="bodySm" color={E.coralFill} style={{ fontFamily: Font.bodyBold }}>
+          <Txt variant="bodySm" color={E.inkMuted}>
             @{p.handle}
           </Txt>
         </View>
 
         {/* Bio */}
         {p.bio ? (
-          <View style={styles.bio}>
+          <View>
             <Txt raw={p.isMe} variant="bodySm" color={E.ink}>
               {p.bio}
             </Txt>
           </View>
         ) : (
           p.isMe && (
-            <Pressable onPress={onEdit} style={styles.bio}>
+            <Pressable onPress={onEdit}>
               <Txt variant="bodySm" color={E.violetInk} style={{ fontFamily: Font.bodyBold }}>
                 + Add a short bio so hosts know your vibe
               </Txt>
@@ -297,11 +297,12 @@ export function MobileProfile({
                 onPress={() => onTab(t.key)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                style={[styles.tab, on && styles.tabOn]}>
-                <Text style={[styles.tabText, narrow && { fontSize: 12 }, on && { color: E.coralFill }]} numberOfLines={1}>
+                style={styles.tab}>
+                <Text style={[styles.tabText, narrow && { fontSize: 12 }, on && { color: E.ink }]} numberOfLines={1}>
                   {t.label}
-                  {t.count !== undefined ? ` (${t.count})` : ''}
+                  {t.count ? ` (${t.count})` : ''}
                 </Text>
+                <View style={[styles.tabLine, on && { backgroundColor: E.ink }]} />
               </Pressable>
             );
           })}
@@ -402,16 +403,16 @@ function UpcomingCard({ e, join }: { e: FeedEvent; join?: JoinState }) {
       onPress={() => openEvent(e.id)}
       accessibilityRole="link"
       accessibilityLabel={e.title}
-      style={[styles.card, styles.cardAccent]}>
+      style={styles.card}>
       <View style={styles.cardRow}>
         <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
           <View style={styles.pills}>
             <Pill label={status.label} bg={status.bg} fg={status.fg} dot />
-            <Pill
+            {e.spotsLeft <= 3 && <Pill
               label={e.spotsLeft <= 0 ? `Full (${total}/${total} spots)` : `${e.spotsLeft} spots left`}
               bg={E.gold}
               fg={E.goldInk}
-            />
+            />}
           </View>
           <Text style={styles.cardTitle} numberOfLines={2}>
             {e.title}
@@ -477,11 +478,8 @@ function Kudos({ p }: { p: Profile }) {
     <View style={{ gap: 12, marginTop: 8 }}>
       <View style={styles.kudosHead}>
         <View style={styles.inline}>
-          <Ionicons name="trophy" size={18} color="#F5A524" />
           <Text style={styles.kudosTitle}>Participant Kudos</Text>
-          <View style={styles.countPill}>
-            <Text style={styles.countText}>{p.kudos.length}</Text>
-          </View>
+          {p.kudos.length > 0 && <Text style={styles.countText}>{p.kudos.length}</Text>}
         </View>
         {p.kudos.length > 2 && (
           <Pressable onPress={() => setAll((a) => !a)} hitSlop={8}>
@@ -549,7 +547,7 @@ const styles = StyleSheet.create({
   appBarRight: { marginLeft: 'auto', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10 },
   logoText: { fontFamily: Font.display, fontSize: 24, lineHeight: 30, color: E.ink, paddingRight: 2 },
 
-  cover: { height: 130 },
+  cover: { height: 104 },
   coverTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12 },
   coverBtn: {
     width: 34,
@@ -593,7 +591,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: Radius.full,
   },
-  pillBtnPrimary: { backgroundColor: E.coralFill, boxShadow: '0px 6px 14px -4px rgba(219, 52, 23, 0.55)' },
+  pillBtnPrimary: { backgroundColor: E.coralFill },
   pillBtnGhost: { backgroundColor: E.card, borderWidth: 1, borderColor: E.lineStrong },
   pillBtnText: { fontFamily: Font.bodyBold, fontSize: 13 },
   authCard: {
@@ -618,7 +616,6 @@ const styles = StyleSheet.create({
     borderColor: E.lineStrong,
   },
   pronounsText: { fontFamily: Font.bodySemi, fontSize: 11, color: E.inkMuted },
-  bio: { padding: 14, borderRadius: 18, backgroundColor: LAVENDER },
 
   badge: {
     flexDirection: 'row',
@@ -631,24 +628,19 @@ const styles = StyleSheet.create({
   badgeText: { fontFamily: Font.bodyBold, fontSize: 12 },
   caps: { textTransform: 'uppercase', fontFamily: Font.bodyHeavy, fontSize: 11, letterSpacing: 0.5 },
 
-  stats: { flexDirection: 'row', gap: 8 },
+  stats: { flexDirection: 'row', gap: 8, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: E.line },
   stat: {
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 'auto',
     alignItems: 'center',
     gap: 2,
-    paddingVertical: 12,
-    borderRadius: 18,
-    backgroundColor: E.card,
-    borderWidth: 1,
-    borderColor: E.line,
   },
   statValue: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, color: E.ink },
 
-  tabs: { flexDirection: 'row', padding: 4, borderRadius: Radius.full, backgroundColor: LAVENDER, gap: 4 },
-  tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', alignItems: 'center', paddingVertical: 9, borderRadius: Radius.full },
-  tabOn: { backgroundColor: E.card, boxShadow: '0px 2px 8px rgba(13, 14, 21, 0.08)' },
+  tabs: { flexDirection: 'row', gap: 20, borderBottomWidth: 1, borderBottomColor: E.line },
+  tab: { flexShrink: 1, gap: 8, paddingTop: 4 },
+  tabLine: { height: 2, borderRadius: 1, marginBottom: -1, backgroundColor: 'transparent' },
   tabText: { fontFamily: Font.bodyBold, fontSize: 13, color: E.inkMuted },
 
   card: {
@@ -658,9 +650,7 @@ const styles = StyleSheet.create({
     backgroundColor: E.card,
     borderWidth: 1,
     borderColor: E.line,
-    boxShadow: '0px 4px 14px rgba(13, 14, 21, 0.05)',
   },
-  cardAccent: { borderLeftWidth: 4, borderLeftColor: E.coralFill },
   cardRow: { flexDirection: 'row', gap: 12 },
   cardTitle: { fontFamily: Font.displayBold, fontSize: 17, lineHeight: 22, color: E.ink },
   thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: E.inkTint },
@@ -679,8 +669,7 @@ const styles = StyleSheet.create({
 
   kudosHead: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' },
   kudosTitle: { fontFamily: Font.displayBold, fontSize: 18, color: E.ink },
-  countPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.full, backgroundColor: LAVENDER },
-  countText: { fontFamily: Font.bodyBold, fontSize: 11, color: E.violetInk },
+  countText: { fontFamily: Font.bodyBold, fontSize: 13, color: E.inkFaint },
   kudo: {
     gap: 12,
     padding: 16,
@@ -688,7 +677,6 @@ const styles = StyleSheet.create({
     backgroundColor: E.card,
     borderWidth: 1,
     borderColor: E.line,
-    boxShadow: '0px 4px 14px rgba(13, 14, 21, 0.05)',
   },
   kudoTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   quote: { fontStyle: 'italic' },

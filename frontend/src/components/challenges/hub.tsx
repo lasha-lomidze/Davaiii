@@ -35,7 +35,7 @@ export function ChallengesHub() {
   return (
     <ChallengePage>
       <View style={{ gap: 10 }}>
-        <Chip label="Run together, compete together" tone="live" dot style={{ alignSelf: 'flex-start' }} />
+        {!isMobile && <Chip label="Run together, compete together" tone="live" dot style={{ alignSelf: 'flex-start' }} />}
         <Txt variant="hero">
           Challenges
         </Txt>
@@ -121,6 +121,27 @@ function ActionCard({
   fg: string;
   onPress: () => void;
 }) {
+  const { isMobile } = useBreakpoint();
+  const iconBg = { backgroundColor: fg === '#fff' ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.08)' };
+  // Phones: one compact row per action, sized by its text.
+  if (isMobile)
+    return (
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={styles.actionRow}>
+        <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <View style={[styles.actionIcon, iconBg]}>
+          <Ionicons name={icon} size={20} color={fg} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Txt variant="md" color={fg}>
+            {title}
+          </Txt>
+          <Txt variant="caption" color={fg} style={{ opacity: 0.85 }}>
+            {body}
+          </Txt>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={fg} />
+      </Pressable>
+    );
   return (
     <Pressable
       onPress={onPress}
@@ -132,7 +153,7 @@ function ActionCard({
       <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={StyleSheet.absoluteFill} {...fx('sheen')} />
       <View
-        style={[styles.actionIcon, { backgroundColor: fg === '#fff' ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.08)' }]}
+        style={[styles.actionIcon, iconBg]}
         {...fx('icon')}>
         <Ionicons name={icon} size={22} color={fg} />
       </View>
@@ -164,6 +185,7 @@ function ActionCard({
 
 /** Summary card used on the hub and the past list. */
 export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now: number | null }) {
+  const { isMobile } = useBreakpoint();
   const teams = teamStandings(c);
   const runners = runnerStandings(c);
   const leader = c.kind === 'team' ? teams[0] : null;
@@ -178,8 +200,8 @@ export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now
       accessibilityLabel={c.title}
       {...fx('card', { fxtone: 'flat' })}
       style={(s) => [styles.card, (s as { hovered?: boolean }).hovered && { backgroundColor: E.hover }]}>
-      <View style={styles.thumb}>
-        <RouteSketch challenge={c} width={92} height={92} stroke={1.6} variant="map" />
+      <View style={[styles.thumb, isMobile && styles.thumbSmall]}>
+        <RouteSketch challenge={c} width={isMobile ? 64 : 92} height={isMobile ? 64 : 92} stroke={1.6} variant="map" />
         {!c.runs.length && (
           <View style={styles.thumbEmpty}>
             <Ionicons name="footsteps-outline" size={18} color={E.inkMuted} />
@@ -189,8 +211,8 @@ export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now
       <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
         <View style={styles.chips}>
           <StatusChip challenge={c} now={now} />
-          <MetricChip metric={c.metric} />
-          {c.kind === 'quick' && <Chip label="Quick Davai" tone="soft" icon="flash" />}
+          {!isMobile && <MetricChip metric={c.metric} />}
+          {!isMobile && c.kind === 'quick' && <Chip label="Quick Davai" tone="soft" icon="flash" />}
         </View>
         <Txt variant="md" raw numberOfLines={1}>
           {c.title}
@@ -200,7 +222,7 @@ export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now
           <TeamScoreLine challenge={c} />
         ) : (
           <View style={styles.inline}>
-            <AvatarStack names={c.participantIds.slice(0, 5).map((id) => runnerById(id).name)} size={22} />
+            {!isMobile && <AvatarStack names={c.participantIds.slice(0, 5).map((id) => runnerById(id).name)} size={22} />}
             <Txt variant="caption" color={E.inkMuted}>
               {c.status === 'lobby'
                 ? `${c.participantIds.length} joined · code ${c.code}`
@@ -212,9 +234,10 @@ export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now
         )}
 
         <View style={styles.inline}>
+          {/* The score bar already shows who won a team challenge. */}
           {c.status === 'finished' ? (
             <Txt variant="caption" color={E.inkMuted}>
-              {leader ? `${leader.team.name} won · ` : top ? `${top.runner.name} won · ` : ''}
+              {isMobile ? '' : leader ? `${leader.team.name} won · ` : top ? `${top.runner.name} won · ` : ''}
               {`${fmtDay(c.startsAt)} – ${fmtDay(c.endsAt)}`}
             </Txt>
           ) : (
@@ -233,9 +256,11 @@ export function ChallengeCard({ challenge: c, now }: { challenge: Challenge; now
           )}
         </View>
       </View>
-      <View {...fx('go')}>
-        <Ionicons name="chevron-forward" size={18} color={E.inkFaint} />
-      </View>
+      {!isMobile && (
+        <View {...fx('go')}>
+          <Ionicons name="chevron-forward" size={18} color={E.inkFaint} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -277,6 +302,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     boxShadow: Glow.float,
   },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderRadius: 22,
+    overflow: 'hidden',
+  },
   actionIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   actionFoot: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flex: 1 },
@@ -306,6 +339,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: E.line,
   },
+  thumbSmall: { width: 64, height: 64, borderRadius: 16, alignSelf: 'flex-start' },
   thumbEmpty: {
     position: 'absolute',
     width: 34,

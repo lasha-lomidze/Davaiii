@@ -47,14 +47,14 @@ export const STEPS: { label: string; icon: IconName; title: string; sub: string;
   {
     label: 'Idea',
     icon: 'bulb-outline',
-    title: 'Whatâ€™s the plan?',
-    sub: 'Pick a vibe and give it a name. Thatâ€™s the only must-do: everything else already has good defaults.',
+    title: 'What’s the plan?',
+    sub: 'Pick a vibe and give it a name. That’s the only must-do: everything else already has good defaults.',
     keys: ['vibe', 'title'],
   },
   {
     label: 'When',
     icon: 'time-outline',
-    title: 'Whenâ€™s it happening?',
+    title: 'When’s it happening?',
     sub: 'Spontaneous works best. You can change it later.',
     keys: ['date', 'start'],
   },
@@ -68,7 +68,7 @@ export const STEPS: { label: string; icon: IconName; title: string; sub: string;
   {
     label: 'Who',
     icon: 'people-outline',
-    title: 'Whoâ€™s coming?',
+    title: 'Who’s coming?',
     sub: 'Small groups make it easy for everyone to talk.',
     keys: ['price'],
   },
@@ -513,7 +513,7 @@ export function StepWhen({ draft, set, errors, compact, now }: StepProps) {
           {time}
         </Txt>
         <Txt variant="caption" color={E.inkMuted}>
-          Â· until {endLabel(startMin, draft.durationMin)}
+          · until {endLabel(startMin, draft.durationMin)}
         </Txt>
       </View>
     </View>
@@ -555,7 +555,7 @@ export function StepWhere({ draft, set, errors, compact, city, myHood }: StepPro
         <Reveal style={styles.note}>
           <Ionicons name="videocam" size={16} color={E.violetInk} />
           <Txt variant="caption" color={E.inkMuted} style={{ flex: 1 }}>
-            Video link is shared with guests once theyâ€™re in
+            Video link is shared with guests once they’re in
           </Txt>
         </Reveal>
       ) : (
@@ -585,11 +585,11 @@ export function StepWhere({ draft, set, errors, compact, city, myHood }: StepPro
                 height={compact ? 160 : 200}
                 markers={[{ kind: 'area', at: center, radiusMeters: 350 }]}
               />
-              <Label text="Exact spot" hint="Optional Â· only guests see it" />
+              <Label text="Exact spot" hint="Optional · only guests see it" />
               <Input
                 value={draft.address}
                 onChangeText={(address) => set({ address })}
-                placeholder="e.g. the cafÃ© on the corner, or a street address"
+                placeholder="e.g. the café on the corner, or a street address"
               />
               <Toggle
                 value={draft.doorCode}
@@ -662,7 +662,7 @@ export function StepWho({ draft, set, errors, compact }: StepProps) {
             <Input
               value={draft.price}
               onChangeText={(v) => set({ price: v.replace(/[^\d.]/g, '').slice(0, 6) })}
-              placeholder={draft.cost === 'split' ? 'Rough â‚¬ per person' : 'â‚¬ per person'}
+              placeholder={draft.cost === 'split' ? 'Rough € per person' : '€ per person'}
               keyboardType="decimal-pad"
               error={!!errors.price}
               autoFocus={Platform.OS === 'web'}
@@ -687,8 +687,8 @@ export function StepWho({ draft, set, errors, compact }: StepProps) {
             on={!draft.instant}
             onPress={() => set({ instant: false })}
             icon="shield-checkmark"
-            label="Iâ€™ll approve people"
-            sub="You check each request before theyâ€™re in."
+            label="I’ll approve people"
+            sub="You check each request before they’re in."
             style={tile(compact ? 1 : 2)}
           />
         </Tiles>
@@ -698,7 +698,7 @@ export function StepWho({ draft, set, errors, compact }: StepProps) {
             <Input
               value={draft.question}
               onChangeText={(question) => set({ question: question.slice(0, 120) })}
-              placeholder="Whatâ€™s the last song you had on repeat?"
+              placeholder="What’s the last song you had on repeat?"
             />
           </Reveal>
         )}
@@ -717,18 +717,18 @@ export function StepReview({ draft, set, compact, city, now, goTo }: StepProps &
   const vibe = VIBES.find((v) => v.key === draft.vibe);
 
   const rows: { icon: IconName; label: string; value: string; step: number }[] = [
-    { icon: vibe?.icon ?? 'bulb-outline', label: 'The plan', value: draft.title.trim() || 'â€”', step: 0 },
+    { icon: vibe?.icon ?? 'bulb-outline', label: 'The plan', value: draft.title.trim() || '—', step: 0 },
     { icon: 'time-outline', label: 'When', value: schedule(draft, now).time, step: 1 },
     {
       icon: 'location-outline',
       label: 'Where',
-      value: draft.mode === 'remote' ? 'Online' : draft.hood ? `${draft.hood}, ${city}` : 'â€”',
+      value: draft.mode === 'remote' ? 'Online' : draft.hood ? `${draft.hood}, ${city}` : '—',
       step: 2,
     },
     {
       icon: 'people-outline',
       label: 'Group',
-      value: `${draft.capacity} people Â· ${draft.instant ? 'instant join' : 'you approve'}`,
+      value: `${draft.capacity} people · ${draft.instant ? 'instant join' : 'you approve'}`,
       step: 3,
     },
     { icon: 'wallet-outline', label: 'Cost', value: costLabel(draft), step: 3 },

@@ -144,9 +144,19 @@ export function LiveMap() {
 
   const mapHeight = wide ? Math.max(580, height - 64 - 76 - 40) : 400;
 
+  const radiusChip = (
+    <Pressable onPress={cycleRadius} style={[styles.chip, wide && styles.radius]} accessibilityLabel="Change search radius">
+      <Ionicons name="navigate" size={12} color={E.coralFill} />
+      <Txt variant="caption" style={styles.bold}>
+        {radius === null ? 'Any distance' : `Within ${radius} km`}
+      </Txt>
+      {wide && <Ionicons name="swap-horizontal" size={12} color={E.inkMuted} />}
+    </Pressable>
+  );
+
   const filterBar = (
-    <View style={styles.filterBar}>
-      <View style={[styles.search, !wide && { width: '100%' }]}>
+    <View style={[styles.filterBar, !wide && styles.filterBarPlain]}>
+      <View style={[styles.search, !wide && styles.searchPhone]}>
         <Ionicons name="search" size={15} color={E.inkFaint} />
         <TextInput
           value={query}
@@ -167,22 +177,25 @@ export function LiveMap() {
           const n = base.filter(({ e }) => passesTime(e, c.key)).length;
           return (
             <Pressable key={c.key} onPress={() => setTime(on ? null : c.key)} style={[styles.chip, on && styles.chipDark]}>
-              {c.icon && <Ionicons name={c.icon} size={10} color={on ? E.lime : E.coralFill} />}
+              {wide && c.icon && <Ionicons name={c.icon} size={10} color={on ? E.lime : E.coralFill} />}
               <Txt variant="caption" color={on ? '#fff' : E.ink} style={styles.bold}>
                 {c.label}
               </Txt>
-              <Txt variant="caption" color={on ? 'rgba(255,255,255,0.6)' : E.inkFaint} style={{ fontSize: 11 }}>
-                {n}
-              </Txt>
+              {wide && (
+                <Txt variant="caption" color={on ? 'rgba(255,255,255,0.6)' : E.inkFaint} style={{ fontSize: 11 }}>
+                  {n}
+                </Txt>
+              )}
             </Pressable>
           );
         })}
-        <View style={styles.divider} />
+        {!wide && radiusChip}
+        {wide && <View style={styles.divider} />}
         {VIBES.map((v) => {
           const on = vibes.includes(v.key);
           return (
             <Pressable key={v.key} onPress={() => toggleVibe(v.key)} style={[styles.chip, on && styles.chipCoral]}>
-              <Ionicons name={v.icon} size={12} color={on ? '#fff' : E.inkMuted} />
+              {wide && <Ionicons name={v.icon} size={12} color={on ? '#fff' : E.inkMuted} />}
               <Txt variant="caption" color={on ? '#fff' : E.ink} style={styles.bold}>
                 {v.label}
               </Txt>
@@ -190,13 +203,7 @@ export function LiveMap() {
           );
         })}
       </ScrollView>
-      <Pressable onPress={cycleRadius} style={[styles.chip, styles.radius]} accessibilityLabel="Change search radius">
-        <Ionicons name="navigate" size={12} color={E.coralFill} />
-        <Txt variant="caption" style={styles.bold}>
-          {radius === null ? 'Any distance' : `Within ${radius} km`}
-        </Txt>
-        <Ionicons name="swap-horizontal" size={12} color={E.inkMuted} />
-      </Pressable>
+      {wide && radiusChip}
       {activeFilters > 0 && (
         <Pressable onPress={resetFilters} style={styles.reset} accessibilityLabel="Reset filters">
           <Ionicons name="refresh" size={12} color={E.coralInk} />
@@ -209,8 +216,8 @@ export function LiveMap() {
   );
 
   const list = (
-    <View style={[styles.listCol, wide ? { width: 410, height: mapHeight } : { width: '100%' }]}>
-      <View style={styles.listHead}>
+    <View style={[styles.listCol, wide ? { width: 410, height: mapHeight } : styles.listPlain]}>
+      <View style={[styles.listHead, !wide && styles.listHeadPlain]}>
         <View style={styles.headRow}>
           <View style={{ flex: 1 }}>
             <Txt variant="md" style={{ fontSize: 20, lineHeight: 25 }}>
@@ -220,12 +227,12 @@ export function LiveMap() {
               {results.length} spontaneous Davai{results.length === 1 ? '' : 's'} on the radar
             </Txt>
           </View>
-          <View style={styles.radar}>
+          {wide && <View style={styles.radar}>
             <View style={styles.radarDot} />
             <Txt variant="caption" color={E.onLime} style={{ fontFamily: Font.bodyHeavy, fontSize: 10 }}>
               {liveCount} LIVE
             </Txt>
-          </View>
+          </View>}
         </View>
 
         <View style={[styles.headRow, { flexWrap: 'wrap' }]}>
@@ -258,13 +265,14 @@ export function LiveMap() {
         </View>
       </View>
 
-      <ScrollView ref={listRef} style={wide ? { flex: 1 } : undefined} contentContainerStyle={{ gap: 12, padding: 14, paddingTop: 4 }}>
+      <ScrollView ref={listRef} style={wide ? { flex: 1 } : undefined} contentContainerStyle={wide ? { gap: 12, padding: 14, paddingTop: 4 } : { gap: 12 }}>
         {results.map(({ e, dist }) => (
           <View key={e.id} onLayout={(ev) => (cardY.current[e.id] = ev.nativeEvent.layout.y)}>
             <LiveCard
               e={e}
               distance={dist}
               active={selected?.e.id === e.id}
+              simple={!wide}
               onSelect={() => select(e.id)}
               onHover={(on) => setHoverId(on ? e.id : null)}
             />
@@ -320,11 +328,11 @@ export function LiveMap() {
         ]}
         overlay={
           <>
-            <View style={styles.legend} pointerEvents="none">
+            {wide && <View style={styles.legend} pointerEvents="none">
               <LegendDot color={E.limeInk} label="Live now" />
               <LegendDot color={E.coralFill} label="Starting soon" />
               <LegendDot color={E.ink} label="Selected" />
-            </View>
+            </View>}
             {selected && (
               <MapPreview
                 e={selected.e}
@@ -416,12 +424,15 @@ function LiveCard({
   e,
   distance: dist,
   active,
+  simple,
   onSelect,
   onHover,
 }: {
   e: FeedEvent;
   distance: number;
   active: boolean;
+  /** Phones: only who, what, when and how far. */
+  simple: boolean;
   onSelect: () => void;
   onHover: (on: boolean) => void;
 }) {
@@ -454,22 +465,24 @@ function LiveCard({
             </Txt>
           </View>
         </View>
-        <SpotsBadge e={e} />
+        {(!simple || e.spotsLeft <= 2) && <SpotsBadge e={e} />}
       </View>
 
       <Txt variant="md" style={styles.cardTitle} numberOfLines={2}>
         {e.title}
       </Txt>
-      <Txt variant="caption" color={E.inkMuted} numberOfLines={2} style={{ lineHeight: 17 }}>
-        {e.blurb}
-      </Txt>
+      {!simple && (
+        <Txt variant="caption" color={E.inkMuted} numberOfLines={2} style={{ lineHeight: 17 }}>
+          {e.blurb}
+        </Txt>
+      )}
 
       <View style={styles.cardFoot}>
-        <View style={styles.vibeTag}>
+        {!simple && <View style={styles.vibeTag}>
           <Txt variant="caption" color={E.violetInk} style={{ fontFamily: Font.bodyBold, fontSize: 10 }}>
             {vibeLabel(e.vibe)}
           </Txt>
-        </View>
+        </View>}
         <View style={[styles.inline, { flexGrow: 1 }]}>
           {start.live ? <View style={styles.liveDot} /> : <Ionicons name="time-outline" size={11} color={E.inkMuted} />}
           <Txt variant="caption" color={start.live ? E.limeInk : E.inkMuted} numberOfLines={1} style={{ fontFamily: Font.bodyBold, fontSize: 11 }}>
@@ -514,7 +527,7 @@ function MapPreview({
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
           <View style={[styles.inline, styles.previewTop]}>
-            <SpotsBadge e={e} />
+            {width >= 440 && <SpotsBadge e={e} />}
             <Txt variant="caption" color={E.inkFaint} style={{ fontSize: 11, flexGrow: 1 }} numberOfLines={1}>
               {fmtDistance(dist)}
             </Txt>
@@ -573,6 +586,8 @@ const styles = StyleSheet.create({
     borderColor: E.line,
     boxShadow: Glow.card,
   },
+  filterBarPlain: { padding: 0, borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', boxShadow: 'none' },
+  searchPhone: { width: '100%', height: 46, backgroundColor: E.card },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -608,6 +623,8 @@ const styles = StyleSheet.create({
   split: { flexDirection: 'row', gap: 16, alignItems: 'stretch' },
   listCol: { borderRadius: 28, backgroundColor: E.card, borderWidth: 1, borderColor: E.line, boxShadow: Glow.card, overflow: 'hidden' },
   listHead: { gap: 12, padding: 18, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: E.line, marginBottom: 10 },
+  listPlain: { width: '100%', borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', boxShadow: 'none', overflow: 'visible' },
+  listHeadPlain: { padding: 0, paddingBottom: 0, borderBottomWidth: 0, marginBottom: 14 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   radar: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, backgroundColor: E.lime },
   radarDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: E.onLime },
