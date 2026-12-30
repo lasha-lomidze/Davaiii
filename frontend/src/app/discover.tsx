@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { cityEvents, cityInfo, type FeedEvent, SORTS, type Sort, vibeLabel, type When } from '@/components/discover/data';
@@ -113,6 +113,33 @@ function DiscoverScreenPage() {
 
   const cycleSort = () => setSort((s) => SORTS[(SORTS.indexOf(s) + 1) % SORTS.length]);
 
+  /*
+   * Changing a filter can make the feed much shorter. Left alone, the browser snaps the scroll
+   * position up in one jump. Instead: keep the old height for a moment, glide up to the top of
+   * the results if they're out of view, then let the page shrink smoothly (CSS eases min-height).
+   */
+  const feedRef = useRef<ComponentRef<typeof View>>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [hold, setHold] = useState(0);
+  /** Call from an event handler right before the change that reshapes the feed. */
+  const softenFeedChange = () => {
+    const el = feedRef.current as unknown as HTMLElement | null;
+    if (Platform.OS === 'web' && el?.getBoundingClientRect) {
+      const box = el.getBoundingClientRect();
+      setHold(box.height);
+      clearTimeout(holdTimer.current);
+      holdTimer.current = setTimeout(() => setHold(0), 700);
+      if (box.top < 0) {
+        const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      }
+    }
+  };
+  const changeFilters = (next: FilterState) => {
+    softenFeedChange();
+    setFilters(next);
+  };
+
   if (isMobile) {
     return (
       <MobileDiscover
@@ -145,9 +172,15 @@ function DiscoverScreenPage() {
         <SearchRow query={query} onQuery={setQuery} view={view} onView={setView} />
         <CategoryRow
           when={when}
-          onWhen={setWhen}
+          onWhen={(w) => {
+            softenFeedChange();
+            setWhen(w);
+          }}
           hood={hood}
-          onHood={setHood}
+          onHood={(h) => {
+            softenFeedChange();
+            setHood(h);
+          }}
           hoods={cityInfo(city).hoods}
           counts={counts}
         />
@@ -156,7 +189,7 @@ function DiscoverScreenPage() {
       <Container style={[styles.main, !isDesktop && { flexDirection: 'column' }]}>
         {isDesktop ? (
           <View style={styles.sidebar}>
-            <Filters value={filters} onChange={setFilters} />
+            <Filters value={filters} onChange={changeFilters} />
           </View>
         ) : (
           <View style={{ gap: 12 }}>
@@ -167,11 +200,11 @@ function DiscoverScreenPage() {
               </Txt>
               <Ionicons name={showFilters ? 'chevron-up' : 'chevron-down'} size={14} color={E.inkMuted} />
             </Pressable>
-            {showFilters && <Filters value={filters} onChange={setFilters} />}
+            {showFilters && <Filters value={filters} onChange={changeFilters} />}
           </View>
         )}
 
-        <View style={styles.feed}>
+        <View ref={feedRef} style={[styles.feed, { minHeight: hold }]} {...({ dataSet: { feed: 'list' } } as object)}>
           <View style={styles.feedHead}>
             <View style={styles.feedTitle}>
               <Txt variant="xl">Spontaneous Feed</Txt>
@@ -179,7 +212,10 @@ function DiscoverScreenPage() {
                 {results.length} result{results.length === 1 ? '' : 's'}
               </Txt>
             </View>
-            <Pressable onPress={cycleSort} style={styles.sort}>
+            <Pressable onPress={() => {
+                softenFeedChange();
+                cycleSort();
+              }} style={styles.sort}>
               <Txt variant="caption" color={E.inkFaint}>
                 Sorted by:
               </Txt>
@@ -203,7 +239,10 @@ function DiscoverScreenPage() {
               <Txt variant="bodySm" color={E.inkMuted} style={{ textAlign: 'center' }}>
                 No Davais match these filters right now. Loosen things up — the city moves fast.
               </Txt>
-              <Button label="Reset filters" kind="ghost" size="sm" onPress={resetAll} />
+              <Button label="Reset filters" kind="ghost" size="sm" onPress={() => {
+                  softenFeedChange();
+                  resetAll();
+                }} />
             </Card>
           )}
 

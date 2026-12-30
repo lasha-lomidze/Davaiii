@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, type ReactNode } from 'react';
 import {
+  Platform,
   type PressableProps,
   type StyleProp,
   StyleSheet,
@@ -158,6 +159,17 @@ export function PulseDot({ color = E.lime, size = 7 }: { color?: string; size?: 
 
 type ButtonKind = 'primary' | 'live' | 'ghost' | 'ink' | 'glassDark';
 
+const isWeb = Platform.OS === 'web';
+
+/** How a button's icon moves on hover: arrows nudge ahead, "+" turns, the rest give a small pop. */
+function iconMotion(icon: IconName) {
+  if (/(arrow-forward|chevron-forward)/.test(icon)) return 'forward';
+  if (/(arrow-back|chevron-back)/.test(icon)) return 'back';
+  if (/(chevron-down|arrow-down)/.test(icon)) return 'down';
+  if (/^add/.test(icon)) return 'add';
+  return 'pop';
+}
+
 export function Button({
   label,
   kind = 'primary',
@@ -174,25 +186,29 @@ export function Button({
 }) {
   const fg = kind === 'primary' || kind === 'ink' || kind === 'glassDark' ? '#fff' : kind === 'live' ? E.onLime : E.ink;
   const pad = size === 'sm' ? styles.btnSm : size === 'lg' ? styles.btnLg : styles.btnMd;
+  // Web: hover lift, glow, light sweep, press squish and icon motion are eased in global.css
+  // ([data-btn]). Native has no hover, so it keeps a simple press scale here.
+  const extra = (props as { dataSet?: Record<string, string> }).dataSet;
+  const data = { dataSet: { ...extra, btn: kind, ...(icon ? { btnicon: iconMotion(icon) } : null) } } as object;
   return (
     <Pressable
       accessibilityRole="button"
       {...props}
-      style={(state) => {
-        const { hovered, pressed } = state as PressState;
-        const lift = hovered && !pressed;
-        return [
-          styles.btn,
-          pad,
-          buttonKinds[kind],
-          kind === 'primary' && { boxShadow: lift ? Glow.coralHover : Glow.coral },
-          kind === 'live' && lift && { boxShadow: Glow.lime },
-          { transform: [{ translateY: lift ? 1 : 0 }, { scale: pressed ? 0.97 : 1 }] },
-          style,
-        ];
-      }}>
+      {...data}
+      style={(state) => [
+        styles.btn,
+        pad,
+        buttonKinds[kind],
+        kind === 'primary' && { boxShadow: Glow.coral },
+        !isWeb && { transform: [{ scale: (state as PressState).pressed ? 0.96 : 1 }] },
+        style,
+      ]}>
       <Text style={[size === 'sm' ? styles.btnTextSm : styles.btnText, { color: fg, flexShrink: 1, textAlign: 'center' }]}>{label}</Text>
-      {icon && <Ionicons name={icon} size={size === 'sm' ? 14 : 16} color={fg} />}
+      {icon && (
+        <View {...({ dataSet: { btnpart: 'icon' } } as object)}>
+          <Ionicons name={icon} size={size === 'sm' ? 14 : 16} color={fg} />
+        </View>
+      )}
     </Pressable>
   );
 }

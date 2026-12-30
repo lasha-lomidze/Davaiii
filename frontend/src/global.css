@@ -114,6 +114,102 @@ body {
   background-color: var(--e-canvas);
 }
 
+/* Discover feed: after a filter change the list shrinks gradually instead of the page jumping. */
+[data-feed='list'] {
+  scroll-margin-top: 16px;
+  transition: min-height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Buttons: soft, springy motion (web) ----------
+ * Every <Button> carries data-btn="<kind>" and, with an icon, data-btnicon="<motion>".
+ * Hover: lifts a little, glow deepens, a light sweep crosses it, the icon moves.
+ * Press: a quick squish that springs back on release.
+ */
+[data-btn] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.4s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    filter 0.3s ease;
+}
+/* The light sweep. Above the fill, below nothing: semi-transparent, so the label stays crisp. */
+[data-btn]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-130%);
+}
+[data-btn='ghost']::after {
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+}
+[data-btnpart='icon'] {
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (hover: hover) {
+  [data-btn]:hover {
+    transform: translateY(-2px);
+  }
+  [data-btn]:hover::after {
+    transform: translateX(130%);
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-btn='primary']:hover {
+    box-shadow: 0 16px 32px -8px rgba(255, 77, 46, 0.55), 0 6px 14px -4px rgba(255, 77, 46, 0.35) !important;
+    filter: saturate(1.08) brightness(1.04);
+  }
+  [data-btn='live']:hover {
+    box-shadow: 0 12px 28px -8px rgba(150, 200, 0, 0.6) !important;
+  }
+  [data-btn='ink']:hover {
+    box-shadow: 0 12px 26px -10px rgba(13, 14, 21, 0.55);
+  }
+  [data-btn='ghost']:hover {
+    border-color: var(--e-ink) !important;
+  }
+  [data-btn='glassDark']:hover {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+  }
+  [data-btnicon='forward']:hover [data-btnpart='icon'] {
+    transform: translateX(4px);
+  }
+  [data-btnicon='back']:hover [data-btnpart='icon'] {
+    transform: translateX(-4px);
+  }
+  [data-btnicon='down']:hover [data-btnpart='icon'] {
+    transform: translateY(3px);
+  }
+  [data-btnicon='add']:hover [data-btnpart='icon'] {
+    transform: rotate(90deg) scale(1.1);
+  }
+  [data-btnicon='pop']:hover [data-btnpart='icon'] {
+    transform: scale(1.15) rotate(-8deg);
+  }
+}
+[data-btn]:active {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 0.12s;
+}
+[data-btn]:focus-visible {
+  outline: 2px solid var(--e-coral);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-btn],
+  [data-btn]::after,
+  [data-btnpart] {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
 /* ---------- Cards: one shared motion system (web) ----------
  * Components tag parts with dataSet → data-fx:
  *   card   the card itself: rises into view on scroll, lifts + glows on hover, sinks on press
